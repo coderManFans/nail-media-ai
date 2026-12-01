@@ -12,7 +12,7 @@ class Jobs:
         self.root=Path(root).resolve()
         self.guard=Lock()
         self.process=None
-    def start(self,kind,limit,authorized=False):
+    def start(self,kind,limit,authorized=False,task_id=None):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
         args={
@@ -30,6 +30,10 @@ class Jobs:
             args[kind]=["nail_media.production_pipeline","--config",str(config),"--once" if kind=="pipeline" else "--resume"]
             if authorized:
                 args[kind].append("--confirm-authorized")
+        if kind=="collection":
+            if not authorized or not task_id:
+                raise PermissionError("Confirm collection authorization")
+            args[kind]=["nail_media.collection_admin","--root",str(self.root),"--task",task_id,"--confirm-authorized"]
         if kind not in args:
             raise ValueError("Unsupported job")
         with self.guard:
@@ -42,7 +46,7 @@ class Jobs:
                     fcntl.flock(lock,fcntl.LOCK_UN)
                 with (self.root/"local-job.log").open("w") as log:
                     self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,pass_fds=() if kind in ('pipeline','resume') else (lock.fileno(),))
-            (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"pid":self.process.pid,"started":time.time()}))
+            (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
             return self.status()
     def status(self):
         meta=self.root/"local-job.json"
