@@ -1,0 +1,51 @@
+"""Local collection configuration and explicit single-task execution."""
+import argparse
+import json
+import time
+from pathlib import Path
+from .orchestrator import load_config, execute
+from .task_store import TaskStore
+
+CONFIG = Path("config/collection.json")
+
+def read():
+    return json.loads(CONFIG.read_text())
+
+def save(cfg):
+    temp = CONFIG.with_suffix(".admin.tmp")
+    temp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2)+"\n")
+    temp.replace(CONFIG)
+
+def run(task_id, root):
+    configured_root, tasks = load_config(CONFIG)
+    if configured_root != Path(root).resolve():
+        raise ValueError("Collection root mismatch")
+    task = next(t for t in tasks if t["id"] == task_id)
+    if not task.get("enabled"):
+        raise ValueError("Task disabled")
+    store = TaskStore(configured_root / "collection-tasks.sqlite3")
+    store.register([task])
+    # Explicit manual execution ignores the periodic due date, but not a running claim.
+    import sqlite3
+    with sqlite3.connect(store.path) as db:
+        changed = db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status!='running'", (task_id,)).rowcount
+    if not changed or not store.claim(task_id):
+        raise RuntimeError("Task already running")
+    try:
+        result = execute(task, configured_root)
+    except Exception as exc:
+        result = {"status":"failed","errors":[type(exc).__name__]}
+    store.finish(task_id, result["status"], task["interval_hours"])
+    event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time()}
+    with (configured_root/"collection-history.jsonl").open("a") as fp:
+        fp.write(json.dumps(event,ensure_ascii=False)+"\n")
+    print(json.dumps(event,ensure_ascii=False),flush=True)
+    return int(result["status"] not in ("success","empty_or_filtered"))
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--task",required=True)
+    p.add_argument("--root",required=True)
+    p.add_argument("--confirm-authorized",action="store_true",required=True)
+    a=p.parse_args()
+    raise SystemExit(run(a.task,a.root))
