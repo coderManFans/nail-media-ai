@@ -17,7 +17,8 @@ from typing import Literal
 from .tag_schema import TagsV2
 from pydantic import ValidationError
 import fcntl
-from . import tag_dictionary
+from . import tag_dictionary, collection_admin
+from uuid import uuid4
 
 class DictionaryEdit(BaseModel):
     category: Literal['colors','styles','nail_shape']
@@ -27,9 +28,10 @@ class DictionaryEdit(BaseModel):
     operation: Literal['create','update','delete'] = 'update'
 
 class JobInput(BaseModel):
-    kind: Literal['index','tags','review','recommend','pipeline','resume']
+    kind: Literal['index','tags','review','recommend','pipeline','resume','collection']
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
+    task_id: str | None = None
 
 class CollectionEdit(BaseModel):
     id: str
@@ -37,6 +39,15 @@ class CollectionEdit(BaseModel):
     limit: int = Field(ge=1,le=20)
     interval_hours: int = Field(ge=1,le=8760)
     enabled: bool
+
+class CollectionTask(BaseModel):
+    name: str = Field(min_length=1,max_length=100)
+    platform: Literal['baidu','xiaohongshu','douyin','tiktok']
+    keyword: str = Field(default='',max_length=200)
+    input: str = Field(default='',max_length=1000)
+    limit: int = Field(default=10,ge=1,le=20)
+    interval_hours: int = Field(default=24,ge=1,le=8760)
+    enabled: bool = True
 
 def create_app(root=None):
     root=Path(root or os.environ.get("NAIL_MEDIA_ROOT","runtime/media-library")).resolve()
@@ -51,7 +62,7 @@ def create_app(root=None):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
         try:
-            return jobs.start(body.kind,body.limit,body.authorized)
+            return jobs.start(body.kind,body.limit,body.authorized,body.task_id)
         except BlockingIOError:
             raise HTTPException(409,'Another production job is running')
         except (ValueError,PermissionError) as exc:
@@ -72,6 +83,56 @@ def create_app(root=None):
         except BlockingIOError:
             raise HTTPException(409,'Production job running')
         return result
+    def check_write(request):
+        if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
+            raise HTTPException(403,'Local writes disabled or invalid origin')
+    @app.get('/api/collection/tasks')
+    def collection_tasks():
+        return collection_admin.read()['tasks']
+    @app.get('/api/collection/history')
+    def collection_history():
+        from collections import deque
+        path=root/'collection-history.jsonl'
+        if not path.exists(): return []
+        with path.open() as fp:
+            return [json.loads(line) for line in reversed(deque(fp,maxlen=100))]
+    @app.post('/api/collection/tasks')
+    @app.put('/api/collection/tasks/{task_id}')
+    def save_task(body:CollectionTask,request:Request,task_id:str|None=None):
+        check_write(request)
+        if not body.name.strip() or (body.platform in ('baidu','tiktok') and not body.keyword.strip()) or (body.platform!='baidu' and not body.input.strip()):
+            raise HTTPException(422,'Missing task configuration')
+        root.mkdir(parents=True,exist_ok=True)
+        try:
+            with (root/'production.lock').open('a') as guard:
+                fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                cfg=collection_admin.read()
+                old=next((t for t in cfg['tasks'] if t['id']==task_id),None)
+                if task_id and old is None: raise HTTPException(404,'Task not found')
+                if old and old.get('mode')=='detail': raise HTTPException(422,'Existing detail tasks require original configuration')
+                data=body.model_dump()
+                if old:
+                    old.update(data)
+                else:
+                    cfg['tasks'].append(dict(data,id=uuid4().hex))
+                collection_admin.save(cfg)
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        return collection_tasks()
+    @app.delete('/api/collection/tasks/{task_id}')
+    def delete_task(task_id:str,request:Request):
+        check_write(request)
+        root.mkdir(parents=True,exist_ok=True)
+        try:
+            with (root/'production.lock').open('a') as guard:
+                fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                cfg=collection_admin.read()
+                if not any(t['id']==task_id for t in cfg['tasks']): raise HTTPException(404,'Task not found')
+                cfg['tasks']=[t for t in cfg['tasks'] if t['id']!=task_id]
+                collection_admin.save(cfg)
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        return collection_tasks()
     @app.get('/api/collection')
     def collection():
         cfg=json.loads(Path('config/collection.json').read_text())
