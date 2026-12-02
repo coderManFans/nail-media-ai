@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .catalog import Catalog
+from .failure_policy import classify
 from .tiktok_video import validate_tiktok_url
 from .video_assets import ingest_video, sha256_file, SUPPORTED_EXTENSIONS
 
@@ -188,7 +189,7 @@ def run_batch(rows, root, *, downloader=download_video, ingester=ingest_video,
                     updated_at=? WHERE platform_id=?""",
                     (kind, time.time(), pid),
                 )
-            report["failed"].append({"platform_id": pid, "error": kind})
+            report["failed"].append({"platform_id": pid, "error": kind, "failure_code": classify(exc)})
     report_path = root / "reports" / "tiktok-batch.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
