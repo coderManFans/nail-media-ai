@@ -1,0 +1,46 @@
+{
+  "rules": {
+    "TASK-BR-001": {
+      "tests": [
+        "tests/test_collection_lifecycle.py::test_retry_exhaustion",
+        "tests/test_task_store.py::test_retry"
+      ],
+      "status": "partial"
+    },
+    "TASK-BR-002": {
+      "tests": [
+        "tests/test_collection_lifecycle.py::test_block_without_retry"
+      ],
+      "status": "partial"
+    },
+    "TASK-BR-003": {
+      "tests": [
+        "tests/test_collection_lifecycle.py::test_cancel_owned_process"
+      ],
+      "status": "gap"
+    },
+    "TASK-BR-004": {
+      "tests": [
+        "tests/test_collection_lifecycle.py::test_processing_failure_does_not_recollect"
+      ],
+      "status": "gap"
+    },
+    "TASK-BR-005": {
+      "tests": [
+        "tests/test_collection_lifecycle.py::test_scheduler_lock"
+      ],
+      "status": "gap"
+    },
+    "TASK-BR-006": {
+      "tests": [],
+      "status": "gap"
+    },
+    "TASK-BR-007": {
+      "tests": [
+        "tests/test_task_store.py::test_interrupted",
+        "tests/test_task_store.py::test_recovery_is_idempotent"
+      ],
+      "status": "pending_verification"
+    }
+  }
+}

@@ -25,5 +25,25 @@ def test_interrupted(tmp_path):
     s=TaskStore(tmp_path/"tasks.sqlite3")
     s.register([{"id":"a"}])
     assert s.claim("a",now=1)
-    assert s.reset("a")==1
-    assert s.claim("a",now=2)
+    assert s.reset("a")==0
+    assert not s.claim("a",now=2)
+    # Simulate confirmed worker exit under the exclusive production lock.
+    import fcntl
+    with (tmp_path/"production.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        assert s.recover_exclusive()==1
+        assert s.rows()[0]["status"]=="blocked"
+        assert not s.claim("a",now=2)
+        assert s.reset("a")==1
+        assert s.claim("a",now=2)
+
+def test_recovery_is_idempotent(tmp_path):
+    import fcntl
+    s=TaskStore(tmp_path/"tasks.sqlite3")
+    s.register([{"id":"a"},{"id":"b"}])
+    assert s.claim("a",now=1)
+    with (tmp_path/"production.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        assert s.recover_exclusive()==1
+        assert s.recover_exclusive()==0
+    assert {r["id"]:r["status"] for r in s.rows()}=={"a":"blocked","b":"pending"}

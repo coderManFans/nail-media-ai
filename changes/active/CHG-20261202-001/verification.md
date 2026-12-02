@@ -1,2 +1,3 @@
 # 验证证据
-状态：NOT_RUN。尚未开始业务实现；不得标记完成。
+基线 commit 32b98953ba29ec01b9c52b12f590182f13f2687c：GitHub Actions run 46846421518，python -m pytest -v，退出码1，111 passed / 1 failed。失败 test_task_store.py::test_interrupted 旧断言允许重置 running，与目标安全规则冲突。
+本次调整测试以验证拒绝重置、独占恢复、显式重置及幂等；新提交结果待 CI。未修改生产代码。前端及真实采集 NOT_RUN。
