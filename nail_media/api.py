@@ -19,6 +19,7 @@ from pydantic import ValidationError
 import fcntl
 from . import tag_dictionary, collection_admin
 from uuid import uuid4
+from .task_store import TaskStore
 
 class DictionaryEdit(BaseModel):
     category: Literal['colors','styles','nail_shape']
@@ -48,6 +49,7 @@ class CollectionTask(BaseModel):
     limit: int = Field(default=10,ge=1,le=20)
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True
+    scheduled: bool = False
 
 def create_app(root=None):
     root=Path(root or os.environ.get("NAIL_MEDIA_ROOT","runtime/media-library")).resolve()
@@ -88,7 +90,10 @@ def create_app(root=None):
             raise HTTPException(403,'Local writes disabled or invalid origin')
     @app.get('/api/collection/tasks')
     def collection_tasks():
-        return collection_admin.read()['tasks']
+        tasks=collection_admin.read()['tasks']
+        path=root/'collection-tasks.sqlite3'
+        states={t['id']:t for t in TaskStore(path).rows()} if path.exists() else {}
+        return [{**t,"execution":states.get(t['id'],{})} for t in tasks]
     @app.get('/api/collection/history')
     def collection_history():
         from collections import deque
@@ -100,6 +105,8 @@ def create_app(root=None):
     @app.put('/api/collection/tasks/{task_id}')
     def save_task(body:CollectionTask,request:Request,task_id:str|None=None):
         check_write(request)
+        if body.scheduled and not body.enabled:
+            body.scheduled=False
         if not body.name.strip() or (body.platform in ('baidu','tiktok') and not body.keyword.strip()) or (body.platform!='baidu' and not body.input.strip()):
             raise HTTPException(422,'Missing task configuration')
         root.mkdir(parents=True,exist_ok=True)
@@ -112,6 +119,7 @@ def create_app(root=None):
                 if old and old.get('mode')=='detail': raise HTTPException(422,'Existing detail tasks require original configuration')
                 data=body.model_dump()
                 if old:
+                    if old['platform']!=body.platform: raise HTTPException(422,'Platform cannot change')
                     old.update(data)
                 else:
                     cfg['tasks'].append(dict(data,id=uuid4().hex))
