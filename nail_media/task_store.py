@@ -68,12 +68,22 @@ class TaskStore:
                 SET status=?, next_at=?, attempts=?, updated_at=?
                 WHERE id=?""", (state, now+delay, attempts, now, task_id))
 
+    def heartbeat(self, task_id, now=None):
+        now = time.time() if now is None else now
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET updated_at=? WHERE id=? AND status='running'", (now, task_id)).rowcount
+
+    def recover_exclusive(self):
+        """Caller must hold the shared production lock; no active worker may exist."""
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
+
     def reset(self, task_id):
         with sqlite3.connect(self.path, timeout=30) as db:
             return db.execute("""UPDATE task_state
                 SET status='pending', attempts=0, next_at=0
                 WHERE id=? AND status IN
-                ('failed','blocked','unconfigured','empty_or_filtered','running')""",
+                ('failed','blocked','unconfigured','empty_or_filtered')""",
                 (task_id,)).rowcount
 
     def rows(self):
