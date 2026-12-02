@@ -17,6 +17,8 @@ RULES = {
 def classify(error):
     if isinstance(error, OSError) and error.errno == errno.ENOSPC:
         return "disk"
+    if isinstance(error, str) and error in RULES:
+        return error
     value = (type(error).__name__ + " " + str(error)).lower()
     if re.search(r"captcha|verification required|验证码|安全验证", value):
         return "verification"
