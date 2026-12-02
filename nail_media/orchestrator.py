@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from .catalog import Catalog
 from .task_store import TaskStore
+from .failure_policy import diagnose, classify
 from .icrawler_engine import run_icrawler_task
 from .mediacrawler_import import import_batch
 from .mediacrawler_runner import collect
@@ -61,8 +62,13 @@ def run_cycle(tasks, root, store, *, executor=execute):
         try:
             report = executor(task, root)
         except Exception as exc:
-            report = {"status":"failed","errors":[type(exc).__name__]}
-        store.finish(task["id"], report["status"], task.get("interval_hours",24))
+            report = {"status":"failed","errors":[classify(exc)]}
+        if report["status"] not in ("success","empty_or_filtered"):
+            report["diagnostics"] = diagnose(report)
+        state = report["status"]
+        if report.get("diagnostics") and not all(d["retryable"] for d in report["diagnostics"]):
+            state = "blocked"
+        store.finish(task["id"], state, task.get("interval_hours",24))
         result = {**report,"id":task["id"],"platform":task["platform"]}
         results.append(result)
         with (root / "collection-history.jsonl").open("a",encoding="utf-8") as fp:
