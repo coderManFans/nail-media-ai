@@ -6,12 +6,15 @@ import time
 from pathlib import Path
 from threading import Lock
 import fcntl
+import os
+import signal
 
 class Jobs:
     def __init__(self,root):
         self.root=Path(root).resolve()
         self.guard=Lock()
         self.process=None
+        self.cancelled=False
     def start(self,kind,limit,authorized=False,task_id=None):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
@@ -39,21 +42,29 @@ class Jobs:
         with self.guard:
             if self.process is not None and self.process.poll() is None:
                 raise BlockingIOError('Job running')
+            self.cancelled=False
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 if kind in ("pipeline","resume"):
                     fcntl.flock(lock,fcntl.LOCK_UN)
                 with (self.root/"local-job.log").open("w") as log:
-                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,pass_fds=() if kind in ('pipeline','resume') else (lock.fileno(),))
+                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=() if kind in ('pipeline','resume') else (lock.fileno(),))
             (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
+            return self.status()
+    def cancel(self):
+        with self.guard:
+            if self.process is None or self.process.poll() is not None:
+                raise ValueError("No locally managed running job")
+            os.killpg(self.process.pid, signal.SIGTERM)
+            self.cancelled=True
             return self.status()
     def status(self):
         meta=self.root/"local-job.json"
         result=json.loads(meta.read_text()) if meta.exists() else {}
         if self.process is not None:
             code=self.process.poll()
-            result.update(state="running" if code is None else ("success" if code==0 else "failed"),exit_code=code)
+            result.update(state="running" if code is None else ("cancelled" if self.cancelled else ("success" if code==0 else "failed")),exit_code=code)
         else:
             result["state"]="unknown" if result else "idle"
         log=self.root/"local-job.log"
