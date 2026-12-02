@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from datetime import datetime, timezone
 from .image_processing import inspect_image, similar
+from .failure_policy import classify
 from PIL import Image
 
 EXTENSIONS = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}
@@ -64,11 +65,11 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                         cur=db.execute("INSERT OR IGNORE INTO crawler_observations VALUES (?,?,?,?,?)",("baidu",task["keyword"],sha,asset,match))
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
-                        report["errors"].append(type(exc).__name__)
+                        report["errors"].append(classify(exc))
         report["status"]="partial" if report["errors"] else ("success" if report["found"] else "empty_or_filtered")
     except Exception as exc:
         report["status"]="failed"
-        report["errors"].append(type(exc).__name__)
+        report["errors"].append(classify(exc))
     report["finished"]=datetime.now(timezone.utc).isoformat()
     with (root/"history.jsonl").open("a",encoding="utf-8") as out:
         out.write(json.dumps(report,ensure_ascii=False)+"\n")
