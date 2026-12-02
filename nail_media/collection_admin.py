@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from .orchestrator import load_config, execute
 from .task_store import TaskStore
+from .failure_policy import classify, diagnose
 
 CONFIG = Path("config/collection.json")
 
@@ -31,16 +32,28 @@ def run(task_id, root):
         changed = db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status!='running'", (task_id,)).rowcount
     if not changed or not store.claim(task_id):
         raise RuntimeError("Task already running")
-    try:
-        result = execute(task, configured_root)
-    except Exception as exc:
-        result = {"status":"failed","errors":[type(exc).__name__]}
-    store.finish(task_id, result["status"], task["interval_hours"])
-    event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time()}
-    with (configured_root/"collection-history.jsonl").open("a") as fp:
-        fp.write(json.dumps(event,ensure_ascii=False)+"\n")
-    print(json.dumps(event,ensure_ascii=False),flush=True)
-    return int(result["status"] not in ("success","empty_or_filtered"))
+    run_id = __import__("uuid").uuid4().hex
+    started = time.time()
+    for attempt in range(1,4):
+        try:
+            result = execute(task, configured_root)
+        except Exception as exc:
+            result = {"status":"failed","errors":[classify(exc)]}
+        ok = result["status"] in ("success","empty_or_filtered")
+        diagnostics = [] if ok else diagnose(result)
+        retry = bool(diagnostics) and all(d["retryable"] for d in diagnostics) and attempt < 3
+        event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
+                 "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
+                 "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}
+        with (configured_root/"collection-history.jsonl").open("a") as fp:
+            fp.write(json.dumps(event,ensure_ascii=False)+"\n")
+        print(json.dumps(event,ensure_ascii=False),flush=True)
+        if not retry:
+            break
+        time.sleep(event["retry_after_seconds"])
+    store.finish(task_id, result["status"] if ok else "blocked", task["interval_hours"])
+    return int(not ok)
+
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser()
