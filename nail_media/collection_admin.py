@@ -44,6 +44,9 @@ def run(task_id, root):
         ok = result["status"] in ("success","empty_or_filtered")
         diagnostics = [] if ok else diagnose(result)
         retry = bool(diagnostics) and all(d["retryable"] for d in diagnostics) and attempt < 3
+        if ok:
+            from .postprocess import run as process
+            result["processing"] = process(task, configured_root)
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
                  "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
                  "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}
@@ -54,7 +57,7 @@ def run(task_id, root):
             break
         time.sleep(event["retry_after_seconds"])
     store.finish(task_id, result["status"] if ok else "blocked", task["interval_hours"])
-    return int(not ok)
+    return int(not ok or any(s["status"]=="failed" for s in result.get("processing", [])))
 
 
 if __name__ == "__main__":
