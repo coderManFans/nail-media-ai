@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "governance_revision": "1.0.0",
+  "baseline": "baseline-001",
+  "index": "specs/index.json",
+  "workflow": [
+    "specify",
+    "clarify",
+    "plan",
+    "checklist",
+    "tasks",
+    "analyze",
+    "implement",
+    "verify",
+    "converge"
+  ],
+  "required_evidence": [
+    "pytest",
+    "frontend-build"
+  ],
+  "status": "pilot"
+}

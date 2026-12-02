@@ -1,0 +1,8 @@
+{
+  "id": "baseline-001",
+  "source_commit": "126441f1185f3d1ffcfc3fee6caef1a59958af42",
+  "governance_revision": "1.0.0",
+  "status": "draft",
+  "verification": "NOT_RUN",
+  "note": "Inventory baseline; not an approved or verified behavior baseline"
+}
