@@ -1,0 +1,103 @@
+import json
+import fcntl
+from unittest.mock import Mock
+import pytest
+from nail_media import collection_admin as admin, collection_scheduler as scheduler
+from nail_media.task_store import TaskStore
+from nail_media.local_jobs import Jobs
+
+@pytest.fixture
+def task(tmp_path, monkeypatch):
+    t = {"id":"test","platform":"baidu","enabled":True,"limit":2,"interval_hours":24}
+    monkeypatch.setattr(admin,"load_config",lambda _: (tmp_path,[t]))
+    return t
+
+def history(root):
+    return [json.loads(s) for s in (root/"collection-history.jsonl").read_text().splitlines()]
+
+@pytest.mark.parametrize("error",["HTTP 401","HTTP 403","captcha","HTTP 429","missing_input","unknown"])
+def test_block_without_retry(tmp_path,task,monkeypatch,error):
+    execute=Mock(return_value={"status":"failed","errors":[error]})
+    sleep=Mock()
+    monkeypatch.setattr(admin,"execute",execute)
+    monkeypatch.setattr(admin.time,"sleep",sleep)
+    assert admin.run("test",tmp_path)==1
+    assert execute.call_count==1
+    sleep.assert_not_called()
+    assert TaskStore(tmp_path/"collection-tasks.sqlite3").rows()[0]["status"]=="blocked"
+    assert not history(tmp_path)[0]["retry_scheduled"]
+
+def test_network_recovers(tmp_path,task,monkeypatch):
+    execute=Mock(side_effect=[TimeoutError(),{"status":"success"}])
+    sleep=Mock()
+    monkeypatch.setattr(admin,"execute",execute)
+    monkeypatch.setattr(admin.time,"sleep",sleep)
+    assert admin.run("test",tmp_path)==0
+    sleep.assert_called_once_with(30)
+    rows=history(tmp_path)
+    assert len(rows)==2 and rows[0]["run_id"]==rows[1]["run_id"]
+    assert rows[1]["status"]=="success"
+
+def test_retry_exhaustion(tmp_path,task,monkeypatch):
+    execute=Mock(side_effect=TimeoutError())
+    sleep=Mock()
+    monkeypatch.setattr(admin,"execute",execute)
+    monkeypatch.setattr(admin.time,"sleep",sleep)
+    assert admin.run("test",tmp_path)==1
+    assert execute.call_count==3
+    assert [c.args[0] for c in sleep.call_args_list]==[30,60]
+    assert not history(tmp_path)[-1]["retry_scheduled"]
+
+def test_processing_failure_does_not_recollect(tmp_path,task,monkeypatch):
+    from nail_media import postprocess
+    execute=Mock(return_value={"status":"success"})
+    monkeypatch.setattr(admin,"execute",execute)
+    monkeypatch.setattr(postprocess,"run",lambda *_:[{"stage":"index","status":"failed"}])
+    assert admin.run("test",tmp_path)==1
+    execute.assert_called_once()
+    assert history(tmp_path)[0]["processing"][0]["status"]=="failed"
+
+def test_scheduler_lock(tmp_path,monkeypatch):
+    monkeypatch.setattr(scheduler,"load_config",lambda _: (tmp_path,[]))
+    cycle=Mock()
+    with (tmp_path/"production.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        assert scheduler.tick("unused",cycle=cycle)["state"]=="busy"
+    cycle.assert_not_called()
+
+def test_scheduler_recovers_and_filters(tmp_path,task,monkeypatch):
+    store=TaskStore(tmp_path/"collection-tasks.sqlite3")
+    store.register([task])
+    assert store.claim("test")
+    tasks=[dict(task,scheduled=True),dict(task,id="manual")]
+    monkeypatch.setattr(scheduler,"load_config",lambda _: (tmp_path,tasks))
+    def cycle(eligible,root,store):
+        assert [t["id"] for t in eligible]==["test"]
+        assert not store.claim("test")
+        return []
+    assert scheduler.tick("unused",cycle=cycle)["interrupted"]==1
+
+def test_cancel_never_uses_historical_pid(tmp_path,monkeypatch):
+    from nail_media import local_jobs
+    kill=Mock()
+    monkeypatch.setattr(local_jobs.os,"killpg",kill)
+    (tmp_path/"local-job.json").write_text(json.dumps({"pid":123}))
+    with pytest.raises(ValueError):
+        Jobs(tmp_path).cancel()
+    kill.assert_not_called()
+
+def test_cancel_owned_process(tmp_path,monkeypatch):
+    from nail_media import local_jobs
+    kill=Mock()
+    monkeypatch.setattr(local_jobs.os,"killpg",kill)
+    jobs=Jobs(tmp_path)
+    jobs.process=Mock(pid=123)
+    jobs.process.poll.return_value=None
+    jobs.cancel()
+    kill.assert_called_once_with(123,local_jobs.signal.SIGTERM)
+    jobs.process.poll.return_value=-15
+    assert jobs.status()["state"]=="cancelled"
+
+def test_collection_requires_authorization(tmp_path):
+    with pytest.raises(PermissionError):
+        Jobs(tmp_path).start("collection",2,False,"test")
