@@ -50,6 +50,7 @@ class CollectionTask(BaseModel):
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True
     scheduled: bool = False
+    postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(default_factory=list, max_length=5)
 
 def create_app(root=None):
     root=Path(root or os.environ.get("NAIL_MEDIA_ROOT","runtime/media-library")).resolve()
