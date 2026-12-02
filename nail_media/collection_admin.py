@@ -26,6 +26,8 @@ def run(task_id, root):
         raise ValueError("Task disabled")
     store = TaskStore(configured_root / "collection-tasks.sqlite3")
     store.register([task])
+    # The local job runner holds the production lock throughout this subprocess.
+    store.recover_exclusive()
     # Explicit manual execution ignores the periodic due date, but not a running claim.
     import sqlite3
     with sqlite3.connect(store.path) as db:
