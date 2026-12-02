@@ -69,6 +69,9 @@ def run_cycle(tasks, root, store, *, executor=execute):
         if report.get("diagnostics") and not all(d["retryable"] for d in report["diagnostics"]):
             state = "blocked"
         store.finish(task["id"], state, task.get("interval_hours",24))
+        if state in ('success','empty_or_filtered'):
+            from .postprocess import run
+            report['processing'] = run(task, root)
         result = {**report,"id":task["id"],"platform":task["platform"]}
         results.append(result)
         with (root / "collection-history.jsonl").open("a",encoding="utf-8") as fp:
