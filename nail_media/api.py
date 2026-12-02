@@ -89,6 +89,13 @@ def create_app(root=None):
     def check_write(request):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
+    @app.post('/api/jobs/cancel')
+    def cancel_job(request:Request):
+        check_write(request)
+        try:
+            return jobs.cancel()
+        except (ValueError,ProcessLookupError):
+            raise HTTPException(409,'No locally managed running job')
     @app.get('/api/collection/tasks')
     def collection_tasks():
         tasks=collection_admin.read()['tasks']
