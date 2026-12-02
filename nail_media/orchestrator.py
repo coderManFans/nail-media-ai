@@ -59,6 +59,7 @@ def run_cycle(tasks, root, store, *, executor=execute):
     for task in tasks:
         if not task.get("enabled",False) or not store.claim(task["id"]):
             continue
+        started = time.time()
         try:
             report = executor(task, root)
         except Exception as exc:
@@ -68,11 +69,11 @@ def run_cycle(tasks, root, store, *, executor=execute):
         state = report["status"]
         if report.get("diagnostics") and not all(d["retryable"] for d in report["diagnostics"]):
             state = "blocked"
-        store.finish(task["id"], state, task.get("interval_hours",24))
         if state in ('success','empty_or_filtered'):
             from .postprocess import run
             report['processing'] = run(task, root)
-        result = {**report,"id":task["id"],"platform":task["platform"]}
+        store.finish(task["id"], state, task.get("interval_hours",24))
+        result = {**report,"id":task["id"],"platform":task["platform"],"started":started,"timestamp":time.time()}
         results.append(result)
         with (root / "collection-history.jsonl").open("a",encoding="utf-8") as fp:
             fp.write(json.dumps(result,ensure_ascii=False)+"\n")
