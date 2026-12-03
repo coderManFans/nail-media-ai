@@ -1,0 +1,12 @@
+{
+  "id": "CHG-20261203-001-layout",
+  "title": "SDD目录集中化",
+  "status": "archived",
+  "base_commit": "d209c95e0533583cc94e54c8617ddd8f1d51fd47",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [],
+  "affected_rules": [],
+  "verification": "PASS",
+  "merge_commit": "3bf11c9bbfac86f046396cea05f7c095b357225f"
+}

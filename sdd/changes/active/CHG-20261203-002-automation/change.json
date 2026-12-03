@@ -1,0 +1,11 @@
+{
+  "id": "CHG-20261203-002-automation",
+  "title": "SDD 自动化基础设施 V0.2",
+  "status": "verifying",
+  "base_commit": "3bf11c9bbfac86f046396cea05f7c095b357225f",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [],
+  "affected_rules": [],
+  "verification": "NOT_RUN"
+}
