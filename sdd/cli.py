@@ -5,6 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 from scripts.validate import validate, RULE
+from scripts.evidence import verify
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -50,6 +51,18 @@ def new_change(root, identifier, title, domains, rules):
         (folder / name).write_text(value + "\n", encoding="utf-8")
     return meta
 
+def archive_readiness(root, identifier):
+    """Read-only gate. Actual archival requires reviewed PR and human approval."""
+    record = next((c for c in changes(root) if c["id"] == identifier), None)
+    if not record:
+        raise ValueError("Unknown change")
+    errors = []
+    if record["status"] != "verified" or record["verification"] != "PASS":
+        errors.append("Change is not verified")
+    if record["status"] == "verified":
+        errors.append("Independent evidence and human approval must be reviewed before archival")
+    return {"id": identifier, "ready": False, "errors": errors, "action": "No files moved; archive through reviewed PR"}
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=ROOT)
@@ -59,6 +72,11 @@ def main(argv=None):
     v.add_argument("--collected", type=Path)
     sub.add_parser("status")
     sub.add_parser("analyze")
+    sub.add_parser("report")
+    ev = sub.add_parser("verify")
+    ev.add_argument("--output", type=Path, required=True)
+    ar = sub.add_parser("archive")
+    ar.add_argument("--id", required=True)
     n = sub.add_parser("new-change")
     n.add_argument("--id", required=True)
     n.add_argument("--title", required=True)
@@ -69,6 +87,16 @@ def main(argv=None):
     try:
         if args.command == "new-change":
             result = new_change(root, args.id, args.title, args.domain, args.rule)
+        elif args.command == "verify":
+            result = verify(root, args.output)
+            if result["status"] != "PASS":
+                result["errors"] = ["Verification failed"]
+        elif args.command == "archive":
+            result = archive_readiness(root, args.id)
+        elif args.command == "report":
+            result = validate(root)
+            records = changes(root)
+            result["summary"] = {"total": len(records), "by_status": {s: sum(c["status"] == s for c in records) for s in sorted({c["status"] for c in records})}}
         elif args.command == "status":
             result = {"changes": changes(root)}
         elif args.command == "analyze":

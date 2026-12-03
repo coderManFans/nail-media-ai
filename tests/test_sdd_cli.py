@@ -41,3 +41,11 @@ def test_reject_invalid_change(project, identifier, domain, rule):
     if rule:
         args += ["--rule",rule]
     assert run(project,*args)[0] == 1
+
+def test_report():
+    code, data = run(ROOT, "report")
+    assert code == 0 and data["summary"]["total"] >= 2
+
+def test_archive_unverified():
+    code, data = run(ROOT, "archive", "--id", "CHG-20261202-001")
+    assert code == 1 and not data["ready"]
