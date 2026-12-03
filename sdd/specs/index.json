@@ -1,7 +1,7 @@
 {
   "domains": {
     "collection": {
-      "spec": "specs/domains/collection/spec.md",
+      "spec": "sdd/specs/domains/collection/spec.md",
       "source_paths": [
         "nail_media/orchestrator.py",
         "nail_media/icrawler_engine.py",
@@ -15,7 +15,7 @@
       ]
     },
     "task-management": {
-      "spec": "specs/domains/task-management/spec.md",
+      "spec": "sdd/specs/domains/task-management/spec.md",
       "source_paths": [
         "nail_media/task_store.py",
         "nail_media/collection_admin.py",
@@ -32,7 +32,7 @@
       ]
     },
     "asset-management": {
-      "spec": "specs/domains/asset-management/spec.md",
+      "spec": "sdd/specs/domains/asset-management/spec.md",
       "source_paths": [
         "nail_media/catalog.py",
         "nail_media/video_assets.py"
@@ -43,7 +43,7 @@
       ]
     },
     "image-processing": {
-      "spec": "specs/domains/image-processing/spec.md",
+      "spec": "sdd/specs/domains/image-processing/spec.md",
       "source_paths": [
         "nail_media/image_processing.py",
         "nail_media/cluster_pipeline.py"
@@ -54,7 +54,7 @@
       ]
     },
     "video-processing": {
-      "spec": "specs/domains/video-processing/spec.md",
+      "spec": "sdd/specs/domains/video-processing/spec.md",
       "source_paths": [
         "nail_media/video_assets.py",
         "nail_media/video_frames.py"
@@ -65,7 +65,7 @@
       ]
     },
     "ai-tagging": {
-      "spec": "specs/domains/ai-tagging/spec.md",
+      "spec": "sdd/specs/domains/ai-tagging/spec.md",
       "source_paths": [
         "nail_media/tag_schema.py",
         "nail_media/tag_pipeline.py",
@@ -76,7 +76,7 @@
       ]
     },
     "manual-review": {
-      "spec": "specs/domains/manual-review/spec.md",
+      "spec": "sdd/specs/domains/manual-review/spec.md",
       "source_paths": [
         "nail_media/tag_review.py",
         "nail_media/api.py"
@@ -86,7 +86,7 @@
       ]
     },
     "recommendation": {
-      "spec": "specs/domains/recommendation/spec.md",
+      "spec": "sdd/specs/domains/recommendation/spec.md",
       "source_paths": [
         "nail_media/recommendation.py"
       ],
@@ -95,7 +95,7 @@
       ]
     },
     "visual-search": {
-      "spec": "specs/domains/visual-search/spec.md",
+      "spec": "sdd/specs/domains/visual-search/spec.md",
       "source_paths": [
         "nail_media/visual_search.py"
       ],
@@ -104,7 +104,7 @@
       ]
     },
     "archive": {
-      "spec": "specs/domains/archive/spec.md",
+      "spec": "sdd/specs/domains/archive/spec.md",
       "source_paths": [
         "nail_media/archive.py",
         "nail_media/sync.py"
