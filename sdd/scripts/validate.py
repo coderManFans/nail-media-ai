@@ -9,7 +9,7 @@ RULE = re.compile(r"^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b", re.M)
 STATES = {"proposed", "approved", "implementing", "verifying", "verified", "archived"}
 TRACE = {"gap", "partial", "pending_verification", "verified"}
 
-def validate(root, collected=None, strict=False):
+def _validate(root, collected=None, strict=False):
     root = Path(root).resolve()
     errors, warnings = [], []
     def check_path(value):
@@ -24,7 +24,8 @@ def validate(root, collected=None, strict=False):
     def load(path):
         return json.loads(path.read_text(encoding="utf-8"))
     cfg = load(root / "sdd/config.json")
-    idx = load(check_path(cfg["index"])) if check_path(cfg["index"]) else {"domains": {}}
+    index_path = check_path(cfg["index"])
+    idx = load(index_path) if index_path else {"domains": {}}
     rules = {}
     for domain, entry in idx["domains"].items():
         p = check_path(entry["spec"])
@@ -93,6 +94,12 @@ def validate(root, collected=None, strict=False):
     if strict:
         errors.extend(warnings)
     return {"errors": errors, "warnings": warnings}
+
+def validate(root, collected=None, strict=False):
+    try:
+        return _validate(root, collected, strict)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return {"errors": [f"Invalid SDD input: {exc}"], "warnings": []}
 
 def main():
     p = argparse.ArgumentParser()
