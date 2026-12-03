@@ -12,3 +12,6 @@
 | Converge | 已验证且获批准 | 更新长期规格，归档变更，保留证据 |
 结构检查：python sdd/scripts/validate.py。完整节点检查：python -m pytest --collect-only -q > /tmp/sdd-nodes.txt，再运行 python sdd/scripts/validate.py --collected /tmp/sdd-nodes.txt。
 试点允许草案和 gap 作为警告；--strict 用于完整规格验收，不等同于测试通过。禁止自动批准或合并。
+
+## CLI 对照
+Specify: new-change；Analyze: validate / analyze；Verify: verify；Converge: archive（只读检查）；全程可用 status / report。CLI 入口为 python sdd/cli.py。审批及归档仍通过人工审核和 PR。
