@@ -1,0 +1,73 @@
+"""Durable execution history; independent of periodic task scheduling."""
+import json
+import sqlite3
+import time
+import uuid
+from pathlib import Path
+
+class TaskRuns:
+    def __init__(self, root):
+        self.path = Path(root) / "task-runs.sqlite3"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS task_runs (
+                    id TEXT PRIMARY KEY, task_id TEXT NOT NULL, state TEXT NOT NULL,
+                    started REAL NOT NULL, ended REAL, payload TEXT NOT NULL DEFAULT '{}'
+                );
+                CREATE TABLE IF NOT EXISTS task_run_attempts (
+                    run_id TEXT NOT NULL REFERENCES task_runs(id), attempt INTEGER NOT NULL,
+                    started REAL NOT NULL, ended REAL NOT NULL, payload TEXT NOT NULL,
+                    PRIMARY KEY(run_id,attempt)
+                );
+                CREATE INDEX IF NOT EXISTS task_runs_task ON task_runs(task_id,started);
+            """)
+
+    def connect(self):
+        db = sqlite3.connect(self.path, timeout=30)
+        db.execute("PRAGMA foreign_keys=ON")
+        db.row_factory = sqlite3.Row
+        return db
+
+    def start(self, task_id):
+        run_id = uuid.uuid4().hex
+        with self.connect() as db:
+            db.execute("INSERT INTO task_runs(id,task_id,state,started) VALUES (?,?,'running',?)",
+                       (run_id,task_id,time.time()))
+        return run_id
+
+    def attempt(self, run_id, number, started, payload):
+        with self.connect() as db:
+            if not db.execute("SELECT 1 FROM task_runs WHERE id=? AND state='running'",(run_id,)).fetchone():
+                raise ValueError("Run not active")
+            db.execute("INSERT INTO task_run_attempts VALUES (?,?,?,?,?)",
+                       (run_id,number,started,time.time(),json.dumps(payload,ensure_ascii=False)))
+
+    def finish(self, run_id, state, payload=None):
+        if state not in {"success","failed","blocked","cancelled","empty_or_filtered"}:
+            raise ValueError("Invalid terminal state")
+        with self.connect() as db:
+            changed = db.execute("UPDATE task_runs SET state=?,ended=?,payload=? WHERE id=? AND state='running'",
+                                 (state,time.time(),json.dumps(payload or {},ensure_ascii=False),run_id)).rowcount
+            if changed != 1:
+                raise ValueError("Run not active")
+
+    def recover_exclusive(self):
+        """Caller holds production lock; interrupted runs are never retried automatically."""
+        with self.connect() as db:
+            return db.execute("UPDATE task_runs SET state='blocked',ended=?,payload=? WHERE state='running'",
+                              (time.time(),json.dumps({"reason":"interrupted"}))).rowcount
+
+    def get(self, run_id):
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM task_runs WHERE id=?",(run_id,)).fetchone()
+            if row is None:
+                return None
+            result = dict(row)
+            result["payload"] = json.loads(result["payload"])
+            result["attempts"] = []
+            for item in db.execute("SELECT * FROM task_run_attempts WHERE run_id=? ORDER BY attempt",(run_id,)):
+                attempt = dict(item)
+                attempt["payload"] = json.loads(attempt["payload"])
+                result["attempts"].append(attempt)
+            return result
