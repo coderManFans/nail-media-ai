@@ -52,7 +52,7 @@ def test_processing_failure_does_not_recollect(tmp_path,task,monkeypatch):
     from nail_media import postprocess
     execute=Mock(return_value={"status":"success"})
     monkeypatch.setattr(admin,"execute",execute)
-    monkeypatch.setattr(postprocess,"run",lambda *_:[{"stage":"index","status":"failed"}])
+    monkeypatch.setattr(postprocess,"run",lambda *_, **kwargs:[{"stage":"index","status":"failed"}])
     assert admin.run("test",tmp_path)==1
     execute.assert_called_once()
     assert history(tmp_path)[0]["processing"][0]["status"]=="failed"

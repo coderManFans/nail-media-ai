@@ -35,3 +35,12 @@ def test_terminal_immutable(tmp_path):
 
 def test_missing_run(tmp_path):
     assert TaskRuns(tmp_path).get("missing") is None
+
+def test_paginated_history(tmp_path):
+    runs=TaskRuns(tmp_path)
+    a=runs.start("a")
+    b=runs.start("b")
+    assert runs.list(1,0)["total"]==2
+    assert runs.list(1,0)["items"][0]["id"]==b
+    assert runs.list(1,1)["items"][0]["id"]==a
+    assert runs.list(task_id="a")["total"]==1

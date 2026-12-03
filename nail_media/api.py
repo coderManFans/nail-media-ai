@@ -20,6 +20,10 @@ import fcntl
 from . import tag_dictionary, collection_admin
 from uuid import uuid4
 from .task_store import TaskStore
+from .task_runs import TaskRuns
+from .processing_runs import ProcessingRuns
+from .production_lock import production_lock
+from .scheduler_control import SchedulerControl
 
 class DictionaryEdit(BaseModel):
     category: Literal['colors','styles','nail_shape']
@@ -96,6 +100,44 @@ def create_app(root=None):
             return jobs.cancel()
         except (ValueError,ProcessLookupError):
             raise HTTPException(409,'No locally managed running job')
+    @app.get('/api/collection/runs')
+    def execution_runs(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),task_id:str|None=None):
+        return TaskRuns(root).list(limit,offset,task_id)
+    @app.get('/api/collection/runs/{run_id}')
+    def execution_detail(run_id:str):
+        result=TaskRuns(root).get(run_id)
+        if result is None:
+            raise HTTPException(404,'Run not found')
+        result['stages']=ProcessingRuns(root).rows(run_id)
+        return result
+    @app.post('/api/collection/tasks/{task_id}/reset')
+    def reset_collection_task(task_id:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                store=TaskStore(root/'collection-tasks.sqlite3')
+                if not any(t['id']==task_id for t in collection_admin.read()['tasks']):
+                    raise HTTPException(404,'Task not found')
+                if not store.reset(task_id):
+                    raise HTTPException(409,'Task cannot be reset')
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        return {'reset':True}
+    @app.get('/api/collection/scheduler')
+    def scheduler_status():
+        control=SchedulerControl(root)
+        with (root/'scheduler-worker.lock').open('a') as worker:
+            try:
+                fcntl.flock(worker,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                active=False
+            except BlockingIOError:
+                active=True
+        return {'enabled':control.enabled(),'worker_active':active}
+    @app.post('/api/collection/scheduler/stop')
+    def scheduler_stop(request:Request):
+        check_write(request)
+        SchedulerControl(root).set_enabled(False)
+        return scheduler_status()
     @app.get('/api/collection/tasks')
     def collection_tasks():
         tasks=collection_admin.read()['tasks']

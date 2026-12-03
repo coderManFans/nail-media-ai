@@ -85,3 +85,11 @@ class TaskRuns:
                 attempt["payload"] = json.loads(attempt["payload"])
                 result["attempts"].append(attempt)
             return result
+
+    def list(self, limit=20, offset=0, task_id=None):
+        where = " WHERE task_id=?" if task_id else ""
+        args = (task_id,) if task_id else ()
+        with self.connect() as db:
+            total = db.execute("SELECT COUNT(*) FROM task_runs"+where,args).fetchone()[0]
+            rows = db.execute("SELECT * FROM task_runs"+where+" ORDER BY started DESC,id DESC LIMIT ? OFFSET ?",(*args,limit,offset))
+            return {"total":total,"items":[{**dict(row),"payload":json.loads(row["payload"])} for row in rows]}
