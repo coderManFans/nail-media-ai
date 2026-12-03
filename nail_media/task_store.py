@@ -31,13 +31,14 @@ class TaskStore:
             raise ValueError("stale_after must be positive")
         return 0
 
-    def claim(self, task_id, now=None):
+    def claim(self, task_id, now=None, *, scheduled=False):
         now = time.time() if now is None else now
         with sqlite3.connect(self.path, timeout=30) as db:
+            gate = " AND EXISTS (SELECT 1 FROM scheduler_control WHERE id=1 AND enabled=1)" if scheduled else ""
             cur = db.execute("""UPDATE task_state SET status='running',
                 attempts=attempts+1, updated_at=? WHERE id=? AND
                 status IN ('pending','retry_wait','success','empty_or_filtered')
-                AND next_at<=?""", (now, task_id, now))
+                AND next_at<=?""" + gate, (now, task_id, now))
             return cur.rowcount == 1
 
     def finish(self, task_id, status, interval_hours, now=None):

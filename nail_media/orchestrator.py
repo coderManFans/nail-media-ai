@@ -54,13 +54,13 @@ def execute(task, root):
             ("success" if rows else "empty_or_filtered")}
 
 
-def run_cycle(tasks, root, store, *, executor=execute):
+def run_cycle(tasks, root, store, *, executor=execute, scheduled=False):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     results = []
     runs = TaskRuns(root)
     for task in tasks:
-        if not task.get("enabled",False) or not store.claim(task["id"]):
+        if not task.get("enabled",False) or not store.claim(task["id"], scheduled=scheduled):
             continue
         run_id = runs.start(task["id"])
         started = time.time()
