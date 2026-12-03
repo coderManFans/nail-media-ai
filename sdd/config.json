@@ -2,7 +2,7 @@
   "version": 1,
   "governance_revision": "1.0.0",
   "baseline": "baseline-001",
-  "index": "specs/index.json",
+  "index": "sdd/specs/index.json",
   "workflow": [
     "specify",
     "clarify",
