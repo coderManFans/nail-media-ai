@@ -70,14 +70,19 @@ class TaskStore:
     def recover_exclusive(self):
         """Caller must hold the shared production lock; no active worker may exist."""
         with sqlite3.connect(self.path, timeout=30) as db:
-            return db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
+            cancelled = db.execute("UPDATE task_state SET status='cancelled',next_at=0,updated_at=? WHERE status='cancelling'", (time.time(),)).rowcount
+            return cancelled + db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
+
+    def request_cancel(self, task_id):
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET status='cancelling',updated_at=? WHERE id=? AND status='running'", (time.time(),task_id)).rowcount == 1
 
     def reset(self, task_id):
         with sqlite3.connect(self.path, timeout=30) as db:
             return db.execute("""UPDATE task_state
                 SET status='pending', attempts=0, next_at=0
                 WHERE id=? AND status IN
-                ('failed','blocked','unconfigured','empty_or_filtered')""",
+                ('failed','blocked','unconfigured','empty_or_filtered','cancelled')""",
                 (task_id,)).rowcount
 
     def rows(self):

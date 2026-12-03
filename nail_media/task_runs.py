@@ -52,10 +52,20 @@ class TaskRuns:
             if changed != 1:
                 raise ValueError("Run not active")
 
+    def request_cancel(self, run_id):
+        with self.connect() as db:
+            return db.execute("UPDATE task_runs SET state='cancelling' WHERE id=? AND state='running'", (run_id,)).rowcount == 1
+
+    def confirm_cancel_exclusive(self, run_id):
+        """Only call after acquiring the production lock and confirming worker exit."""
+        with self.connect() as db:
+            return db.execute("UPDATE task_runs SET state='cancelled',ended=? WHERE id=? AND state='cancelling'", (time.time(),run_id)).rowcount == 1
+
     def recover_exclusive(self):
         """Caller holds production lock; interrupted runs are never retried automatically."""
         with self.connect() as db:
-            return db.execute("UPDATE task_runs SET state='blocked',ended=?,payload=? WHERE state='running'",
+            cancelled = db.execute("UPDATE task_runs SET state='cancelled',ended=? WHERE state='cancelling'", (time.time(),)).rowcount
+            return cancelled + db.execute("UPDATE task_runs SET state='blocked',ended=?,payload=? WHERE state='running'",
                               (time.time(),json.dumps({"reason":"interrupted"}))).rowcount
 
     def get(self, run_id):
