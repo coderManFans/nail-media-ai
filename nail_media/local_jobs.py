@@ -46,10 +46,10 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume"):
-                    fcntl.flock(lock,fcntl.LOCK_UN)
+                if kind in ("pipeline","resume","collection"):
+                    args[kind].extend(["--lock-fd",str(lock.fileno())])
                 with (self.root/"local-job.log").open("w") as log:
-                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=() if kind in ('pipeline','resume') else (lock.fileno(),))
+                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
             (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
             return self.status()
     def cancel(self):

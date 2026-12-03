@@ -29,8 +29,14 @@ def test_stale_running_task_recovers(tmp_path):
     store.register([{"id":"a"}])
     assert store.claim("a", now=100)
     assert store.recover(stale_after=60, now=159) == 0
-    assert store.recover(stale_after=60, now=160) == 1
-    assert TaskStore(db).claim("a", now=160)
+    assert store.recover(stale_after=60, now=160) == 0
+    assert not TaskStore(db).claim("a", now=160)
+    from nail_media.production_lock import production_lock
+    with production_lock(tmp_path):
+        assert store.recover_exclusive() == 1
+        assert not store.claim("a", now=160)
+        assert store.reset("a") == 1
+        assert store.claim("a", now=160)
 
 
 def test_empty_results_scheduled_again(tmp_path):

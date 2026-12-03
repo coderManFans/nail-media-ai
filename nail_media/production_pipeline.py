@@ -1,6 +1,6 @@
 """Single-host, checkpointed production pipeline."""
 import argparse
-import fcntl
+from .production_lock import production_lock
 import json
 import sqlite3
 import time
@@ -31,11 +31,10 @@ def validate(root):
                     errors.append(child+":orphan:"+fk)
         return {"errors":errors}
 
-def execute(root, stages, *, resume=False, identity="default"):
+def execute(root, stages, *, resume=False, identity="default", inherited_fd=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
-    with (root/"production.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with production_lock(root, inherited_fd):
         with sqlite3.connect(root/"production.sqlite3") as db:
             db.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, identity TEXT, state TEXT)")
             db.execute("CREATE TABLE IF NOT EXISTS steps (run_id INTEGER, name TEXT, state TEXT, payload TEXT, seconds REAL, PRIMARY KEY(run_id,name))")
@@ -129,6 +128,7 @@ def main():
         modes.add_argument("--"+mode,action="store_true")
     p.add_argument("--confirm-authorized",action="store_true")
     p.add_argument("--confirm-authorized-private",action="store_true")
+    p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
     if a.status:
         path=Path(a.config).resolve()
@@ -139,7 +139,7 @@ def main():
     root,stages,cfg=build(a.config,a.confirm_authorized,a.confirm_authorized_private)
     identity=json.dumps(cfg,sort_keys=True)
     while True:
-        result=execute(root,stages,resume=a.resume,identity=identity)
+        result=execute(root,stages,resume=a.resume,identity=identity,inherited_fd=a.lock_fd)
         print(json.dumps(result,ensure_ascii=False,indent=2),flush=True)
         if not a.daemon or result["state"] not in ("success","success_with_warnings"):
             return int(result["state"] not in ("success","success_with_warnings"))

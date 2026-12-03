@@ -17,7 +17,13 @@ def save(cfg):
     temp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2)+"\n")
     temp.replace(CONFIG)
 
-def run(task_id, root):
+from .production_lock import production_lock
+
+def run(task_id, root, inherited_fd=None):
+    with production_lock(root, inherited_fd):
+        return _run_locked(task_id, root)
+
+def _run_locked(task_id, root):
     configured_root, tasks = load_config(CONFIG)
     if configured_root != Path(root).resolve():
         raise ValueError("Collection root mismatch")
@@ -26,7 +32,7 @@ def run(task_id, root):
         raise ValueError("Task disabled")
     store = TaskStore(configured_root / "collection-tasks.sqlite3")
     store.register([task])
-    # The local job runner holds the production lock throughout this subprocess.
+    # All entry points now hold the production lock.
     store.recover_exclusive()
     # Explicit manual execution ignores the periodic due date, but not a running claim.
     import sqlite3
@@ -65,5 +71,6 @@ if __name__ == "__main__":
     p.add_argument("--task",required=True)
     p.add_argument("--root",required=True)
     p.add_argument("--confirm-authorized",action="store_true",required=True)
+    p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
-    raise SystemExit(run(a.task,a.root))
+    raise SystemExit(run(a.task,a.root,a.lock_fd))
