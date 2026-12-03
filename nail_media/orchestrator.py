@@ -75,7 +75,7 @@ def run_cycle(tasks, root, store, *, executor=execute, scheduled=False):
             state = "blocked"
         if state in ('success','empty_or_filtered'):
             from .postprocess import run
-            report['processing'] = run(task, root)
+            report['processing'] = run(task, root, run_id=run_id)
         store.finish(task["id"], state, task.get("interval_hours",24))
         result = {**report,"run_id":run_id,"id":task["id"],"platform":task["platform"],"started":started,"timestamp":time.time()}
         runs.attempt(run_id, 1, started, result)

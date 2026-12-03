@@ -53,7 +53,7 @@ def _run_locked(task_id, root):
         retry = bool(diagnostics) and all(d["retryable"] for d in diagnostics) and attempt < 3
         if ok:
             from .postprocess import run as process
-            result["processing"] = process(task, configured_root)
+            result["processing"] = process(task, configured_root, run_id=run_id)
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
                  "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
                  "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}
