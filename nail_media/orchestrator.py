@@ -1,5 +1,6 @@
 """Single-worker orchestration of existing collection adapters."""
 import argparse
+import fcntl
 import json
 import time
 from pathlib import Path
@@ -103,10 +104,18 @@ def main():
         return 0
     if not a.confirm_authorized:
         p.error("Confirm permission to collect and retain media")
-    store.recover()
     next_sync = 0
     while True:
-        results = run_cycle(tasks,root,store)
+        with (root / "production.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                if a.once:
+                    return 1
+                time.sleep(30)
+                continue
+            store.recover_exclusive()
+            results = run_cycle(tasks,root,store)
         print(json.dumps(results,ensure_ascii=False,indent=2),flush=True)
         sync_failed = False
         if a.sync_checkout and time.monotonic() >= next_sync:

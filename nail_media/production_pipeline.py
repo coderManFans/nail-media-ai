@@ -95,7 +95,7 @@ def build(path, authorized=False, private=False):
         def collect():
             store=TaskStore(root/"collection-tasks.sqlite3")
             store.register(tasks)
-            store.recover()
+            store.recover_exclusive()
             results=orchestrator.run_cycle(tasks,root,store)
             return {"results":results,"errors":[r["id"] for r in results if r["status"] not in ("success","empty_or_filtered")]}
         stages.append(("collection",collect))

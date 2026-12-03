@@ -1,7 +1,7 @@
 {
   "id": "CHG-20261202-001",
   "title": "任务调度、异常恢复及自动化测试",
-  "status": "approved",
+  "status": "implementing",
   "base_commit": "126441f1185f3d1ffcfc3fee6caef1a59958af42",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",

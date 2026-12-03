@@ -5,7 +5,7 @@ from pathlib import Path
 class TaskStore:
     """Persistent, single-worker task scheduler.
 
-    A RUNNING claim is not reclaimed until the worker lease expires.
+    A RUNNING claim is never reclaimed based on elapsed time alone.
     Start with one service process per database.
     """
     def __init__(self, path):
@@ -26,16 +26,10 @@ class TaskStore:
             )
 
     def recover(self, stale_after=3600, now=None):
-        """Requeue interrupted work after a conservative lease timeout."""
-        now = time.time() if now is None else now
+        """Compatibility entry point: elapsed time cannot prove worker exit."""
         if stale_after <= 0:
             raise ValueError("stale_after must be positive")
-        with sqlite3.connect(self.path, timeout=30) as db:
-            cur = db.execute("""UPDATE task_state
-                SET status='retry_wait', next_at=?, updated_at=?
-                WHERE status='running' AND updated_at<=?""",
-                (now, now, now-stale_after))
-            return cur.rowcount
+        return 0
 
     def claim(self, task_id, now=None):
         now = time.time() if now is None else now
