@@ -1,6 +1,8 @@
 """Opt-in single-worker scheduler. Reload configuration every cycle."""
 import argparse
 import fcntl
+import os
+from contextlib import nullcontext
 import json
 import time
 from pathlib import Path
@@ -37,6 +39,7 @@ def main():
     p.add_argument("--once", action="store_true")
     p.add_argument("--confirm-authorized", action="store_true")
     p.add_argument("--start", action="store_true")
+    p.add_argument("--worker-fd",type=int)
     p.add_argument("--stop", action="store_true")
     p.add_argument("--status", action="store_true")
     args = p.parse_args()
@@ -53,8 +56,11 @@ def main():
     if not args.confirm_authorized:
         p.error("Confirm collection authorization")
     with (root/"scheduler-worker.lock").open("a") as worker:
+        fd=worker.fileno() if args.worker_fd is None else args.worker_fd
+        if not os.path.samestat(os.fstat(fd),os.fstat(worker.fileno())):
+            raise ValueError("Invalid worker lock")
         try:
-            fcntl.flock(worker,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             return 1
         control.set_enabled(True)

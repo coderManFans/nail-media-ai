@@ -49,10 +49,21 @@ def _execute(steps,store,run_id):
     return results
 
 
-def resume(root, run_id, *, factory=stages):
-    with production_lock(root):
+def resume(root, run_id, *, factory=stages, inherited_fd=None):
+    with production_lock(root,inherited_fd):
         store = ProcessingRuns(root)
         config = store.config(run_id)
         available = dict(factory(root,config["limit"]))
         steps = [(name,available[name]) for name in config["postprocess"]]
         return _execute(steps,store,run_id)
+
+if __name__ == "__main__":
+    import argparse
+    p=argparse.ArgumentParser()
+    p.add_argument("--root",required=True)
+    p.add_argument("--resume",required=True)
+    p.add_argument("--lock-fd",type=int)
+    a=p.parse_args()
+    result=resume(a.root,a.resume,inherited_fd=a.lock_fd)
+    print(json.dumps(result,ensure_ascii=False),flush=True)
+    raise SystemExit(int(any(s["status"]=="failed" for s in result)))

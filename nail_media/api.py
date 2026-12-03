@@ -24,6 +24,7 @@ from .task_runs import TaskRuns
 from .processing_runs import ProcessingRuns
 from .production_lock import production_lock
 from .scheduler_control import SchedulerControl
+from .scheduler_jobs import SchedulerJobs
 
 class DictionaryEdit(BaseModel):
     category: Literal['colors','styles','nail_shape']
@@ -37,6 +38,9 @@ class JobInput(BaseModel):
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
     task_id: str | None = None
+
+class SchedulerStart(BaseModel):
+    authorized: bool = False
 
 class CollectionEdit(BaseModel):
     id: str
@@ -61,6 +65,7 @@ def create_app(root=None):
     app=FastAPI(title="Nail Media AI")
     lock=Lock()
     jobs=Jobs(root)
+    scheduler_jobs=SchedulerJobs(root)
     @app.get('/api/jobs')
     def job_status():
         return jobs.status()
@@ -133,6 +138,28 @@ def create_app(root=None):
             except BlockingIOError:
                 active=True
         return {'enabled':control.enabled(),'worker_active':active}
+    @app.post('/api/collection/scheduler/start',status_code=202)
+    def scheduler_start(body:SchedulerStart,request:Request):
+        check_write(request)
+        try:
+            return scheduler_jobs.start(body.authorized)
+        except BlockingIOError:
+            raise HTTPException(409,'Scheduler running')
+        except PermissionError:
+            raise HTTPException(403,'Confirm collection authorization')
+        except ValueError as exc:
+            raise HTTPException(400,str(exc))
+    @app.post('/api/collection/runs/{run_id}/resume',status_code=202)
+    def processing_resume(run_id:str,request:Request):
+        check_write(request)
+        if TaskRuns(root).get(run_id) is None:
+            raise HTTPException(404,'Run not found')
+        try:
+            return jobs.start('processing_resume',1,False,run_id)
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        except ValueError as exc:
+            raise HTTPException(409,str(exc))
     @app.post('/api/collection/scheduler/stop')
     def scheduler_stop(request:Request):
         check_write(request)

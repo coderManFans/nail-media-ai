@@ -40,6 +40,12 @@ class Jobs:
             if not authorized or not task_id:
                 raise PermissionError("Confirm collection authorization")
             args[kind]=["nail_media.collection_admin","--root",str(self.root),"--task",task_id,"--confirm-authorized"]
+        if kind=="processing_resume":
+            from .processing_runs import ProcessingRuns
+            if not task_id:
+                raise ValueError("Missing processing run")
+            ProcessingRuns(self.root).config(task_id)
+            args[kind]=["nail_media.postprocess","--root",str(self.root),"--resume",task_id]
         if kind not in args:
             raise ValueError("Unsupported job")
         with self.guard:
@@ -49,7 +55,7 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume","collection"):
+                if kind in ("pipeline","resume","collection","processing_resume"):
                     args[kind].extend(["--lock-fd",str(lock.fileno())])
                 with (self.root/"local-job.log").open("w") as log:
                     self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
