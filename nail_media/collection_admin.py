@@ -38,11 +38,8 @@ def _run_locked(task_id, root):
     runs = TaskRuns(configured_root)
     runs.recover_exclusive()
     # Explicit manual execution ignores the periodic due date, but not a running claim.
-    import sqlite3
-    with sqlite3.connect(store.path) as db:
-        changed = db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status!='running'", (task_id,)).rowcount
-    if not changed or not store.claim(task_id):
-        raise RuntimeError("Task already running")
+    if not store.prepare_manual(task_id) or not store.claim(task_id):
+        raise RuntimeError("Task unavailable; cancelled tasks require explicit reset")
     run_id = runs.start(task_id)
     started = time.time()
     for attempt in range(1,4):

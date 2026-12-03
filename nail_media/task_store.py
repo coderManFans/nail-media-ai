@@ -73,9 +73,13 @@ class TaskStore:
             cancelled = db.execute("UPDATE task_state SET status='cancelled',next_at=0,updated_at=? WHERE status='cancelling'", (time.time(),)).rowcount
             return cancelled + db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
 
+    def prepare_manual(self, task_id):
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status NOT IN ('running','cancelling','cancelled')", (task_id,)).rowcount == 1
+
     def request_cancel(self, task_id):
         with sqlite3.connect(self.path, timeout=30) as db:
-            return db.execute("UPDATE task_state SET status='cancelling',updated_at=? WHERE id=? AND status='running'", (time.time(),task_id)).rowcount == 1
+            return db.execute("UPDATE task_state SET status='cancelling',updated_at=? WHERE id=? AND status IN ('running','pending','retry_wait','success','empty_or_filtered','blocked','failed','unconfigured')", (time.time(),task_id)).rowcount == 1
 
     def reset(self, task_id):
         with sqlite3.connect(self.path, timeout=30) as db:

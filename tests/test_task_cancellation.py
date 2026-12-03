@@ -41,3 +41,38 @@ def test_recovery_distinguishes_cancel_and_interruption(tmp_path):
         assert runs.recover_exclusive() == 0
     assert runs.get(a)["state"] == "cancelled"
     assert runs.get(b)["state"] == "blocked"
+
+def test_manual_start_cannot_bypass_cancel(tmp_path):
+    store = TaskStore(tmp_path/"tasks.sqlite3")
+    store.register([{"id":"a"}])
+    assert store.claim("a")
+    assert store.request_cancel("a")
+    assert not store.prepare_manual("a")
+    with production_lock(tmp_path):
+        store.recover_exclusive()
+        assert not store.prepare_manual("a")
+        assert store.reset("a") == 1
+        assert store.prepare_manual("a")
+
+def test_cancel_owned_collection_persists_before_signal(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import Mock
+    from nail_media import local_jobs
+    store = TaskStore(tmp_path/"collection-tasks.sqlite3")
+    store.register([{"id":"a"}])
+    assert store.claim("a")
+    runs = TaskRuns(tmp_path)
+    key = runs.start("a")
+    (tmp_path/"local-job.json").write_text(json.dumps({"kind":"collection","task_id":"a","pid":123}))
+    jobs = local_jobs.Jobs(tmp_path)
+    jobs.process = Mock(pid=123)
+    jobs.process.poll.return_value = None
+    def signal_worker(*args):
+        assert store.rows()[0]["status"] == "cancelling"
+        assert runs.get(key)["state"] == "cancelling"
+    monkeypatch.setattr(local_jobs.os,"killpg",signal_worker)
+    assert jobs.cancel()["state"] == "cancelling"
+    jobs.process.poll.return_value = -15
+    assert jobs.status()["state"] == "cancelled"
+    assert store.rows()[0]["status"] == "cancelled"
+    assert runs.get(key)["state"] == "cancelled"

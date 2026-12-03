@@ -52,6 +52,10 @@ class TaskRuns:
             if changed != 1:
                 raise ValueError("Run not active")
 
+    def request_task_cancel(self, task_id):
+        with self.connect() as db:
+            return db.execute("UPDATE task_runs SET state='cancelling' WHERE task_id=? AND state='running'", (task_id,)).rowcount
+
     def request_cancel(self, run_id):
         with self.connect() as db:
             return db.execute("UPDATE task_runs SET state='cancelling' WHERE id=? AND state='running'", (run_id,)).rowcount == 1
