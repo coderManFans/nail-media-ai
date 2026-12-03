@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from .orchestrator import load_config, execute
 from .task_store import TaskStore
+from .task_runs import TaskRuns
 from .failure_policy import classify, diagnose
 
 CONFIG = Path("config/collection.json")
@@ -34,15 +35,18 @@ def _run_locked(task_id, root):
     store.register([task])
     # All entry points now hold the production lock.
     store.recover_exclusive()
+    runs = TaskRuns(configured_root)
+    runs.recover_exclusive()
     # Explicit manual execution ignores the periodic due date, but not a running claim.
     import sqlite3
     with sqlite3.connect(store.path) as db:
         changed = db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status!='running'", (task_id,)).rowcount
     if not changed or not store.claim(task_id):
         raise RuntimeError("Task already running")
-    run_id = __import__("uuid").uuid4().hex
+    run_id = runs.start(task_id)
     started = time.time()
     for attempt in range(1,4):
+        attempt_started = time.time()
         try:
             result = execute(task, configured_root)
         except Exception as exc:
@@ -56,6 +60,7 @@ def _run_locked(task_id, root):
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
                  "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
                  "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}
+        runs.attempt(run_id, attempt, attempt_started, event)
         with (configured_root/"collection-history.jsonl").open("a") as fp:
             fp.write(json.dumps(event,ensure_ascii=False)+"\n")
         print(json.dumps(event,ensure_ascii=False),flush=True)
@@ -63,7 +68,9 @@ def _run_locked(task_id, root):
             break
         time.sleep(event["retry_after_seconds"])
     store.finish(task_id, result["status"] if ok else "blocked", task["interval_hours"])
-    return int(not ok or any(s["status"]=="failed" for s in result.get("processing", [])))
+    processing_failed = any(s["status"]=="failed" for s in result.get("processing", []))
+    runs.finish(run_id, "failed" if processing_failed else (result["status"] if ok else "blocked"), event)
+    return int(not ok or processing_failed)
 
 
 if __name__ == "__main__":

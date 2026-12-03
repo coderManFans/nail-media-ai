@@ -8,6 +8,7 @@ from pathlib import Path
 from . import orchestrator, video_frames, cluster_pipeline, tag_pipeline, tag_review, recommendation
 from .catalog import Catalog
 from .task_store import TaskStore
+from .task_runs import TaskRuns
 from .sync import sync
 
 def validate(root):
@@ -95,6 +96,7 @@ def build(path, authorized=False, private=False):
             store=TaskStore(root/"collection-tasks.sqlite3")
             store.register(tasks)
             store.recover_exclusive()
+            TaskRuns(root).recover_exclusive()
             results=orchestrator.run_cycle(tasks,root,store)
             return {"results":results,"errors":[r["id"] for r in results if r["status"] not in ("success","empty_or_filtered")]}
         stages.append(("collection",collect))

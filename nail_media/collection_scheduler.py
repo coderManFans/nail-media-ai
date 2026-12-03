@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from .orchestrator import load_config, run_cycle
 from .task_store import TaskStore
+from .task_runs import TaskRuns
 
 def tick(config, *, cycle=run_cycle):
     root, tasks = load_config(config)
@@ -18,6 +19,7 @@ def tick(config, *, cycle=run_cycle):
         store = TaskStore(root / "collection-tasks.sqlite3")
         store.register(tasks)
         interrupted = store.recover_exclusive()
+        TaskRuns(root).recover_exclusive()
         eligible = [t for t in tasks if t.get("scheduled", False)]
         return {"state": "success", "interrupted": interrupted,
                 "results": cycle(eligible, root, store)}
