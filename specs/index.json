@@ -1,0 +1,118 @@
+{
+  "domains": {
+    "collection": {
+      "spec": "specs/domains/collection/spec.md",
+      "source_paths": [
+        "nail_media/orchestrator.py",
+        "nail_media/icrawler_engine.py",
+        "nail_media/mediacrawler_import.py",
+        "nail_media/tiktok_batch.py"
+      ],
+      "test_paths": [
+        "tests/test_collection_e2e.py",
+        "tests/test_mediacrawler_import.py",
+        "tests/test_tiktok_batch.py"
+      ]
+    },
+    "task-management": {
+      "spec": "specs/domains/task-management/spec.md",
+      "source_paths": [
+        "nail_media/task_store.py",
+        "nail_media/collection_admin.py",
+        "nail_media/collection_scheduler.py",
+        "nail_media/local_jobs.py",
+        "nail_media/failure_policy.py",
+        "nail_media/postprocess.py"
+      ],
+      "test_paths": [
+        "tests/test_collection_lifecycle.py",
+        "tests/test_task_store.py",
+        "tests/test_failure_policy.py",
+        "tests/test_postprocess.py"
+      ]
+    },
+    "asset-management": {
+      "spec": "specs/domains/asset-management/spec.md",
+      "source_paths": [
+        "nail_media/catalog.py",
+        "nail_media/video_assets.py"
+      ],
+      "test_paths": [
+        "tests/test_catalog.py",
+        "tests/test_video_assets.py"
+      ]
+    },
+    "image-processing": {
+      "spec": "specs/domains/image-processing/spec.md",
+      "source_paths": [
+        "nail_media/image_processing.py",
+        "nail_media/cluster_pipeline.py"
+      ],
+      "test_paths": [
+        "tests/test_image_processing.py",
+        "tests/test_image_cluster.py"
+      ]
+    },
+    "video-processing": {
+      "spec": "specs/domains/video-processing/spec.md",
+      "source_paths": [
+        "nail_media/video_assets.py",
+        "nail_media/video_frames.py"
+      ],
+      "test_paths": [
+        "tests/test_video_assets.py",
+        "tests/test_video_frames.py"
+      ]
+    },
+    "ai-tagging": {
+      "spec": "specs/domains/ai-tagging/spec.md",
+      "source_paths": [
+        "nail_media/tag_schema.py",
+        "nail_media/tag_pipeline.py",
+        "nail_media/ollama_client.py"
+      ],
+      "test_paths": [
+        "tests/test_tag_pipeline.py"
+      ]
+    },
+    "manual-review": {
+      "spec": "specs/domains/manual-review/spec.md",
+      "source_paths": [
+        "nail_media/tag_review.py",
+        "nail_media/api.py"
+      ],
+      "test_paths": [
+        "tests/test_review_recommendation.py"
+      ]
+    },
+    "recommendation": {
+      "spec": "specs/domains/recommendation/spec.md",
+      "source_paths": [
+        "nail_media/recommendation.py"
+      ],
+      "test_paths": [
+        "tests/test_review_recommendation.py"
+      ]
+    },
+    "visual-search": {
+      "spec": "specs/domains/visual-search/spec.md",
+      "source_paths": [
+        "nail_media/visual_search.py"
+      ],
+      "test_paths": [
+        "tests/test_visual_search.py"
+      ]
+    },
+    "archive": {
+      "spec": "specs/domains/archive/spec.md",
+      "source_paths": [
+        "nail_media/archive.py",
+        "nail_media/sync.py"
+      ],
+      "test_paths": [
+        "tests/test_archive_merge.py",
+        "tests/test_sync.py"
+      ]
+    }
+  }
+}
