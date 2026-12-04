@@ -47,3 +47,11 @@ def test_recovery_is_idempotent(tmp_path):
         assert s.recover_exclusive()==1
         assert s.recover_exclusive()==0
     assert {r["id"]:r["status"] for r in s.rows()}=={"a":"blocked","b":"pending"}
+
+def test_expired_lease_never_reclaims_running(tmp_path):
+    s=TaskStore(tmp_path/"tasks.sqlite3")
+    s.register([{"id":"a"}])
+    assert s.claim("a",now=1)
+    assert s.recover(now=100000)==0
+    assert not s.claim("a",now=100001)
+    assert s.rows()[0]["status"]=="running"

@@ -20,6 +20,11 @@ import fcntl
 from . import tag_dictionary, collection_admin
 from uuid import uuid4
 from .task_store import TaskStore
+from .task_runs import TaskRuns
+from .processing_runs import ProcessingRuns
+from .production_lock import production_lock
+from .scheduler_control import SchedulerControl
+from .scheduler_jobs import SchedulerJobs
 
 class DictionaryEdit(BaseModel):
     category: Literal['colors','styles','nail_shape']
@@ -33,6 +38,9 @@ class JobInput(BaseModel):
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
     task_id: str | None = None
+
+class SchedulerStart(BaseModel):
+    authorized: bool = False
 
 class CollectionEdit(BaseModel):
     id: str
@@ -57,6 +65,7 @@ def create_app(root=None):
     app=FastAPI(title="Nail Media AI")
     lock=Lock()
     jobs=Jobs(root)
+    scheduler_jobs=SchedulerJobs(root)
     @app.get('/api/jobs')
     def job_status():
         return jobs.status()
@@ -96,6 +105,72 @@ def create_app(root=None):
             return jobs.cancel()
         except (ValueError,ProcessLookupError):
             raise HTTPException(409,'No locally managed running job')
+    @app.get('/api/collection/runs')
+    def execution_runs(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),task_id:str|None=None):
+        return TaskRuns(root).list(limit,offset,task_id)
+    @app.get('/api/collection/runs/{run_id}')
+    def execution_detail(run_id:str):
+        result=TaskRuns(root).get(run_id)
+        if result is None:
+            raise HTTPException(404,'Run not found')
+        result['stages']=ProcessingRuns(root).rows(run_id)
+        return result
+    @app.post('/api/collection/tasks/{task_id}/reset')
+    def reset_collection_task(task_id:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                store=TaskStore(root/'collection-tasks.sqlite3')
+                if not any(t['id']==task_id for t in collection_admin.read()['tasks']):
+                    raise HTTPException(404,'Task not found')
+                if not store.reset(task_id):
+                    raise HTTPException(409,'Task cannot be reset')
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        return {'reset':True}
+    @app.get('/api/collection/scheduler')
+    def scheduler_status():
+        control=SchedulerControl(root)
+        with (root/'scheduler-worker.lock').open('a') as worker:
+            try:
+                fcntl.flock(worker,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                active=False
+            except BlockingIOError:
+                active=True
+        return {'enabled':control.enabled(),'worker_active':active}
+    @app.post('/api/collection/scheduler/start',status_code=202)
+    def scheduler_start(body:SchedulerStart,request:Request):
+        check_write(request)
+        try:
+            return scheduler_jobs.start(body.authorized)
+        except BlockingIOError:
+            raise HTTPException(409,'Scheduler running')
+        except PermissionError:
+            raise HTTPException(403,'Confirm collection authorization')
+        except ValueError as exc:
+            raise HTTPException(400,str(exc))
+    @app.post('/api/collection/runs/{run_id}/resume',status_code=202)
+    def processing_resume(run_id:str,request:Request):
+        check_write(request)
+        original=TaskRuns(root).get(run_id)
+        if original is None:
+            raise HTTPException(404,'Run not found')
+        if original['state'] not in ('failed','blocked','success','empty_or_filtered'):
+            raise HTTPException(409,'Run cannot resume processing')
+        stages=ProcessingRuns(root).rows(run_id)
+        if not stages or all(s['status']=='success' for s in stages):
+            raise HTTPException(409,'No unfinished processing stages')
+        try:
+            return jobs.start('processing_resume',1,False,run_id)
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+        except ValueError as exc:
+            raise HTTPException(409,str(exc))
+    @app.post('/api/collection/scheduler/stop')
+    def scheduler_stop(request:Request):
+        check_write(request)
+        SchedulerControl(root).set_enabled(False)
+        return scheduler_status()
     @app.get('/api/collection/tasks')
     def collection_tasks():
         tasks=collection_admin.read()['tasks']

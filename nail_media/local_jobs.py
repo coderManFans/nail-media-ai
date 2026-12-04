@@ -8,6 +8,9 @@ from threading import Lock
 import fcntl
 import os
 import signal
+from .task_store import TaskStore
+from .task_runs import TaskRuns
+from .production_lock import production_lock
 
 class Jobs:
     def __init__(self,root):
@@ -37,6 +40,12 @@ class Jobs:
             if not authorized or not task_id:
                 raise PermissionError("Confirm collection authorization")
             args[kind]=["nail_media.collection_admin","--root",str(self.root),"--task",task_id,"--confirm-authorized"]
+        if kind=="processing_resume":
+            from .processing_runs import ProcessingRuns
+            if not task_id:
+                raise ValueError("Missing processing run")
+            ProcessingRuns(self.root).config(task_id)
+            args[kind]=["nail_media.postprocess","--root",str(self.root),"--resume",task_id]
         if kind not in args:
             raise ValueError("Unsupported job")
         with self.guard:
@@ -46,16 +55,28 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume"):
-                    fcntl.flock(lock,fcntl.LOCK_UN)
+                if kind in ("pipeline","resume","collection","processing_resume"):
+                    args[kind].extend(["--lock-fd",str(lock.fileno())])
                 with (self.root/"local-job.log").open("w") as log:
-                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=() if kind in ('pipeline','resume') else (lock.fileno(),))
+                    self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
             (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
             return self.status()
     def cancel(self):
         with self.guard:
             if self.process is None or self.process.poll() is not None:
                 raise ValueError("No locally managed running job")
+            meta = self.root/"local-job.json"
+            record = json.loads(meta.read_text()) if meta.exists() else {}
+            if record.get("kind") == "collection" and record.get("task_id"):
+                task_id = record["task_id"]
+                store = TaskStore(self.root/"collection-tasks.sqlite3")
+                store.register([{"id":task_id}])
+                store.request_cancel(task_id)
+                TaskRuns(self.root).request_task_cancel(task_id)
+                record["cancel_requested"] = True
+                temp = meta.with_suffix(".tmp")
+                temp.write_text(json.dumps(record))
+                temp.replace(meta)
             os.killpg(self.process.pid, signal.SIGTERM)
             self.cancelled=True
             return self.status()
@@ -64,7 +85,14 @@ class Jobs:
         result=json.loads(meta.read_text()) if meta.exists() else {}
         if self.process is not None:
             code=self.process.poll()
-            result.update(state="running" if code is None else ("cancelled" if self.cancelled else ("success" if code==0 else "failed")),exit_code=code)
+            if code is not None and result.get("cancel_requested"):
+                try:
+                    with production_lock(self.root):
+                        TaskStore(self.root/"collection-tasks.sqlite3").recover_exclusive()
+                        TaskRuns(self.root).recover_exclusive()
+                except BlockingIOError:
+                    pass
+            result.update(state=("cancelling" if self.cancelled else "running") if code is None else ("cancelled" if self.cancelled else ("success" if code==0 else "failed")),exit_code=code)
         else:
             result["state"]="unknown" if result else "idle"
         log=self.root/"local-job.log"

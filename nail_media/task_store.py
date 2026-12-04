@@ -5,7 +5,7 @@ from pathlib import Path
 class TaskStore:
     """Persistent, single-worker task scheduler.
 
-    A RUNNING claim is not reclaimed until the worker lease expires.
+    A RUNNING claim is never reclaimed based on elapsed time alone.
     Start with one service process per database.
     """
     def __init__(self, path):
@@ -26,24 +26,19 @@ class TaskStore:
             )
 
     def recover(self, stale_after=3600, now=None):
-        """Requeue interrupted work after a conservative lease timeout."""
-        now = time.time() if now is None else now
+        """Compatibility entry point: elapsed time cannot prove worker exit."""
         if stale_after <= 0:
             raise ValueError("stale_after must be positive")
-        with sqlite3.connect(self.path, timeout=30) as db:
-            cur = db.execute("""UPDATE task_state
-                SET status='retry_wait', next_at=?, updated_at=?
-                WHERE status='running' AND updated_at<=?""",
-                (now, now, now-stale_after))
-            return cur.rowcount
+        return 0
 
-    def claim(self, task_id, now=None):
+    def claim(self, task_id, now=None, *, scheduled=False):
         now = time.time() if now is None else now
         with sqlite3.connect(self.path, timeout=30) as db:
+            gate = " AND EXISTS (SELECT 1 FROM scheduler_control WHERE id=1 AND enabled=1)" if scheduled else ""
             cur = db.execute("""UPDATE task_state SET status='running',
                 attempts=attempts+1, updated_at=? WHERE id=? AND
                 status IN ('pending','retry_wait','success','empty_or_filtered')
-                AND next_at<=?""", (now, task_id, now))
+                AND next_at<=?""" + gate, (now, task_id, now))
             return cur.rowcount == 1
 
     def finish(self, task_id, status, interval_hours, now=None):
@@ -76,14 +71,23 @@ class TaskStore:
     def recover_exclusive(self):
         """Caller must hold the shared production lock; no active worker may exist."""
         with sqlite3.connect(self.path, timeout=30) as db:
-            return db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
+            cancelled = db.execute("UPDATE task_state SET status='cancelled',next_at=0,updated_at=? WHERE status='cancelling'", (time.time(),)).rowcount
+            return cancelled + db.execute("UPDATE task_state SET status='blocked', next_at=0, updated_at=? WHERE status='running'", (time.time(),)).rowcount
+
+    def prepare_manual(self, task_id):
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET status='pending',next_at=0,attempts=0 WHERE id=? AND status NOT IN ('running','cancelling','cancelled')", (task_id,)).rowcount == 1
+
+    def request_cancel(self, task_id):
+        with sqlite3.connect(self.path, timeout=30) as db:
+            return db.execute("UPDATE task_state SET status='cancelling',updated_at=? WHERE id=? AND status IN ('running','pending','retry_wait','success','empty_or_filtered','blocked','failed','unconfigured')", (time.time(),task_id)).rowcount == 1
 
     def reset(self, task_id):
         with sqlite3.connect(self.path, timeout=30) as db:
             return db.execute("""UPDATE task_state
                 SET status='pending', attempts=0, next_at=0
                 WHERE id=? AND status IN
-                ('failed','blocked','unconfigured','empty_or_filtered')""",
+                ('failed','blocked','unconfigured','empty_or_filtered','cancelled')""",
                 (task_id,)).rowcount
 
     def rows(self):
