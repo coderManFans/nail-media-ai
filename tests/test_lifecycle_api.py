@@ -1,0 +1,94 @@
+"""Offline HTTP contract tests; no external collection or model calls."""
+import pytest
+from fastapi.testclient import TestClient
+from nail_media.api import create_app
+from nail_media.task_runs import TaskRuns
+from nail_media.task_store import TaskStore
+from nail_media.processing_runs import ProcessingRuns
+from nail_media.production_lock import production_lock
+from nail_media.scheduler_control import SchedulerControl
+from nail_media import api
+
+ORIGIN={"Origin":"http://localhost:5173"}
+
+@pytest.fixture
+def client(tmp_path,monkeypatch):
+    monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES","1")
+    return TestClient(create_app(tmp_path))
+
+@pytest.mark.parametrize("path,body",[
+    ("/api/collection/scheduler/start",{"authorized":True}),
+    ("/api/collection/scheduler/stop",None),
+    ("/api/collection/tasks/a/reset",None),
+    ("/api/collection/runs/a/resume",None),
+    ("/api/jobs/cancel",None),
+])
+def test_write_origin_guard(client,path,body):
+    assert client.post(path,json=body).status_code==403
+    assert client.post(path,json=body,headers={"Origin":"https://example.com"}).status_code==403
+
+def test_disabled_writes(client,monkeypatch):
+    monkeypatch.delenv("NAIL_MEDIA_ENABLE_WRITES")
+    assert client.post("/api/collection/scheduler/stop",headers=ORIGIN).status_code==403
+
+def test_scheduler_authorization(client):
+    assert client.post("/api/collection/scheduler/start",json={"authorized":False},headers=ORIGIN).status_code==403
+
+def test_scheduler_stop(client,tmp_path):
+    control=SchedulerControl(tmp_path)
+    control.set_enabled(True)
+    response=client.post("/api/collection/scheduler/stop",headers=ORIGIN)
+    assert response.status_code==200
+    assert response.json()=={"enabled":False,"worker_active":False}
+
+def test_scheduler_start_accepted(client,monkeypatch):
+    monkeypatch.setattr(api.SchedulerJobs,"start",lambda self,authorized:{"accepted":authorized,"pid":123})
+    response=client.post("/api/collection/scheduler/start",json={"authorized":True},headers=ORIGIN)
+    assert response.status_code==202
+    assert response.json()["accepted"]
+
+def test_history_detail_and_pagination(client,tmp_path):
+    runs=TaskRuns(tmp_path)
+    key=runs.start("a")
+    runs.attempt(key,1,0,{"diagnostics":[{"code":"network"}]})
+    runs.finish(key,"failed")
+    ProcessingRuns(tmp_path).create(key,{"limit":1},["index"])
+    runs.start("b")
+    response=client.get("/api/collection/runs?task_id=a&limit=1")
+    assert response.json()["total"]==1
+    assert response.json()["items"][0]["id"]==key
+    detail=client.get("/api/collection/runs/"+key).json()
+    assert detail["attempts"][0]["payload"]["diagnostics"][0]["code"]=="network"
+    assert detail["stages"][0]["stage"]=="index"
+    assert client.get("/api/collection/runs?limit=0").status_code==422
+    assert client.get("/api/collection/runs/missing").status_code==404
+
+def test_reset_requires_lock_and_terminal_state(client,tmp_path,monkeypatch):
+    monkeypatch.setattr(api.collection_admin,"read",lambda:{"tasks":[{"id":"a"}]})
+    store=TaskStore(tmp_path/"collection-tasks.sqlite3")
+    store.register([{"id":"a"}])
+    store.claim("a")
+    store.request_cancel("a")
+    with production_lock(tmp_path):
+        store.recover_exclusive()
+        assert client.post("/api/collection/tasks/a/reset",headers=ORIGIN).status_code==409
+    assert client.post("/api/collection/tasks/a/reset",headers=ORIGIN).status_code==200
+    assert store.rows()[0]["status"]=="pending"
+    assert client.post("/api/collection/tasks/a/reset",headers=ORIGIN).status_code==409
+
+def test_resume_contract(client,tmp_path,monkeypatch):
+    runs=TaskRuns(tmp_path)
+    key=runs.start("a")
+    url="/api/collection/runs/"+key+"/resume"
+    assert client.post(url,headers=ORIGIN).status_code==409
+    runs.finish(key,"failed")
+    assert client.post(url,headers=ORIGIN).status_code==409
+    ProcessingRuns(tmp_path).create(key,{"limit":1},["index"])
+    calls=[]
+    def start(self,kind,limit,authorized,task_id):
+        calls.append((kind,task_id))
+        return {"state":"running"}
+    monkeypatch.setattr(api.Jobs,"start",start)
+    assert client.post(url,headers=ORIGIN).status_code==202
+    assert calls==[("processing_resume",key)]
+    assert client.post("/api/collection/runs/missing/resume",headers=ORIGIN).status_code==404

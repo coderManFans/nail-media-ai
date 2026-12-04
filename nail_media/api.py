@@ -152,8 +152,14 @@ def create_app(root=None):
     @app.post('/api/collection/runs/{run_id}/resume',status_code=202)
     def processing_resume(run_id:str,request:Request):
         check_write(request)
-        if TaskRuns(root).get(run_id) is None:
+        original=TaskRuns(root).get(run_id)
+        if original is None:
             raise HTTPException(404,'Run not found')
+        if original['state'] not in ('failed','blocked','success','empty_or_filtered'):
+            raise HTTPException(409,'Run cannot resume processing')
+        stages=ProcessingRuns(root).rows(run_id)
+        if not stages or all(s['status']=='success' for s in stages):
+            raise HTTPException(409,'No unfinished processing stages')
         try:
             return jobs.start('processing_resume',1,False,run_id)
         except BlockingIOError:
