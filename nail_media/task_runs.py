@@ -93,3 +93,18 @@ class TaskRuns:
             total = db.execute("SELECT COUNT(*) FROM task_runs"+where,args).fetchone()[0]
             rows = db.execute("SELECT * FROM task_runs"+where+" ORDER BY started DESC,id DESC LIMIT ? OFFSET ?",(*args,limit,offset))
             return {"total":total,"items":[{**dict(row),"payload":json.loads(row["payload"])} for row in rows]}
+
+    def update_processing(self, run_id, results):
+        """Preserve collection attempts; update only the processing outcome."""
+        with self.connect() as db:
+            row=db.execute("SELECT state,payload FROM task_runs WHERE id=?",(run_id,)).fetchone()
+            if row is None:
+                return
+            if row["state"] not in ("failed","blocked","success","empty_or_filtered"):
+                raise ValueError("Run cannot resume processing")
+            payload=json.loads(row["payload"])
+            payload["processing"]=results
+            payload["processing_recovered_at"]=time.time()
+            failed=any(s["status"]!="success" for s in results)
+            state="failed" if failed else ("empty_or_filtered" if payload.get("status")=="empty_or_filtered" else "success")
+            db.execute("UPDATE task_runs SET state=?,ended=?,payload=? WHERE id=?",(state,time.time(),json.dumps(payload,ensure_ascii=False),run_id))

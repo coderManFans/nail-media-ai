@@ -18,3 +18,26 @@ def test_scheduler_lock_conflict(tmp_path,monkeypatch):
         fcntl.flock(lock,fcntl.LOCK_EX)
         with pytest.raises(BlockingIOError):
             SchedulerJobs(tmp_path).start(True)
+
+def test_stop_during_spawn_is_not_lost(tmp_path,monkeypatch):
+    from nail_media.scheduler_control import SchedulerControl
+    from unittest.mock import Mock
+    monkeypatch.setattr(scheduler_jobs,"load_config",lambda _: (tmp_path,[]))
+    def spawn(*args,**kwargs):
+        control=SchedulerControl(tmp_path)
+        assert control.enabled()
+        control.set_enabled(False)
+        return Mock(pid=123)
+    monkeypatch.setattr(scheduler_jobs.subprocess,"Popen",spawn)
+    assert SchedulerJobs(tmp_path).start(True)["accepted"]
+    assert not SchedulerControl(tmp_path).enabled()
+
+def test_spawn_failure_disables_scheduler(tmp_path,monkeypatch):
+    from nail_media.scheduler_control import SchedulerControl
+    monkeypatch.setattr(scheduler_jobs,"load_config",lambda _: (tmp_path,[]))
+    def spawn(*args,**kwargs):
+        raise OSError("spawn failed")
+    monkeypatch.setattr(scheduler_jobs.subprocess,"Popen",spawn)
+    with pytest.raises(OSError):
+        SchedulerJobs(tmp_path).start(True)
+    assert not SchedulerControl(tmp_path).enabled()

@@ -34,3 +34,26 @@ def test_resume_rejects_busy_root(tmp_path):
 def test_unknown_run(tmp_path):
     with pytest.raises(ValueError):
         resume(tmp_path,"missing")
+
+def test_resume_updates_original_history(tmp_path):
+    from nail_media.task_runs import TaskRuns
+    history=TaskRuns(tmp_path)
+    key=history.start("a")
+    history.attempt(key,1,0,{"status":"success"})
+    run({"limit":1,"postprocess":["index"]},tmp_path,run_id=key,factory=lambda *_:[("index",lambda:{"failed":1})])
+    history.finish(key,"failed",{"status":"success"})
+    resume(tmp_path,key,factory=lambda *_:[("index",lambda:{})])
+    result=history.get(key)
+    assert result["state"]=="success"
+    assert len(result["attempts"])==1
+    assert result["payload"]["processing"][0]["status"]=="success"
+
+def test_cancelled_run_cannot_resume(tmp_path):
+    from nail_media.task_runs import TaskRuns
+    history=TaskRuns(tmp_path)
+    key=history.start("a")
+    store=ProcessingRuns(tmp_path)
+    store.create(key,{"limit":1},["index"])
+    history.finish(key,"cancelled")
+    with pytest.raises(ValueError):
+        resume(tmp_path,key,factory=lambda *_:pytest.fail("must not execute"))

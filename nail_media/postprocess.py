@@ -2,6 +2,7 @@
 import time
 import json
 from .processing_runs import ProcessingRuns
+from .task_runs import TaskRuns
 from .production_lock import production_lock
 
 def stages(root, limit):
@@ -53,9 +54,15 @@ def resume(root, run_id, *, factory=stages, inherited_fd=None):
     with production_lock(root,inherited_fd):
         store = ProcessingRuns(root)
         config = store.config(run_id)
+        history=TaskRuns(root)
+        original=history.get(run_id)
+        if original and original['state'] not in ('failed','blocked','success','empty_or_filtered'):
+            raise ValueError('Run cannot resume processing')
         available = dict(factory(root,config["limit"]))
         steps = [(name,available[name]) for name in config["postprocess"]]
-        return _execute(steps,store,run_id)
+        results=_execute(steps,store,run_id)
+        history.update_processing(run_id,results)
+        return results
 
 if __name__ == "__main__":
     import argparse

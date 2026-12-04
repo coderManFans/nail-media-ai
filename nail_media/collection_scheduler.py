@@ -63,7 +63,8 @@ def main():
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             return 1
-        control.set_enabled(True)
+        if args.worker_fd is None:
+            control.set_enabled(True)
         try:
             return serve(args,control)
         finally:

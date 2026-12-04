@@ -5,6 +5,7 @@ import fcntl
 from pathlib import Path
 from threading import Lock
 from .orchestrator import load_config
+from .scheduler_control import SchedulerControl
 
 class SchedulerJobs:
     def __init__(self,root):
@@ -24,6 +25,12 @@ class SchedulerJobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"scheduler-worker.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                with (self.root/"scheduler.log").open("a") as log:
-                    self.process=subprocess.Popen([sys.executable,"-m","nail_media.collection_scheduler","--config",str(Path(config).resolve()),"--start","--confirm-authorized","--worker-fd",str(lock.fileno())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
+                control=SchedulerControl(self.root)
+                control.set_enabled(True)
+                try:
+                    with (self.root/"scheduler.log").open("a") as log:
+                        self.process=subprocess.Popen([sys.executable,"-m","nail_media.collection_scheduler","--config",str(Path(config).resolve()),"--start","--confirm-authorized","--worker-fd",str(lock.fileno())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
+                except Exception:
+                    control.set_enabled(False)
+                    raise
             return {"accepted":True,"pid":self.process.pid}
