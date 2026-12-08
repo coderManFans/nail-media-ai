@@ -62,7 +62,8 @@ def run_cycle(tasks, root, store, *, executor=execute, scheduled=False):
     for task in tasks:
         if not task.get("enabled",False) or not store.claim(task["id"], scheduled=scheduled):
             continue
-        run_id = runs.start(task["id"])
+        run_id = runs.start(task["id"], task)
+        task = {**task, '_run_id': run_id}
         started = time.time()
         try:
             report = executor(task, root)

@@ -40,7 +40,8 @@ def _run_locked(task_id, root):
     # Explicit manual execution ignores the periodic due date, but not a running claim.
     if not store.prepare_manual(task_id) or not store.claim(task_id):
         raise RuntimeError("Task unavailable; cancelled tasks require explicit reset")
-    run_id = runs.start(task_id)
+    run_id = runs.start(task_id, task)
+    task = {**task, '_run_id': run_id}
     started = time.time()
     for attempt in range(1,4):
         attempt_started = time.time()

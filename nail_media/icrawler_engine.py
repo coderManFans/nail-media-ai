@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from .image_processing import inspect_image, similar
 from .failure_policy import classify
 from PIL import Image
+from .collection_provenance import record
 
 EXTENSIONS = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}
 
@@ -63,6 +64,7 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                             db.execute("INSERT OR REPLACE INTO crawler_assets VALUES (?,?,?)",(sha,info["phash"],json.dumps({**info,"path":str(target)})))
                             report["downloaded"]+=1
                         cur=db.execute("INSERT OR IGNORE INTO crawler_observations VALUES (?,?,?,?,?)",("baidu",task["keyword"],sha,asset,match))
+                        record(db,task,sha,asset,match)
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
                         report["errors"].append(classify(exc))
