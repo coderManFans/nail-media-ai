@@ -100,3 +100,29 @@ def test_provenance_rollback():
                 record(db,{"id":"a","platform":"baidu","_run_id":"r"},"a","a","original")
                 raise RuntimeError("rollback")
         assert query(db)["total"]==0
+
+
+def test_reject_candidate(workspace):
+    root,client=workspace
+    url="/api/nail-part-candidates/a/reject?source_model=primary&review_model=backup"
+    assert client.post(url).status_code==403
+    assert client.post(url,headers=ORIGIN).status_code==200
+    assert client.post(url,headers=ORIGIN).status_code==409
+    assert confirm(client).status_code==409
+
+def test_full_candidate_confirmation(workspace):
+    root,client=workspace
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        candidate={"nail_part":"hand","evidence":"手指","confidence":0.9,"original_part":"foot","full_tags":sample(nail_part="hand",colors=["蓝色"]).result()}
+        db.execute("UPDATE nail_part_candidates SET payload=?",(json.dumps(candidate),))
+    assert confirm(client).status_code==200
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        assert json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])["colors"]==["蓝色"]
+        assert json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])["colors"]==["粉色"]
+
+def test_retag_job_contract():
+    from nail_media.api import JobInput
+    from pydantic import ValidationError
+    assert JobInput(kind="nail_part_review",scope="selected",image_sha="a"*64,full=True).full
+    with pytest.raises(ValidationError):
+        JobInput(kind="nail_part_review",image_sha="bad")

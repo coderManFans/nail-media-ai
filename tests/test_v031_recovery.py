@@ -61,3 +61,12 @@ def test_selected_relabel(library):
     root,path=library
     assert run(root,analyzer=valid,scope="selected",image_sha="0"*64)["processed"]==0
     assert run(root,analyzer=valid,scope="selected",image_sha=path.stem)["review"]==1
+
+
+def test_full_retag_proposal(library):
+    root,path=library
+    assert run(root,scope="foot",full=True,analyzer=lambda *a:sample(nail_part="hand",colors=["蓝色"]).model_dump())["review"]==1
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        candidate=json.loads(db.execute("SELECT payload FROM nail_part_candidates").fetchone()[0])
+        assert candidate["full_tags"]["colors"]==["蓝色"]
+        assert json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])["colors"]==["粉色"]
