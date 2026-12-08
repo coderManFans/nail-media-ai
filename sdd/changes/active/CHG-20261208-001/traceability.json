@@ -1,14 +1,22 @@
 {
-  "COL-BR-001": {
-    "status": "gap",
-    "tests": []
-  },
-  "ASSET-BR-001": {
-    "status": "gap",
-    "tests": []
-  },
-  "TAG-BR-001": {
-    "status": "gap",
-    "tests": []
+  "rules": {
+    "COL-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_collection_provenance.py::test_http_metrics_do_not_store_signed_urls"
+      ]
+    },
+    "ASSET-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_collection_provenance.py::test_run_snapshot_is_immutable",
+        "tests/test_collection_provenance.py::test_duplicate_across_runs_and_filters",
+        "tests/test_collection_provenance.py::test_video_event_and_legacy_schema_upgrade"
+      ]
+    },
+    "TAG-BR-001": {
+      "status": "gap",
+      "tests": []
+    }
   }
 }
