@@ -55,7 +55,7 @@ onUnmounted(()=>clearInterval(timer))
  <template v-if="detail">
  <el-descriptions :column="2" border><el-descriptions-item label="任务编号">{{detail.task_id}}</el-descriptions-item><el-descriptions-item label="状态">{{zh(detail.state)}}</el-descriptions-item><el-descriptions-item label="开始时间">{{date(detail.started)}}</el-descriptions-item><el-descriptions-item label="结束时间">{{date(detail.ended)}}</el-descriptions-item></el-descriptions>
  <h3>加工阶段</h3>
- <el-table :data="detail.stages||[]"><el-table-column label="阶段"><template #default="s">{{stageLabel(s.row.stage)}}</template></el-table-column><el-table-column label="状态"><template #default="s"><el-tag :type="statusType(s.row.status)">{{zh(s.row.status)}}</el-tag></template></el-table-column><el-table-column prop="attempts" label="执行次数"/><el-table-column prop="payload" label="结果" show-overflow-tooltip/></el-table>
+ <el-table :data="detail.stages||[]"><el-table-column label="阶段"><template #default="s">{{stageLabel(s.row.stage)}}</template></el-table-column><el-table-column label="状态"><template #default="s"><el-tag :type="statusType(s.row.status)">{{zh(s.row.status)}}</el-tag></template></el-table-column><el-table-column prop="attempts" label="执行次数"/></el-table>
  <el-button v-if="canResume(detail)" type="primary" :disabled="busy" @click="resume(detail)">从失败阶段继续</el-button>
  <h3>采集尝试及诊断</h3><div v-for="(a,i) in detail.attempts||[]" :key="i"><p>第 {{a.attempt||i+1}} 次 · {{date(a.started)}} — {{date(a.ended)}}</p><p v-for="d in a.payload?.diagnostics||[]" :key="d.code">{{d.message}}：{{d.action}}</p></div>
  </template>

@@ -15,3 +15,5 @@
 
 ## CLI 对照
 Specify: new-change；Analyze: validate / analyze；Verify: verify；Converge: archive（只读检查）；全程可用 status / report。CLI 入口为 python sdd/cli.py。审批及归档仍通过人工审核和 PR。
+
+前端变更必须在 Plan/Checklist 明确 UI-001..005、字段映射及例外；Analyze/Verify 执行 python sdd/scripts/ui_validate.py，记录发现及人工审查结果。
