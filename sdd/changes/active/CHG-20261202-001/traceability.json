@@ -6,14 +6,14 @@
         "tests/test_task_store.py::test_retry",
         "tests/test_task_run_integration.py::test_manual_retry_history"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     },
     "TASK-BR-002": {
       "tests": [
         "tests/test_collection_lifecycle.py::test_block_without_retry",
         "tests/test_task_run_integration.py::test_scheduled_blocked_history"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     },
     "TASK-BR-003": {
       "tests": [
@@ -23,7 +23,7 @@
         "tests/test_task_cancellation.py::test_cancel_owned_collection_persists_before_signal",
         "tests/test_task_cancellation.py::test_finish_cannot_overwrite_concurrent_cancel"
       ],
-      "status": "pending_verification"
+      "status": "partial"
     },
     "TASK-BR-004": {
       "tests": [
@@ -33,7 +33,7 @@
         "tests/test_lifecycle_api.py::test_resume_contract",
         "tests/test_processing_resume.py::test_resume_preserves_checkpoint_order_and_limit"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     },
     "TASK-BR-005": {
       "tests": [
@@ -42,7 +42,7 @@
         "tests/test_lifecycle_api.py::test_scheduler_stop",
         "tests/test_scheduler_process.py::test_scheduler_real_process_start_stop"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     },
     "TASK-BR-006": {
       "tests": [
@@ -50,7 +50,7 @@
         "tests/test_task_run_integration.py::test_scheduled_history",
         "tests/test_lifecycle_api.py::test_history_detail_and_pagination"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     },
     "TASK-BR-007": {
       "tests": [
@@ -59,7 +59,7 @@
         "tests/test_lifecycle_api.py::test_reset_requires_lock_and_terminal_state",
         "tests/test_process_boundary.py::test_inherited_lock_survives_parent_close"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     }
   }
 }
