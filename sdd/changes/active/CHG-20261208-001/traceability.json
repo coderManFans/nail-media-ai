@@ -4,7 +4,9 @@
       "status": "partial",
       "tests": [
         "tests/test_collection_provenance.py::test_http_metrics_do_not_store_signed_urls",
-        "tests/test_v031_boundaries.py::test_download_metrics_group_failures"
+        "tests/test_v031_boundaries.py::test_download_metrics_group_failures",
+        "tests/test_v031_extended.py::test_baidu_failure_matrix",
+        "tests/test_v031_extended.py::test_baidu_duplicate_provenance"
       ]
     },
     "ASSET-BR-001": {
@@ -17,7 +19,9 @@
         "tests/test_v031_acceptance.py::test_asset_provenance_isolated",
         "tests/test_v031_acceptance.py::test_missing_provenance_read_does_not_create_table",
         "tests/test_v031_acceptance.py::test_provenance_rollback",
-        "tests/test_v031_boundaries.py::test_legacy_provenance_read_without_migration"
+        "tests/test_v031_boundaries.py::test_legacy_provenance_read_without_migration",
+        "tests/test_v031_extended.py::test_invalid_asset_parameters",
+        "tests/test_v031_extended.py::test_manual_status_filter"
       ]
     },
     "TAG-BR-001": {

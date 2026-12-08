@@ -106,7 +106,7 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
                         report["errors"].append(classify(exc))
-        report["status"]="partial" if report["errors"] else ("success" if report["found"] else "empty_or_filtered")
+        report["status"]=("partial" if report["inserted"] or report["duplicates"] or report["near_duplicates"] or report["downloaded"] else "failed") if report["errors"] else ("success" if report["found"] else ("failed" if report.get("download_metrics",{}).get("logged_http_failures") else "empty_or_filtered"))
     except Exception as exc:
         report["status"]="failed"
         report["errors"].append(classify(exc))

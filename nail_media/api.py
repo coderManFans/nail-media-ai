@@ -344,6 +344,9 @@ def create_app(root=None):
             return query(conn,asset_sha=sha,limit=limit,offset=offset)
     @app.get("/api/assets")
     def assets(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0),state:str="",platform:str="",keyword:str="",task_id:str="",run_id:str="",start:float|None=None,end:float|None=None):
+        import math
+        if any(v is not None and not math.isfinite(v) for v in (start,end)) or (start is not None and end is not None and start>=end):
+            raise HTTPException(422,"Invalid collection time range")
         with db() as conn:
             tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if "crawler_assets" not in tables:
@@ -352,7 +355,10 @@ def create_app(root=None):
             clauses=[]
             args=[]
             if state:
-                clauses.append("COALESCE(t.status,'pending')=?" if join else "'pending'=?")
+                status_expr="COALESCE(t.status,'pending')" if join else "'pending'"
+                if "manual_tags" in tables:
+                    status_expr="CASE WHEN EXISTS (SELECT 1 FROM manual_tags m WHERE m.image_sha=a.sha256) THEN 'manual' ELSE "+status_expr+" END"
+                clauses.append("("+status_expr+")=?")
                 args.append(state)
             filters=[]
             for col,op,val in (("platform","=",platform),("keyword","=",keyword),("task_id","=",task_id),("run_id","=",run_id),("collected_at",">=",start),("collected_at","<",end)):
