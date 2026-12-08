@@ -23,6 +23,8 @@ def record(db, task, observed_sha, asset_sha, match_type, source_domain=None, ki
 def query(db, *, task_id=None, run_id=None, asset_sha=None, start=None, end=None, limit=20, offset=0):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='collection_asset_events'").fetchone():
         return {"total":0,"items":[]}
+    columns={r[1] for r in db.execute("PRAGMA table_info(collection_asset_events)")}
+    projection="*" if "kind" in columns else "*, 'image' AS kind"
     clauses, args = [], []
     for column, operator, value in (("task_id","=",task_id),("run_id","=",run_id),("asset_sha","=",asset_sha),("collected_at",">=",start),("collected_at","<",end)):
         if value is not None:
@@ -30,6 +32,6 @@ def query(db, *, task_id=None, run_id=None, asset_sha=None, start=None, end=None
             args.append(value)
     where = " WHERE "+" AND ".join(clauses) if clauses else ""
     total = db.execute("SELECT COUNT(*) FROM collection_asset_events"+where,args).fetchone()[0]
-    cursor = db.execute("SELECT * FROM collection_asset_events"+where+" ORDER BY collected_at DESC,run_id,observed_sha LIMIT ? OFFSET ?",(*args,limit,offset))
+    cursor = db.execute("SELECT "+projection+" FROM collection_asset_events"+where+" ORDER BY collected_at DESC,run_id,observed_sha LIMIT ? OFFSET ?",(*args,limit,offset))
     names = [d[0] for d in cursor.description]
     return {"total":total,"items":[dict(zip(names,row)) for row in cursor]}
