@@ -22,3 +22,11 @@
 - artifact: https://github.com/coderManFans/nail-media-ai/actions/runs/48021598729/artifacts/16149948728
 - artifact SHA256: 7467a9add2440870cc0a4f4a0425286592c51ec96977dd221867a5d56f6a2465
 - 本地验收及发布批准: PENDING
+
+## 存量重新打标自动化证据
+- Commit: cb811dfd290fdde6fc0842549f61c5716c4abab7
+- CI: https://github.com/coderManFans/nail-media-ai/actions/runs/48034286970
+- pytest: 280 passed, 1 warning, 6.41s
+- frontend-build / SDD / strict UI: PASS
+- 新增人工确认与推荐同步事务及回归测试，须以新提交CI为准。
+- 用户已授权代码合并；真实图片识别、浏览器交互与业务验收仍 PENDING，不声明发布验收通过。

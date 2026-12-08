@@ -126,3 +126,17 @@ def test_retag_job_contract():
     assert JobInput(kind="nail_part_review",scope="selected",image_sha="a"*64,full=True).full
     with pytest.raises(ValidationError):
         JobInput(kind="nail_part_review",image_sha="bad")
+
+
+def test_confirm_refreshes_recommendations(workspace):
+    root,client=workspace
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        db.execute("CREATE TABLE image_recommendations(image_sha TEXT,model TEXT,tag_version TEXT,rule_version TEXT,payload TEXT,PRIMARY KEY(image_sha,model,tag_version,rule_version))")
+        db.execute("INSERT INTO image_recommendations VALUES ('a','primary','v2','v1','{}')")
+    assert confirm(client).status_code==200
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        rows=db.execute("SELECT model,payload FROM image_recommendations WHERE image_sha='a'").fetchall()
+        assert len(rows)==1 and rows[0][0]=="manual"
+        from nail_media.recommendation import recommend
+        manual=json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])
+        assert json.loads(rows[0][1])==recommend(manual)

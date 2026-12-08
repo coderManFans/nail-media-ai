@@ -15,6 +15,7 @@ from fastapi import Request
 from pydantic import BaseModel, Field
 from typing import Literal
 from .tag_schema import TagsV2
+from .recommendation import refresh_manual
 from pydantic import ValidationError
 import fcntl
 from . import tag_dictionary, collection_admin
@@ -98,6 +99,7 @@ def create_app(root=None):
                         raise HTTPException(404,'Asset not found')
                     conn.execute('CREATE TABLE IF NOT EXISTS manual_tags (image_sha TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)')
                     conn.execute('INSERT OR REPLACE INTO manual_tags(image_sha,payload) VALUES (?,?)',(sha,json.dumps(result,ensure_ascii=False)))
+                    refresh_manual(conn,sha,result)
         except BlockingIOError:
             raise HTTPException(409,'Production job running')
         return result
@@ -139,6 +141,7 @@ def create_app(root=None):
                     original['nail_part']=part.nail_part
                     result=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
                     conn.execute("INSERT INTO manual_tags(image_sha,payload) VALUES (?,?)",(sha,json.dumps(result,ensure_ascii=False)))
+                    refresh_manual(conn,sha,result)
                     conn.execute("UPDATE nail_part_candidates SET state='confirmed' WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model))
                     return result
         except BlockingIOError:
