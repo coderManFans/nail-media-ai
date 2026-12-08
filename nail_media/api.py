@@ -291,6 +291,15 @@ def create_app(root=None):
         with db() as conn:
             tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             return {t:conn.execute("SELECT COUNT(*) FROM "+t).fetchone()[0] if t in tables else 0 for t in ("crawler_assets","video_assets","image_clusters","image_tags","image_vectors","tag_review_queue")}
+    @app.get("/api/collection/assets")
+    def collection_assets(task_id:str|None=None,run_id:str|None=None,start:float|None=None,end:float|None=None,limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        from .collection_provenance import query
+        if start is not None and end is not None and start>=end:
+            raise HTTPException(422,"Invalid collection time range")
+        if run_id and TaskRuns(root).get(run_id) is None:
+            raise HTTPException(404,"Run not found")
+        with db() as conn:
+            return query(conn,task_id=task_id,run_id=run_id,start=start,end=end,limit=limit,offset=offset)
     @app.get("/api/assets")
     def assets(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0),state:str=""):
         with db() as conn:

@@ -21,3 +21,16 @@ def test_duplicate_across_runs_and_filters():
     assert query(db,run_id="r2")["items"][0]["match_type"]=="exact"
     assert query(db,end=0)["total"]==0
     assert query(db,limit=1)["total"]==2
+
+
+def test_http_metrics_do_not_store_signed_urls():
+    import logging
+    from nail_media.icrawler_engine import DownloadMetrics
+    metrics=DownloadMetrics()
+    for msg in ("image #1 https://example.org/a.jpg","Response status code 403, file https://cdn.example.org/a?signature=secret"):
+        metrics.emit(logging.LogRecord("downloader",20,"",0,msg,(),None))
+    result=metrics.result()
+    assert result["logged_downloads"]==1
+    assert result["logged_http_failures"]==1
+    assert result["http_failures"]==[{"domain":"cdn.example.org","status_code":403,"count":1}]
+    assert "secret" not in str(result)
