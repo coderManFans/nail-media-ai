@@ -59,9 +59,11 @@ class TaskStore:
                 state, delay = "retry_wait", 60 * 2**(attempts-1)
             else:
                 state, delay = "failed", 0
-            db.execute("""UPDATE task_state
+            changed = db.execute("""UPDATE task_state
                 SET status=?, next_at=?, attempts=?, updated_at=?
-                WHERE id=?""", (state, now+delay, attempts, now, task_id))
+                WHERE id=? AND status='running'""", (state, now+delay, attempts, now, task_id))
+            if changed.rowcount != 1:
+                raise ValueError("Task no longer running")
 
     def heartbeat(self, task_id, now=None):
         now = time.time() if now is None else now

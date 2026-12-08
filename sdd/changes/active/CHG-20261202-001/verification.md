@@ -6,3 +6,6 @@ RED: commit 4f86383b45a471866e5dab022b37fd7b52e1140c, CI 47058194019: 138 passed
 
 ## CI evidence
 Commit `782292dd3409968a9dbe83e6233d6748ac3d9d3c`: PR run 47268431180 and push run 47268425268 completed successfully (Python tests, validator, frontend build). Exact test count not independently extracted. New process-boundary test pending CI. Live collection and browser acceptance NOT_RUN. Full rule verification remains pending.
+
+## Final review checkpoint
+Commit 78f293a36da864255a0db04c6e0fef09548e4cc6: PR CI 47281295986 and push CI 47281290814 success, including real inherited-lock process test. Review found finish/cancel race (conditional update added) and resume order/limit mismatch (checkpoint order and original limit cap restored, regression test added). New CI pending. Remaining risks: cross-database cancellation atomicity, complete scheduler subprocess lifecycle and browser/live collection acceptance not verified. No release approval or verified baseline yet.

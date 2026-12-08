@@ -57,3 +57,17 @@ def test_cancelled_run_cannot_resume(tmp_path):
     history.finish(key,"cancelled")
     with pytest.raises(ValueError):
         resume(tmp_path,key,factory=lambda *_:pytest.fail("must not execute"))
+
+def test_resume_preserves_checkpoint_order_and_limit(tmp_path):
+    calls=[]
+    limits=[]
+    def factory(root,limit):
+        limits.append(limit)
+        def first():
+            calls.append("frames")
+            return {"failed":int(calls.count("frames")==1)}
+        return [("frames",first),("index",lambda:calls.append("index"))]
+    run({"limit":50,"postprocess":["index","frames"]},tmp_path,factory=factory,run_id="order")
+    resume(tmp_path,"order",factory=factory)
+    assert calls==["frames","frames","index"]
+    assert limits==[20,20]

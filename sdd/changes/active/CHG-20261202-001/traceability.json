@@ -29,7 +29,8 @@
         "tests/test_collection_lifecycle.py::test_processing_failure_does_not_recollect",
         "tests/test_processing_resume.py::test_resume_skips_successful_stages",
         "tests/test_processing_resume.py::test_resume_updates_original_history",
-        "tests/test_lifecycle_api.py::test_resume_contract"
+        "tests/test_lifecycle_api.py::test_resume_contract",
+        "tests/test_processing_resume.py::test_resume_preserves_checkpoint_order_and_limit"
       ],
       "status": "pending_verification"
     },

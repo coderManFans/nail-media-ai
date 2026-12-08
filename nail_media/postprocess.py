@@ -58,8 +58,8 @@ def resume(root, run_id, *, factory=stages, inherited_fd=None):
         original=history.get(run_id)
         if original and original['state'] not in ('failed','blocked','success','empty_or_filtered'):
             raise ValueError('Run cannot resume processing')
-        available = dict(factory(root,config["limit"]))
-        steps = [(name,available[name]) for name in config["postprocess"]]
+        available = dict(factory(root,min(20,config["limit"])))
+        steps = [(row["stage"],available[row["stage"]]) for row in store.rows(run_id)]
         results=_execute(steps,store,run_id)
         history.update_processing(run_id,results)
         return results
