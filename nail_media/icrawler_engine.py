@@ -1,4 +1,7 @@
 import json
+import logging
+import re
+from urllib.parse import urlsplit
 import shutil
 import sqlite3
 from pathlib import Path
@@ -7,6 +10,7 @@ from datetime import datetime, timezone
 from .image_processing import inspect_image, similar
 from .failure_policy import classify
 from PIL import Image
+from .collection_provenance import record
 
 EXTENSIONS = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}
 
@@ -17,11 +21,44 @@ def asset_path(images, sha):
             return path
     return None
 
+class DownloadMetrics(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.success = 0
+        self.failures = {}
+    def emit(self, record):
+        message = record.getMessage()
+        if re.match(r"image #\d+\s", message):
+            self.success += 1
+        match = re.search(r"Response status code (\d+), file (https?://\S+)", message)
+        if match:
+            domain = urlsplit(match[2]).hostname or "unknown"
+            key = (domain, int(match[1]))
+            self.failures[key] = self.failures.get(key, 0) + 1
+    def result(self):
+        return {"logged_downloads":self.success,"logged_http_failures":sum(self.failures.values()),
+                "http_failures":[{"domain":d,"status_code":s,"count":n} for (d,s),n in sorted(self.failures.items())],
+                "measurement":"icrawler_log_events"}
+
 def crawl_baidu(keyword, limit, directory):
     from icrawler.builtin import BaiduImageCrawler
-    crawler = BaiduImageCrawler(feeder_threads=1, parser_threads=1,
+    from icrawler.downloader import ImageDownloader
+    sources = {}
+    class TrackingDownloader(ImageDownloader):
+        def get_filename(self, task, default_ext):
+            filename = super().get_filename(task, default_ext)
+            sources[Path(filename).name] = urlsplit(task["file_url"]).hostname
+            return filename
+    crawler = BaiduImageCrawler(downloader_cls=TrackingDownloader,feeder_threads=1, parser_threads=1,
         downloader_threads=1, storage={"root_dir":str(directory)})
-    crawler.crawl(keyword=keyword,max_num=limit,min_size=(200,200))
+    metrics = DownloadMetrics()
+    logger = logging.getLogger("downloader")
+    logger.addHandler(metrics)
+    try:
+        crawler.crawl(keyword=keyword,max_num=limit,min_size=(200,200))
+    finally:
+        logger.removeHandler(metrics)
+    return {**metrics.result(), 'file_sources':sources}
 
 def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
     root=Path(root)
@@ -35,7 +72,9 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
         if not 1<=limit<=20:
             raise ValueError("limit must be 1..20")
         with TemporaryDirectory(dir=root) as tmp:
-            crawl(task["keyword"],limit,Path(tmp))
+            metrics = crawl(task["keyword"],limit,Path(tmp))
+            if isinstance(metrics,dict):
+                report["download_metrics"] = {k:v for k,v in metrics.items() if k!="file_sources"}
             with sqlite3.connect(catalog.path) as db:
                 db.execute("CREATE TABLE IF NOT EXISTS crawler_assets (sha256 TEXT PRIMARY KEY, phash TEXT NOT NULL, payload TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS crawler_observations (platform TEXT, keyword TEXT, observed_sha TEXT, asset_sha TEXT, match_type TEXT, PRIMARY KEY(platform,keyword,observed_sha))")
@@ -63,10 +102,11 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                             db.execute("INSERT OR REPLACE INTO crawler_assets VALUES (?,?,?)",(sha,info["phash"],json.dumps({**info,"path":str(target)})))
                             report["downloaded"]+=1
                         cur=db.execute("INSERT OR IGNORE INTO crawler_observations VALUES (?,?,?,?,?)",("baidu",task["keyword"],sha,asset,match))
+                        record(db,task,sha,asset,match,(metrics or {}).get("file_sources",{}).get(path.name) if isinstance(metrics,dict) else None)
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
                         report["errors"].append(classify(exc))
-        report["status"]="partial" if report["errors"] else ("success" if report["found"] else "empty_or_filtered")
+        report["status"]=("partial" if report["inserted"] or report["duplicates"] or report["near_duplicates"] or report["downloaded"] else "failed") if report["errors"] else ("success" if report["found"] else ("failed" if report.get("download_metrics",{}).get("logged_http_failures") else "empty_or_filtered"))
     except Exception as exc:
         report["status"]="failed"
         report["errors"].append(classify(exc))

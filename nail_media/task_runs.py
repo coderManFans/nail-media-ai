@@ -20,6 +20,9 @@ class TaskRuns:
                     started REAL NOT NULL, ended REAL NOT NULL, payload TEXT NOT NULL,
                     PRIMARY KEY(run_id,attempt)
                 );
+                CREATE TABLE IF NOT EXISTS task_run_config (
+                    run_id TEXT PRIMARY KEY REFERENCES task_runs(id), snapshot TEXT NOT NULL
+                );
                 CREATE INDEX IF NOT EXISTS task_runs_task ON task_runs(task_id,started);
             """)
 
@@ -29,11 +32,14 @@ class TaskRuns:
         db.row_factory = sqlite3.Row
         return db
 
-    def start(self, task_id):
+    def start(self, task_id, task=None):
         run_id = uuid.uuid4().hex
         with self.connect() as db:
             db.execute("INSERT INTO task_runs(id,task_id,state,started) VALUES (?,?,'running',?)",
                        (run_id,task_id,time.time()))
+            if task is not None:
+                snapshot = {k: task[k] for k in ("id","name","platform","keyword","limit","mode","interval_hours","scheduled","enabled","postprocess") if k in task}
+                db.execute("INSERT INTO task_run_config VALUES (?,?)",(run_id,json.dumps(snapshot,ensure_ascii=False)))
         return run_id
 
     def attempt(self, run_id, number, started, payload):
@@ -79,6 +85,8 @@ class TaskRuns:
                 return None
             result = dict(row)
             result["payload"] = json.loads(result["payload"])
+            snapshot = db.execute("SELECT snapshot FROM task_run_config WHERE run_id=?",(run_id,)).fetchone()
+            result["config_snapshot"] = json.loads(snapshot[0]) if snapshot else None
             result["attempts"] = []
             for item in db.execute("SELECT * FROM task_run_attempts WHERE run_id=? ORDER BY attempt",(run_id,)):
                 attempt = dict(item)

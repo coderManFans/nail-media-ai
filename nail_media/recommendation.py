@@ -25,6 +25,11 @@ def recommend(tags):
             evidence.append({"rule":reason,"matched":sorted(matched),"suggestions":sorted(targets)})
     return {"scenes":sorted(scenes),"seasons":sorted(seasons),"evidence":evidence}
 
+def refresh_manual(db,sha,tags):
+    db.execute("CREATE TABLE IF NOT EXISTS image_recommendations (image_sha TEXT,model TEXT,tag_version TEXT,rule_version TEXT,payload TEXT,PRIMARY KEY(image_sha,model,tag_version,rule_version))")
+    db.execute("DELETE FROM image_recommendations WHERE image_sha=?",(sha,))
+    db.execute("INSERT INTO image_recommendations VALUES (?,?,?,?,?)",(sha,"manual","v2",VERSION,json.dumps(recommend(tags),ensure_ascii=False)))
+
 def run(root):
     path=Path(root)/"catalog.sqlite3"
     if not path.is_file():

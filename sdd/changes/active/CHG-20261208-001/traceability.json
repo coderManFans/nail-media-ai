@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "COL-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_collection_provenance.py::test_http_metrics_do_not_store_signed_urls",
+        "tests/test_v031_boundaries.py::test_download_metrics_group_failures",
+        "tests/test_v031_extended.py::test_baidu_failure_matrix",
+        "tests/test_v031_extended.py::test_baidu_duplicate_provenance",
+        "tests/test_v031_final.py::test_installed_icrawler_contract"
+      ]
+    },
+    "ASSET-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_collection_provenance.py::test_run_snapshot_is_immutable",
+        "tests/test_collection_provenance.py::test_duplicate_across_runs_and_filters",
+        "tests/test_collection_provenance.py::test_video_event_and_legacy_schema_upgrade",
+        "tests/test_v031_acceptance.py::test_asset_filter_matrix",
+        "tests/test_v031_acceptance.py::test_asset_provenance_isolated",
+        "tests/test_v031_acceptance.py::test_missing_provenance_read_does_not_create_table",
+        "tests/test_v031_acceptance.py::test_provenance_rollback",
+        "tests/test_v031_boundaries.py::test_legacy_provenance_read_without_migration",
+        "tests/test_v031_extended.py::test_invalid_asset_parameters",
+        "tests/test_v031_extended.py::test_manual_status_filter",
+        "tests/test_v031_final.py::test_near_duplicate_source"
+      ]
+    },
+    "TAG-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_nail_part_consistency.py::test_conflicting_part_requires_review_even_at_full_confidence",
+        "tests/test_nail_part_consistency.py::test_consistent_hand_not_flagged",
+        "tests/test_nail_part_consistency.py::test_unknown_requires_review",
+        "tests/test_nail_part_review.py::test_targeted_review_preserves_original_and_manual",
+        "tests/test_v031_acceptance.py::test_confirmation_preserves_original_and_rejects_repeat",
+        "tests/test_v031_acceptance.py::test_confirmation_rejects_unsafe_candidate",
+        "tests/test_v031_acceptance.py::test_confirmation_requires_origin_and_lock",
+        "tests/test_v031_boundaries.py::test_valid_part_enum",
+        "tests/test_v031_boundaries.py::test_invalid_model_output",
+        "tests/test_v031_boundaries.py::test_confidence_boundaries",
+        "tests/test_v031_boundaries.py::test_lock_released_after_exception",
+        "tests/test_v031_boundaries.py::test_inherited_lock_rejects_wrong_root",
+        "tests/test_v031_recovery.py::test_integrity_failure_skips_model",
+        "tests/test_v031_recovery.py::test_explicit_retry_and_resume",
+        "tests/test_v031_recovery.py::test_review_limit",
+        "tests/test_v031_final.py::test_specialized_job_cancel_releases_lock"
+      ]
+    }
+  }
+}

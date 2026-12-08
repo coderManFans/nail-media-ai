@@ -14,10 +14,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[test,api]' numpy
+      - run: python -m pip install -e '.[test,api,crawler]' numpy
       - run: python -m pytest --collect-only -q > /tmp/sdd-nodes.txt
       - run: python sdd/scripts/validate.py --collected /tmp/sdd-nodes.txt
-      - run: python -m pytest -v
+      - run: python -m pytest -v --junitxml=/tmp/pytest.xml
+      - run: python sdd/scripts/ui_validate.py --strict > /tmp/ui-scan.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-verification
+          path: |
+            /tmp/pytest.xml
+            /tmp/sdd-nodes.txt
+            /tmp/ui-scan.txt
   frontend-build:
     runs-on: ubuntu-latest
     defaults:

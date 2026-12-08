@@ -15,6 +15,7 @@ from fastapi import Request
 from pydantic import BaseModel, Field
 from typing import Literal
 from .tag_schema import TagsV2
+from .recommendation import refresh_manual
 from pydantic import ValidationError
 import fcntl
 from . import tag_dictionary, collection_admin
@@ -34,10 +35,16 @@ class DictionaryEdit(BaseModel):
     operation: Literal['create','update','delete'] = 'update'
 
 class JobInput(BaseModel):
-    kind: Literal['index','tags','review','recommend','pipeline','resume','collection']
+    kind: Literal['index','tags','review','recommend','pipeline','resume','collection','nail_part_review']
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
     task_id: str | None = None
+    retry_failed: bool = False
+    scope: Literal['anomaly','foot','all','selected'] = 'anomaly'
+    force: bool = False
+    full: bool = False
+    review_model: Literal['qwen2.5vl:7b','qwen3.5:9b'] | None = None
+    image_sha: str | None = Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class SchedulerStart(BaseModel):
     authorized: bool = False
@@ -74,7 +81,7 @@ def create_app(root=None):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
         try:
-            return jobs.start(body.kind,body.limit,body.authorized,body.task_id)
+            return jobs.start(body.kind,body.limit,body.authorized,body.task_id,**({k:v for k,v in body.model_dump(exclude_defaults=True).items() if k in {'retry_failed','scope','force','review_model','image_sha','full'}}))
         except BlockingIOError:
             raise HTTPException(409,'Another production job is running')
         except (ValueError,PermissionError) as exc:
@@ -92,12 +99,72 @@ def create_app(root=None):
                         raise HTTPException(404,'Asset not found')
                     conn.execute('CREATE TABLE IF NOT EXISTS manual_tags (image_sha TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)')
                     conn.execute('INSERT OR REPLACE INTO manual_tags(image_sha,payload) VALUES (?,?)',(sha,json.dumps(result,ensure_ascii=False)))
+                    refresh_manual(conn,sha,result)
         except BlockingIOError:
             raise HTTPException(409,'Production job running')
         return result
     def check_write(request):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
+    @app.get('/api/nail-part-candidates')
+    def nail_part_candidates(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        with db() as conn:
+            tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'nail_part_candidates' not in tables:
+                return {"total":0,"items":[]}
+            total=conn.execute("SELECT COUNT(*) FROM nail_part_candidates").fetchone()[0]
+            rows=conn.execute("SELECT image_sha,source_model,review_model,state,payload,updated_at FROM nail_part_candidates ORDER BY updated_at DESC,image_sha LIMIT ? OFFSET ?",(limit,offset))
+            return {"total":total,"items":[{"image_sha":sha,"source_model":source,"review_model":model,"state":state,"candidate":json.loads(payload),"updated_at":updated} for sha,source,model,state,payload,updated in rows]}
+    @app.post('/api/nail-part-candidates/{sha}/confirm')
+    def confirm_nail_part(sha:str,source_model:str,review_model:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                with sqlite3.connect(root/'catalog.sqlite3') as conn:
+                    row=conn.execute("SELECT source_payload,payload,state FROM nail_part_candidates WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model)).fetchone()
+                    if not row or row[2]!='review':
+                        raise HTTPException(409,'Candidate unavailable')
+                    conn.execute("CREATE TABLE IF NOT EXISTS manual_tags (image_sha TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+                    if conn.execute("SELECT 1 FROM manual_tags WHERE image_sha=?",(sha,)).fetchone():
+                        raise HTTPException(409,'Manual tags already exist')
+                    current=conn.execute("SELECT payload FROM image_tags WHERE image_sha=? AND model=? AND version='v2'",(sha,source_model)).fetchone()
+                    if not current or current[0]!=row[0]:
+                        raise HTTPException(409,'Source tags changed')
+                    from .nail_part_review import PartResult
+                    candidate=json.loads(row[1])
+                    part=PartResult.model_validate({k:v for k,v in candidate.items() if k not in ('original_part','full_tags')})
+                    if part.nail_part=='unknown':
+                        raise HTTPException(409,'Unknown part cannot be confirmed')
+                    original=json.loads(row[0])
+                    if 'full_tags' in candidate:
+                        original=candidate['full_tags']
+                    original['nail_part']=part.nail_part
+                    result=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
+                    conn.execute("INSERT INTO manual_tags(image_sha,payload) VALUES (?,?)",(sha,json.dumps(result,ensure_ascii=False)))
+                    refresh_manual(conn,sha,result)
+                    conn.execute("UPDATE nail_part_candidates SET state='confirmed' WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model))
+                    return result
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+    @app.post('/api/nail-part-candidates/{sha}/reject')
+    def reject_nail_part(sha:str,source_model:str,review_model:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                with sqlite3.connect(root/'catalog.sqlite3') as conn:
+                    changed=conn.execute("UPDATE nail_part_candidates SET state='rejected' WHERE image_sha=? AND source_model=? AND review_model=? AND state='review'",(sha,source_model,review_model)).rowcount
+                    if not changed:
+                        raise HTTPException(409,'Candidate unavailable')
+                    return {"rejected":True}
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+    @app.get('/api/nail-part-candidates/{sha}/history')
+    def nail_part_history(sha:str):
+        with db() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='nail_part_history'").fetchone():
+                return {"items":[]}
+            rows=conn.execute("SELECT source_model,review_model,state,payload,updated_at FROM nail_part_history WHERE image_sha=? ORDER BY id DESC LIMIT 100",(sha,))
+            return {"items":[{"source_model":s,"review_model":m,"state":st,"candidate":json.loads(p),"updated_at":t} for s,m,st,p,t in rows]}
     @app.post('/api/jobs/cancel')
     def cancel_job(request:Request):
         check_write(request)
@@ -291,25 +358,59 @@ def create_app(root=None):
         with db() as conn:
             tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             return {t:conn.execute("SELECT COUNT(*) FROM "+t).fetchone()[0] if t in tables else 0 for t in ("crawler_assets","video_assets","image_clusters","image_tags","image_vectors","tag_review_queue")}
+    @app.get("/api/collection/assets")
+    def collection_assets(task_id:str|None=None,run_id:str|None=None,start:float|None=None,end:float|None=None,limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        from .collection_provenance import query
+        if start is not None and end is not None and start>=end:
+            raise HTTPException(422,"Invalid collection time range")
+        if run_id and TaskRuns(root).get(run_id) is None:
+            raise HTTPException(404,"Run not found")
+        with db() as conn:
+            return query(conn,task_id=task_id,run_id=run_id,start=start,end=end,limit=limit,offset=offset)
+    @app.get("/api/assets/{sha}/provenance")
+    def asset_provenance(sha:str,limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        from .collection_provenance import query
+        with db() as conn:
+            return query(conn,asset_sha=sha,limit=limit,offset=offset)
     @app.get("/api/assets")
-    def assets(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0),state:str=""):
+    def assets(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0),state:str="",platform:str="",keyword:str="",task_id:str="",run_id:str="",start:float|None=None,end:float|None=None):
+        import math
+        if any(v is not None and not math.isfinite(v) for v in (start,end)) or (start is not None and end is not None and start>=end):
+            raise HTTPException(422,"Invalid collection time range")
         with db() as conn:
             tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if "crawler_assets" not in tables:
                 return {"total":0,"items":[]}
             join=" LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model='qwen2.5vl:7b' AND t.version='v2'" if "image_tags" in tables else ""
-            where=" WHERE t.status=?" if state and join else ""
-            args=(state,) if where else ()
+            clauses=[]
+            args=[]
+            if state:
+                status_expr="COALESCE(t.status,'pending')" if join else "'pending'"
+                if "manual_tags" in tables:
+                    status_expr="CASE WHEN EXISTS (SELECT 1 FROM manual_tags m WHERE m.image_sha=a.sha256) THEN 'manual' ELSE "+status_expr+" END"
+                clauses.append("("+status_expr+")=?")
+                args.append(state)
+            filters=[]
+            for col,op,val in (("platform","=",platform),("keyword","=",keyword),("task_id","=",task_id),("run_id","=",run_id),("collected_at",">=",start),("collected_at","<",end)):
+                if val is not None and val!="":
+                    filters.append("e."+col+op+"?")
+                    args.append(val)
+            if filters:
+                if "collection_asset_events" not in tables:
+                    return {"total":0,"items":[]}
+                clauses.append("EXISTS (SELECT 1 FROM collection_asset_events e WHERE e.asset_sha=a.sha256 AND "+" AND ".join(filters)+")")
+            latest="(SELECT MAX(e.collected_at) FROM collection_asset_events e WHERE e.asset_sha=a.sha256)" if "collection_asset_events" in tables else "NULL"
+            where=" WHERE "+" AND ".join(clauses) if clauses else ""
             base=" FROM crawler_assets a"+join+where
             total=conn.execute("SELECT COUNT(*)"+base,args).fetchone()[0]
-            rows=conn.execute("SELECT a.sha256,a.payload,"+("t.status,t.payload" if join else "NULL,NULL")+base+" ORDER BY a.sha256 LIMIT ? OFFSET ?",(*args,limit,offset))
+            rows=conn.execute("SELECT a.sha256,a.payload,"+("t.status,t.payload" if join else "NULL,NULL")+","+latest+" AS latest_collection"+base+" ORDER BY latest_collection DESC,a.sha256 LIMIT ? OFFSET ?",(*args,limit,offset))
             items=[]
-            for sha,raw,status_value,tags in rows:
+            for sha,raw,status_value,tags,collected_at in rows:
                 asset=json.loads(raw)
                 manual=conn.execute("SELECT payload FROM manual_tags WHERE image_sha=?",(sha,)).fetchone() if "manual_tags" in tables else None
                 if manual:
                     tags=manual[0]
-                items.append({"image_sha":sha,"width":asset.get("width"),"height":asset.get("height"),"status":"manual" if manual else (status_value or "pending"),"tags":json.loads(tags) if tags else {}})
+                items.append({"image_sha":sha,"collected_at":collected_at,"width":asset.get("width"),"height":asset.get("height"),"status":"manual" if manual else (status_value or "pending"),"tags":json.loads(tags) if tags else {}})
             return {"total":total,"items":items}
     @app.get("/api/reviews")
     def reviews(limit:int=Query(100,ge=1,le=100),offset:int=Query(0,ge=0)):

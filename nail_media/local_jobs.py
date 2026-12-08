@@ -18,15 +18,30 @@ class Jobs:
         self.guard=Lock()
         self.process=None
         self.cancelled=False
-    def start(self,kind,limit,authorized=False,task_id=None):
+    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False,scope='anomaly',force=False,review_model=None,image_sha=None,full=False):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
         args={
             "index":["nail_media.visual_search","--root",str(self.root),"--index","--limit",str(limit)],
             "tags":["nail_media.tag_pipeline","--root",str(self.root),"--representatives-only","--limit",str(limit)],
+            "nail_part_review":["nail_media.nail_part_review","--root",str(self.root),"--limit",str(limit)],
             "review":["nail_media.tag_review","--root",str(self.root),"--limit",str(limit)],
             "recommend":["nail_media.recommendation","--root",str(self.root)],
         }
+        if kind=="nail_part_review":
+            if scope not in ("anomaly","foot","all","selected") or (scope=="selected" and not image_sha):
+                raise ValueError("Invalid review scope")
+            args[kind].extend(["--scope",scope])
+            if retry_failed:
+                args[kind].append("--retry-failed")
+            if full:
+                args[kind].append("--full")
+            if force:
+                args[kind].append("--force")
+            if review_model:
+                args[kind].extend(["--review-model",review_model])
+            if image_sha:
+                args[kind].extend(["--image-sha",image_sha])
         if kind in ("pipeline","resume"):
             from .production_pipeline import build
             config=Path("config/production.json").resolve()
@@ -55,9 +70,14 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume","collection","processing_resume"):
+                if kind in ("pipeline","resume","collection","processing_resume","nail_part_review"):
                     args[kind].extend(["--lock-fd",str(lock.fileno())])
-                with (self.root/"local-job.log").open("w") as log:
+                previous=self.root/"local-job.log"
+                if previous.exists():
+                    history=self.root/"job-logs"
+                    history.mkdir(exist_ok=True)
+                    previous.replace(history/(str(time.time_ns())+".log"))
+                with previous.open("w") as log:
                     self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
             (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
             return self.status()

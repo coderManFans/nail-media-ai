@@ -1,4 +1,5 @@
 from typing import Literal
+import re
 from pydantic import BaseModel, ConfigDict, Field
 
 class Tags(BaseModel):
@@ -42,6 +43,14 @@ class TagsV2(Tags):
     def result(self):
         data = super().result()
         issues = []
+        if self.content_type in ('finished','process'):
+            evidence = self.description + ' ' + self.visual_evidence
+            hand = bool(re.search(r'两只手|双手|一只手|手指甲|手部美甲', evidence))
+            foot = bool(re.search(r'双脚|两只脚|脚趾甲|足部美甲', evidence))
+            if (hand and not foot and self.nail_part == 'foot') or (foot and not hand and self.nail_part == 'hand'):
+                issues.append('nail_part_evidence_conflict')
+            if self.nail_part == 'unknown':
+                issues.append('nail_part_unknown')
         if self.is_nail_art != (self.content_type in ("finished","process")) and self.content_type != "unknown":
             issues.append("content_type_conflict")
         if self.content_type == "finished" and self.design_visibility != "clear":
