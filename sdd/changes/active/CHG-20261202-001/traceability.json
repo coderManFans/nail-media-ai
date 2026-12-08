@@ -3,44 +3,63 @@
     "TASK-BR-001": {
       "tests": [
         "tests/test_collection_lifecycle.py::test_retry_exhaustion",
-        "tests/test_task_store.py::test_retry"
+        "tests/test_task_store.py::test_retry",
+        "tests/test_task_run_integration.py::test_manual_retry_history"
       ],
-      "status": "partial"
+      "status": "verified"
     },
     "TASK-BR-002": {
       "tests": [
-        "tests/test_collection_lifecycle.py::test_block_without_retry"
+        "tests/test_collection_lifecycle.py::test_block_without_retry",
+        "tests/test_task_run_integration.py::test_scheduled_blocked_history"
       ],
-      "status": "partial"
+      "status": "verified"
     },
     "TASK-BR-003": {
       "tests": [
-        "tests/test_collection_lifecycle.py::test_cancel_owned_process"
+        "tests/test_collection_lifecycle.py::test_cancel_owned_process",
+        "tests/test_task_cancellation.py::test_cancel_intent_survives_restart",
+        "tests/test_task_cancellation.py::test_cancelled_task_requires_manual_reset",
+        "tests/test_task_cancellation.py::test_cancel_owned_collection_persists_before_signal",
+        "tests/test_task_cancellation.py::test_finish_cannot_overwrite_concurrent_cancel"
       ],
-      "status": "gap"
+      "status": "partial"
     },
     "TASK-BR-004": {
       "tests": [
-        "tests/test_collection_lifecycle.py::test_processing_failure_does_not_recollect"
+        "tests/test_collection_lifecycle.py::test_processing_failure_does_not_recollect",
+        "tests/test_processing_resume.py::test_resume_skips_successful_stages",
+        "tests/test_processing_resume.py::test_resume_updates_original_history",
+        "tests/test_lifecycle_api.py::test_resume_contract",
+        "tests/test_processing_resume.py::test_resume_preserves_checkpoint_order_and_limit"
       ],
-      "status": "gap"
+      "status": "verified"
     },
     "TASK-BR-005": {
       "tests": [
-        "tests/test_collection_lifecycle.py::test_scheduler_lock"
+        "tests/test_collection_lifecycle.py::test_scheduler_lock",
+        "tests/test_scheduler_jobs.py::test_stop_during_spawn_is_not_lost",
+        "tests/test_lifecycle_api.py::test_scheduler_stop",
+        "tests/test_scheduler_process.py::test_scheduler_real_process_start_stop"
       ],
-      "status": "gap"
+      "status": "verified"
     },
     "TASK-BR-006": {
-      "tests": [],
-      "status": "gap"
+      "tests": [
+        "tests/test_task_run_integration.py::test_manual_retry_history",
+        "tests/test_task_run_integration.py::test_scheduled_history",
+        "tests/test_lifecycle_api.py::test_history_detail_and_pagination"
+      ],
+      "status": "verified"
     },
     "TASK-BR-007": {
       "tests": [
         "tests/test_task_store.py::test_interrupted",
-        "tests/test_task_store.py::test_recovery_is_idempotent"
+        "tests/test_task_store.py::test_recovery_is_idempotent",
+        "tests/test_lifecycle_api.py::test_reset_requires_lock_and_terminal_state",
+        "tests/test_process_boundary.py::test_inherited_lock_survives_parent_close"
       ],
-      "status": "pending_verification"
+      "status": "verified"
     }
   }
 }

@@ -1,10 +1,12 @@
 """Single-worker orchestration of existing collection adapters."""
 import argparse
+import fcntl
 import json
 import time
 from pathlib import Path
 from .catalog import Catalog
 from .task_store import TaskStore
+from .task_runs import TaskRuns
 from .failure_policy import diagnose, classify
 from .icrawler_engine import run_icrawler_task
 from .mediacrawler_import import import_batch
@@ -52,13 +54,15 @@ def execute(task, root):
             ("success" if rows else "empty_or_filtered")}
 
 
-def run_cycle(tasks, root, store, *, executor=execute):
+def run_cycle(tasks, root, store, *, executor=execute, scheduled=False):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     results = []
+    runs = TaskRuns(root)
     for task in tasks:
-        if not task.get("enabled",False) or not store.claim(task["id"]):
+        if not task.get("enabled",False) or not store.claim(task["id"], scheduled=scheduled):
             continue
+        run_id = runs.start(task["id"])
         started = time.time()
         try:
             report = executor(task, root)
@@ -71,9 +75,12 @@ def run_cycle(tasks, root, store, *, executor=execute):
             state = "blocked"
         if state in ('success','empty_or_filtered'):
             from .postprocess import run
-            report['processing'] = run(task, root)
+            report['processing'] = run(task, root, run_id=run_id)
         store.finish(task["id"], state, task.get("interval_hours",24))
-        result = {**report,"id":task["id"],"platform":task["platform"],"started":started,"timestamp":time.time()}
+        result = {**report,"run_id":run_id,"id":task["id"],"platform":task["platform"],"started":started,"timestamp":time.time()}
+        runs.attempt(run_id, 1, started, result)
+        processing_failed = any(s["status"] == "failed" for s in report.get("processing", []))
+        runs.finish(run_id, "failed" if processing_failed else (state if state in {"success", "empty_or_filtered", "blocked"} else "failed"), result)
         results.append(result)
         with (root / "collection-history.jsonl").open("a",encoding="utf-8") as fp:
             fp.write(json.dumps(result,ensure_ascii=False)+"\n")
@@ -103,10 +110,19 @@ def main():
         return 0
     if not a.confirm_authorized:
         p.error("Confirm permission to collect and retain media")
-    store.recover()
     next_sync = 0
     while True:
-        results = run_cycle(tasks,root,store)
+        with (root / "production.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                if a.once:
+                    return 1
+                time.sleep(30)
+                continue
+            store.recover_exclusive()
+            TaskRuns(root).recover_exclusive()
+            results = run_cycle(tasks,root,store)
         print(json.dumps(results,ensure_ascii=False,indent=2),flush=True)
         sync_failed = False
         if a.sync_checkout and time.monotonic() >= next_sync:
