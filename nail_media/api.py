@@ -116,7 +116,7 @@ def create_app(root=None):
             rows=conn.execute("SELECT image_sha,source_model,review_model,state,payload,updated_at FROM nail_part_candidates ORDER BY updated_at DESC,image_sha LIMIT ? OFFSET ?",(limit,offset))
             return {"total":total,"items":[{"image_sha":sha,"source_model":source,"review_model":model,"state":state,"candidate":json.loads(payload),"updated_at":updated} for sha,source,model,state,payload,updated in rows]}
     @app.post('/api/nail-part-candidates/{sha}/confirm')
-    def confirm_nail_part(sha:str,source_model:str,review_model:str,request:Request):
+    def confirm_nail_part(sha:str,source_model:str,review_model:str,request:Request,override_part:Literal['hand','foot','both','unknown']|None=None):
         check_write(request)
         try:
             with production_lock(root):
@@ -133,15 +133,18 @@ def create_app(root=None):
                     from .nail_part_review import PartResult
                     candidate=json.loads(row[1])
                     part=PartResult.model_validate({k:v for k,v in candidate.items() if k not in ('original_part','full_tags')})
-                    if part.nail_part=='unknown':
+                    if part.nail_part=='unknown' and override_part is None:
                         raise HTTPException(409,'Unknown part cannot be confirmed')
                     original=json.loads(row[0])
-                    if 'full_tags' in candidate:
+                    if 'full_tags' in candidate and override_part is None:
                         original=candidate['full_tags']
-                    original['nail_part']=part.nail_part
+                    original['nail_part']=override_part if override_part is not None else part.nail_part
                     result=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
                     conn.execute("INSERT INTO manual_tags(image_sha,payload) VALUES (?,?)",(sha,json.dumps(result,ensure_ascii=False)))
                     refresh_manual(conn,sha,result)
+                    if override_part is not None:
+                        conn.execute("CREATE TABLE IF NOT EXISTS nail_part_decisions (id INTEGER PRIMARY KEY,image_sha TEXT,source_model TEXT,review_model TEXT,original_payload TEXT,candidate_payload TEXT,chosen_part TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+                        conn.execute("INSERT INTO nail_part_decisions(image_sha,source_model,review_model,original_payload,candidate_payload,chosen_part) VALUES (?,?,?,?,?,?)",(sha,source_model,review_model,row[0],row[1],override_part))
                     conn.execute("UPDATE nail_part_candidates SET state='confirmed' WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model))
                     return result
         except BlockingIOError:
