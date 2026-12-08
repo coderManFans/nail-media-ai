@@ -41,6 +41,7 @@ class JobInput(BaseModel):
     retry_failed: bool = False
     scope: Literal['anomaly','foot','all','selected'] = 'anomaly'
     force: bool = False
+    full: bool = False
     review_model: Literal['qwen2.5vl:7b','qwen3.5:9b'] | None = None
     image_sha: str | None = Field(default=None,pattern=r'^[a-f0-9]{64}
 class SchedulerStart(BaseModel):
@@ -78,7 +79,7 @@ def create_app(root=None):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
         try:
-            return jobs.start(body.kind,body.limit,body.authorized,body.task_id,**({k:v for k,v in body.model_dump(exclude_defaults=True).items() if k in {'retry_failed','scope','force','review_model','image_sha'}}))
+            return jobs.start(body.kind,body.limit,body.authorized,body.task_id,**({k:v for k,v in body.model_dump(exclude_defaults=True).items() if k in {'retry_failed','scope','force','review_model','image_sha','full'}}))
         except BlockingIOError:
             raise HTTPException(409,'Another production job is running')
         except (ValueError,PermissionError) as exc:
@@ -128,10 +129,12 @@ def create_app(root=None):
                         raise HTTPException(409,'Source tags changed')
                     from .nail_part_review import PartResult
                     candidate=json.loads(row[1])
-                    part=PartResult.model_validate({k:v for k,v in candidate.items() if k!='original_part'})
+                    part=PartResult.model_validate({k:v for k,v in candidate.items() if k not in ('original_part','full_tags')})
                     if part.nail_part=='unknown':
                         raise HTTPException(409,'Unknown part cannot be confirmed')
                     original=json.loads(row[0])
+                    if 'full_tags' in candidate:
+                        original=candidate['full_tags']
                     original['nail_part']=part.nail_part
                     result=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
                     conn.execute("INSERT INTO manual_tags(image_sha,payload) VALUES (?,?)",(sha,json.dumps(result,ensure_ascii=False)))
@@ -139,6 +142,25 @@ def create_app(root=None):
                     return result
         except BlockingIOError:
             raise HTTPException(409,'Production job running')
+    @app.post('/api/nail-part-candidates/{sha}/reject')
+    def reject_nail_part(sha:str,source_model:str,review_model:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                with sqlite3.connect(root/'catalog.sqlite3') as conn:
+                    changed=conn.execute("UPDATE nail_part_candidates SET state='rejected' WHERE image_sha=? AND source_model=? AND review_model=? AND state='review'",(sha,source_model,review_model)).rowcount
+                    if not changed:
+                        raise HTTPException(409,'Candidate unavailable')
+                    return {"rejected":True}
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
+    @app.get('/api/nail-part-candidates/{sha}/history')
+    def nail_part_history(sha:str):
+        with db() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='nail_part_history'").fetchone():
+                return {"items":[]}
+            rows=conn.execute("SELECT source_model,review_model,state,payload,updated_at FROM nail_part_history WHERE image_sha=? ORDER BY id DESC LIMIT 100",(sha,))
+            return {"items":[{"source_model":s,"review_model":m,"state":st,"candidate":json.loads(p),"updated_at":t} for s,m,st,p,t in rows]}
     @app.post('/api/jobs/cancel')
     def cancel_job(request:Request):
         check_write(request)

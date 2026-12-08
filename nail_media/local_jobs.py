@@ -18,7 +18,7 @@ class Jobs:
         self.guard=Lock()
         self.process=None
         self.cancelled=False
-    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False,scope='anomaly',force=False,review_model=None,image_sha=None):
+    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False,scope='anomaly',force=False,review_model=None,image_sha=None,full=False):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
         args={
@@ -34,6 +34,8 @@ class Jobs:
             args[kind].extend(["--scope",scope])
             if retry_failed:
                 args[kind].append("--retry-failed")
+            if full:
+                args[kind].append("--full")
             if force:
                 args[kind].append("--force")
             if review_model:

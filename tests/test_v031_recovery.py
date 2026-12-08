@@ -46,3 +46,18 @@ def test_explicit_retry_and_resume(library):
 def test_review_limit(library,limit):
     with pytest.raises(ValueError):
         run(library[0],limit=limit,analyzer=valid)
+
+
+def test_force_relabel_history(library):
+    root,path=library
+    assert run(root,analyzer=valid,scope="foot")["review"]==1
+    assert run(root,analyzer=valid,scope="foot")["processed"]==0
+    assert run(root,analyzer=valid,scope="foot",force=True)["review"]==1
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        assert db.execute("SELECT COUNT(*) FROM nail_part_history").fetchone()[0]==1
+        assert json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])["nail_part"]=="foot"
+
+def test_selected_relabel(library):
+    root,path=library
+    assert run(root,analyzer=valid,scope="selected",image_sha="0"*64)["processed"]==0
+    assert run(root,analyzer=valid,scope="selected",image_sha=path.stem)["review"]==1

@@ -70,13 +70,16 @@ def analyze_part(path,model,*,client=None):
     with httpx.Client(timeout=180,trust_env=False) as c:
         return request(c)
 
-def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None,scope='anomaly',force=False,image_sha=None):
+def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None,scope='anomaly',force=False,image_sha=None,full=False):
     if not 1<=limit<=100:
         raise ValueError("Invalid limit")
     if scope not in ("anomaly","foot","all","selected") or (scope=="selected" and not image_sha):
         raise ValueError("Invalid review scope")
     root=Path(root).resolve()
     review_model=review_model or model
+    if full and analyzer is analyze_part:
+        from .ollama_client import analyze
+        analyzer=analyze
     report={"processed":0,"review":0,"failed":0,"protected":0}
     with production_lock(root,inherited_fd):
         with sqlite3.connect(root/"catalog.sqlite3") as db:
@@ -84,6 +87,7 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                 image_sha TEXT, source_model TEXT, review_model TEXT, source_payload TEXT,
                 state TEXT, payload TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY(image_sha,source_model,review_model))""")
+            db.execute("CREATE TABLE IF NOT EXISTS nail_part_history (id INTEGER PRIMARY KEY, image_sha TEXT, source_model TEXT, review_model TEXT, source_payload TEXT, state TEXT, payload TEXT, updated_at TEXT)")
             tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if not {"image_tags","crawler_assets"}<=tables:
                 return report
@@ -113,7 +117,11 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                     image=root/"images"/Path(json.loads(asset)["path"]).name
                     if image.is_symlink() or sha256_file(image)!=sha:
                         raise ValueError("Image integrity mismatch")
-                    result=PartResult.model_validate(analyzer(image,review_model)).model_dump()
+                    if full:
+                        tags_new=TagsV2.model_validate(analyzer(image,review_model)).result()
+                        result={"nail_part":tags_new["nail_part"],"evidence":tags_new.get("visual_evidence") or "完整标签候选","confidence":tags_new["confidence"],"full_tags":tags_new}
+                    else:
+                        result=PartResult.model_validate(analyzer(image,review_model)).model_dump()
                     result["original_part"]=tags["nail_part"]
                     state="review"
                 except Exception as exc:
@@ -122,6 +130,7 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                         result["validation_errors"]=[{"field":".".join(map(str,e["loc"])),"type":e["type"]} for e in exc.errors(include_input=False)]
                     state="failed"
                 with db:
+                    db.execute("INSERT INTO nail_part_history(image_sha,source_model,review_model,source_payload,state,payload,updated_at) SELECT image_sha,source_model,review_model,source_payload,state,payload,updated_at FROM nail_part_candidates WHERE image_sha=? AND source_model=? AND review_model=?",(sha,model,review_model))
                     db.execute("INSERT OR REPLACE INTO nail_part_candidates(image_sha,source_model,review_model,source_payload,state,payload) VALUES (?,?,?,?,?,?)",(sha,model,review_model,raw,state,json.dumps(result,ensure_ascii=False)))
                 report[state]+=1
     return report
@@ -137,8 +146,9 @@ def main():
     p.add_argument("--scope",choices=["anomaly","foot","all","selected"],default="anomaly")
     p.add_argument("--force",action="store_true")
     p.add_argument("--image-sha")
+    p.add_argument("--full",action="store_true")
     a=p.parse_args()
-    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed,inherited_fd=a.lock_fd,scope=a.scope,force=a.force,image_sha=a.image_sha)
+    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed,inherited_fd=a.lock_fd,scope=a.scope,force=a.force,image_sha=a.image_sha,full=a.full)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     return int(bool(result["failed"]))
 
