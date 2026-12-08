@@ -36,13 +36,13 @@ def analyze_part(path,model,*,client=None):
     with httpx.Client(timeout=180,trust_env=False) as c:
         return request(c)
 
-def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False):
+def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None):
     if not 1<=limit<=100:
         raise ValueError("Invalid limit")
     root=Path(root).resolve()
     review_model=review_model or model
     report={"processed":0,"review":0,"failed":0,"protected":0}
-    with production_lock(root):
+    with production_lock(root,inherited_fd):
         with sqlite3.connect(root/"catalog.sqlite3") as db:
             db.execute("""CREATE TABLE IF NOT EXISTS nail_part_candidates(
                 image_sha TEXT, source_model TEXT, review_model TEXT, source_payload TEXT,
@@ -91,8 +91,9 @@ def main():
     p.add_argument("--review-model")
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--retry-failed",action="store_true")
+    p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
-    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed)
+    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed,inherited_fd=a.lock_fd)
     print(json.dumps(result,ensure_ascii=False))
     return int(bool(result["failed"]))
 

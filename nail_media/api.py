@@ -34,7 +34,7 @@ class DictionaryEdit(BaseModel):
     operation: Literal['create','update','delete'] = 'update'
 
 class JobInput(BaseModel):
-    kind: Literal['index','tags','review','recommend','pipeline','resume','collection']
+    kind: Literal['index','tags','review','recommend','pipeline','resume','collection','nail_part_review']
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
     task_id: str | None = None
@@ -98,6 +98,43 @@ def create_app(root=None):
     def check_write(request):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
+    @app.get('/api/nail-part-candidates')
+    def nail_part_candidates(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        with db() as conn:
+            tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'nail_part_candidates' not in tables:
+                return {"total":0,"items":[]}
+            total=conn.execute("SELECT COUNT(*) FROM nail_part_candidates").fetchone()[0]
+            rows=conn.execute("SELECT image_sha,source_model,review_model,state,payload,updated_at FROM nail_part_candidates ORDER BY updated_at DESC,image_sha LIMIT ? OFFSET ?",(limit,offset))
+            return {"total":total,"items":[{"image_sha":sha,"source_model":source,"review_model":model,"state":state,"candidate":json.loads(payload),"updated_at":updated} for sha,source,model,state,payload,updated in rows]}
+    @app.post('/api/nail-part-candidates/{sha}/confirm')
+    def confirm_nail_part(sha:str,source_model:str,review_model:str,request:Request):
+        check_write(request)
+        try:
+            with production_lock(root):
+                with sqlite3.connect(root/'catalog.sqlite3') as conn:
+                    row=conn.execute("SELECT source_payload,payload,state FROM nail_part_candidates WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model)).fetchone()
+                    if not row or row[2]!='review':
+                        raise HTTPException(409,'Candidate unavailable')
+                    conn.execute("CREATE TABLE IF NOT EXISTS manual_tags (image_sha TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+                    if conn.execute("SELECT 1 FROM manual_tags WHERE image_sha=?",(sha,)).fetchone():
+                        raise HTTPException(409,'Manual tags already exist')
+                    current=conn.execute("SELECT payload FROM image_tags WHERE image_sha=? AND model=? AND version='v2'",(sha,source_model)).fetchone()
+                    if not current or current[0]!=row[0]:
+                        raise HTTPException(409,'Source tags changed')
+                    from .nail_part_review import PartResult
+                    candidate=json.loads(row[1])
+                    part=PartResult.model_validate({k:v for k,v in candidate.items() if k!='original_part'})
+                    if part.nail_part=='unknown':
+                        raise HTTPException(409,'Unknown part cannot be confirmed')
+                    original=json.loads(row[0])
+                    original['nail_part']=part.nail_part
+                    result=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
+                    conn.execute("INSERT INTO manual_tags(image_sha,payload) VALUES (?,?)",(sha,json.dumps(result,ensure_ascii=False)))
+                    conn.execute("UPDATE nail_part_candidates SET state='confirmed' WHERE image_sha=? AND source_model=? AND review_model=?",(sha,source_model,review_model))
+                    return result
+        except BlockingIOError:
+            raise HTTPException(409,'Production job running')
     @app.post('/api/jobs/cancel')
     def cancel_job(request:Request):
         check_write(request)

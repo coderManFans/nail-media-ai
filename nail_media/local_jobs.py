@@ -24,6 +24,7 @@ class Jobs:
         args={
             "index":["nail_media.visual_search","--root",str(self.root),"--index","--limit",str(limit)],
             "tags":["nail_media.tag_pipeline","--root",str(self.root),"--representatives-only","--limit",str(limit)],
+            "nail_part_review":["nail_media.nail_part_review","--root",str(self.root),"--limit",str(limit)],
             "review":["nail_media.tag_review","--root",str(self.root),"--limit",str(limit)],
             "recommend":["nail_media.recommendation","--root",str(self.root)],
         }
@@ -55,7 +56,7 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume","collection","processing_resume"):
+                if kind in ("pipeline","resume","collection","processing_resume","nail_part_review"):
                     args[kind].extend(["--lock-fd",str(lock.fileno())])
                 with (self.root/"local-job.log").open("w") as log:
                     self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
