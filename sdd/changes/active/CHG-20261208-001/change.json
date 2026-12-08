@@ -1,0 +1,18 @@
+{
+  "id": "CHG-20261208-001",
+  "title": "V0.3.1 本地验收统一整改",
+  "status": "implementing",
+  "base_commit": "54f456f84f096b9cc025307cf3dc091ca528ba7d",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "collection",
+    "asset-management",
+    "ai-tagging"
+  ],
+  "affected_rules": [
+    "COL-BR-001",
+    "ASSET-BR-001",
+    "TAG-BR-001"
+  ]
+}
