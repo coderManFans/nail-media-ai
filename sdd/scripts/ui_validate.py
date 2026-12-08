@@ -14,5 +14,12 @@ def scan(root):
     return findings
 
 if __name__=="__main__":
-    for finding in scan(Path(__file__).resolve().parents[2]):
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--strict",action="store_true")
+    args=parser.parse_args()
+    findings=scan(Path(__file__).resolve().parents[2])
+    for finding in findings:
         print(finding)
+    print(f"UI findings: {len(findings)}")
+    raise SystemExit(int(args.strict and bool(findings)))
