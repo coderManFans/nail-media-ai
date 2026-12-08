@@ -44,11 +44,11 @@ def execute(task, root):
     if not source.exists():
         return {"status":"unconfigured","errors":["missing_input"]}
     if platform in {"douyin","xiaohongshu"}:
-        report = import_batch(source, root, task["limit"], platform)
+        report = import_batch(source, root, task["limit"], platform, **({"task":task} if task.get("_run_id") else {}))
         return {**report,"status":"partial" if report["errors"] else
                 ("success" if report["posts"] else "empty_or_filtered")}
     rows = discover(ManifestProvider(source), task["keyword"], task["limit"])
-    report = run_batch(rows, root, max_items=task["limit"], retry_failed=True)
+    report = run_batch(rows, root, max_items=task["limit"], retry_failed=True, **({"task":task} if task.get("_run_id") else {}))
     return {**report,"status":"partial" if any(report[k] for k in
             ("failed","rejected","skipped_running","skipped_failed")) else
             ("success" if rows else "empty_or_filtered")}

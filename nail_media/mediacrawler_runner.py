@@ -32,6 +32,6 @@ def collect(task, root, *, runner=subprocess.run, importer=import_batch):
         result = runner(command,cwd=project,env=env,timeout=900,check=False)
         if result.returncode:
             return {"status":"failed","errors":["mediacrawler_exit"]}
-        report = importer(directory,root,task["limit"],platform)
+        report = importer(directory,root,task["limit"],platform,**({"task":task} if task.get("_run_id") else {}))
         return {**report,"status":"partial" if report["errors"] else
                 ("success" if report["posts"] else "empty_or_filtered")}

@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .catalog import Catalog
+from .collection_provenance import record
 from .failure_policy import classify
 from .tiktok_video import validate_tiktok_url
 from .video_assets import ingest_video, sha256_file, SUPPORTED_EXTENSIONS
@@ -100,7 +101,7 @@ def _existing_asset(db, root, pid):
 
 
 def run_batch(rows, root, *, downloader=download_video, ingester=ingest_video,
-              max_items=20, retry_failed=False, recover_after=3600):
+              max_items=20, retry_failed=False, recover_after=3600, task=None):
     if not isinstance(rows, list) or len(rows) > 5000:
         raise ValueError("Expected JSON array of at most 5000 tasks")
     if not 1 <= max_items <= 100 or recover_after <= 0:
@@ -143,6 +144,8 @@ def run_batch(rows, root, *, downloader=download_video, ingester=ingest_video,
                     error_type=NULL, updated_at=? WHERE platform_id=?""",
                     (existing, time.time(), pid),
                 )
+                if task:
+                    record(db,task,existing,existing,"exact",urlsplit(url).hostname,"video")
                 report["skipped_existing"] += 1
                 continue
             state, updated = db.execute(
@@ -179,6 +182,8 @@ def run_batch(rows, root, *, downloader=download_video, ingester=ingest_video,
                     error_type=NULL, updated_at=? WHERE platform_id=?""",
                     (sha, time.time(), pid),
                 )
+                if task:
+                    record(db,task,sha,sha,"original",urlsplit(url).hostname,"video")
             file.unlink(missing_ok=True)
             report["downloaded"] += 1
         except Exception as exc:

@@ -34,3 +34,12 @@ def test_http_metrics_do_not_store_signed_urls():
     assert result["logged_http_failures"]==1
     assert result["http_failures"]==[{"domain":"cdn.example.org","status_code":403,"count":1}]
     assert "secret" not in str(result)
+
+
+def test_video_event_and_legacy_schema_upgrade():
+    db=sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE collection_asset_events(run_id TEXT,task_id TEXT,platform TEXT,keyword TEXT,observed_sha TEXT,asset_sha TEXT,match_type TEXT,collected_at REAL,source_domain TEXT,PRIMARY KEY(run_id,observed_sha))")
+    db.execute("INSERT INTO collection_asset_events VALUES ('old','a','baidu','','i','i','original',1,NULL)")
+    record(db,{"id":"b","platform":"tiktok","_run_id":"new"},"v","v","exact","www.tiktok.com","video")
+    assert query(db,run_id="old")["items"][0]["kind"]=="image"
+    assert query(db,run_id="new")["items"][0]["kind"]=="video"

@@ -8,15 +8,17 @@ def ensure(db):
         match_type TEXT NOT NULL, collected_at REAL NOT NULL, source_domain TEXT,
         PRIMARY KEY(run_id, observed_sha)
     )""")
+    if "kind" not in {r[1] for r in db.execute("PRAGMA table_info(collection_asset_events)")}:
+        db.execute("ALTER TABLE collection_asset_events ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'")
     db.execute("CREATE INDEX IF NOT EXISTS collection_events_task ON collection_asset_events(task_id,collected_at)")
     db.execute("CREATE INDEX IF NOT EXISTS collection_events_asset ON collection_asset_events(asset_sha,collected_at)")
 
-def record(db, task, observed_sha, asset_sha, match_type, source_domain=None):
+def record(db, task, observed_sha, asset_sha, match_type, source_domain=None, kind='image'):
     if not task.get("_run_id"):
         return
     ensure(db)
-    db.execute("INSERT OR IGNORE INTO collection_asset_events VALUES (?,?,?,?,?,?,?,?,?)",
-        (task["_run_id"],task["id"],task["platform"],task.get("keyword",""),observed_sha,asset_sha,match_type,time.time(),source_domain))
+    db.execute("INSERT OR IGNORE INTO collection_asset_events VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (task["_run_id"],task["id"],task["platform"],task.get("keyword",""),observed_sha,asset_sha,match_type,time.time(),source_domain,kind))
 
 def query(db, *, task_id=None, run_id=None, start=None, end=None, limit=20, offset=0):
     ensure(db)
