@@ -42,7 +42,14 @@ class DownloadMetrics(logging.Handler):
 
 def crawl_baidu(keyword, limit, directory):
     from icrawler.builtin import BaiduImageCrawler
-    crawler = BaiduImageCrawler(feeder_threads=1, parser_threads=1,
+    from icrawler.downloader import ImageDownloader
+    sources = {}
+    class TrackingDownloader(ImageDownloader):
+        def get_filename(self, task, default_ext):
+            filename = super().get_filename(task, default_ext)
+            sources[Path(filename).name] = urlsplit(task["file_url"]).hostname
+            return filename
+    crawler = BaiduImageCrawler(downloader_cls=TrackingDownloader,feeder_threads=1, parser_threads=1,
         downloader_threads=1, storage={"root_dir":str(directory)})
     metrics = DownloadMetrics()
     logger = logging.getLogger("downloader")
@@ -51,7 +58,7 @@ def crawl_baidu(keyword, limit, directory):
         crawler.crawl(keyword=keyword,max_num=limit,min_size=(200,200))
     finally:
         logger.removeHandler(metrics)
-    return metrics.result()
+    return {**metrics.result(), 'file_sources':sources}
 
 def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
     root=Path(root)
@@ -67,7 +74,7 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
         with TemporaryDirectory(dir=root) as tmp:
             metrics = crawl(task["keyword"],limit,Path(tmp))
             if isinstance(metrics,dict):
-                report["download_metrics"] = metrics
+                report["download_metrics"] = {k:v for k,v in metrics.items() if k!="file_sources"}
             with sqlite3.connect(catalog.path) as db:
                 db.execute("CREATE TABLE IF NOT EXISTS crawler_assets (sha256 TEXT PRIMARY KEY, phash TEXT NOT NULL, payload TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS crawler_observations (platform TEXT, keyword TEXT, observed_sha TEXT, asset_sha TEXT, match_type TEXT, PRIMARY KEY(platform,keyword,observed_sha))")
@@ -95,7 +102,7 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                             db.execute("INSERT OR REPLACE INTO crawler_assets VALUES (?,?,?)",(sha,info["phash"],json.dumps({**info,"path":str(target)})))
                             report["downloaded"]+=1
                         cur=db.execute("INSERT OR IGNORE INTO crawler_observations VALUES (?,?,?,?,?)",("baidu",task["keyword"],sha,asset,match))
-                        record(db,task,sha,asset,match)
+                        record(db,task,sha,asset,match,(metrics or {}).get("file_sources",{}).get(path.name) if isinstance(metrics,dict) else None)
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
                         report["errors"].append(classify(exc))

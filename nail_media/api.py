@@ -300,6 +300,11 @@ def create_app(root=None):
             raise HTTPException(404,"Run not found")
         with db() as conn:
             return query(conn,task_id=task_id,run_id=run_id,start=start,end=end,limit=limit,offset=offset)
+    @app.get("/api/assets/{sha}/provenance")
+    def asset_provenance(sha:str,limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0)):
+        from .collection_provenance import query
+        with db() as conn:
+            return query(conn,asset_sha=sha,limit=limit,offset=offset)
     @app.get("/api/assets")
     def assets(limit:int=Query(24,ge=1,le=100),offset:int=Query(0,ge=0),state:str="",platform:str="",keyword:str="",task_id:str="",run_id:str="",start:float|None=None,end:float|None=None):
         with db() as conn:
