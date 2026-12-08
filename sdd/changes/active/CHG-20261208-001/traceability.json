@@ -38,7 +38,10 @@
         "tests/test_v031_boundaries.py::test_invalid_model_output",
         "tests/test_v031_boundaries.py::test_confidence_boundaries",
         "tests/test_v031_boundaries.py::test_lock_released_after_exception",
-        "tests/test_v031_boundaries.py::test_inherited_lock_rejects_wrong_root"
+        "tests/test_v031_boundaries.py::test_inherited_lock_rejects_wrong_root",
+        "tests/test_v031_recovery.py::test_integrity_failure_skips_model",
+        "tests/test_v031_recovery.py::test_explicit_retry_and_resume",
+        "tests/test_v031_recovery.py::test_review_limit"
       ]
     }
   }

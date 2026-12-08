@@ -1,0 +1,48 @@
+import hashlib
+import json
+import sqlite3
+import pytest
+from nail_media.nail_part_review import run
+from test_nail_part_consistency import sample
+
+@pytest.fixture
+def library(tmp_path):
+    (tmp_path/"images").mkdir()
+    data=b"fixture"
+    sha=hashlib.sha256(data).hexdigest()
+    path=tmp_path/"images"/(sha+".jpg")
+    path.write_bytes(data)
+    with sqlite3.connect(tmp_path/"catalog.sqlite3") as db:
+        db.execute("CREATE TABLE crawler_assets(sha256 TEXT,payload TEXT)")
+        db.execute("CREATE TABLE image_tags(image_sha TEXT,model TEXT,version TEXT,status TEXT,payload TEXT)")
+        db.execute("INSERT INTO crawler_assets VALUES (?,?)",(sha,json.dumps({"path":str(path)})))
+        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?)",(sha,"qwen2.5vl:7b","v2","review",json.dumps(sample().result())))
+    return tmp_path,path
+
+def valid(path,model):
+    return {"nail_part":"hand","evidence":"手指","confidence":0.9}
+
+@pytest.mark.parametrize("mode",["missing","corrupt"])
+def test_integrity_failure_skips_model(library,mode):
+    root,path=library
+    if mode=="missing":
+        path.unlink()
+    else:
+        path.write_bytes(b"corrupt")
+    calls=[]
+    assert run(root,analyzer=lambda *a:calls.append(a))["failed"]==1
+    assert calls==[]
+
+def test_explicit_retry_and_resume(library):
+    root,path=library
+    def fail(*args):
+        raise TimeoutError()
+    assert run(root,analyzer=fail)["failed"]==1
+    assert run(root,analyzer=valid)["processed"]==0
+    assert run(root,analyzer=valid,retry_failed=True)["review"]==1
+    assert run(root,analyzer=valid,retry_failed=True)["processed"]==0
+
+@pytest.mark.parametrize("limit",[0,101])
+def test_review_limit(library,limit):
+    with pytest.raises(ValueError):
+        run(library[0],limit=limit,analyzer=valid)
