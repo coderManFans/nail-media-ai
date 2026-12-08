@@ -11,3 +11,14 @@
 
 ## 待验收
 本次记录后的 UI 修复需要重新运行 CI。真实网络采集、视觉模型准确率及浏览器交互未验证。UI 静态扫描不是浏览器验收。icrawler 测试安装实际依赖但模拟网络入口。HTTP 统计是日志事件而非完整请求计数。历史来源缺失不补造。保持变更 implementing，待用户验收及发布批准。
+
+## UI 整改后最终自动化验证
+- Commit: 7090d8b3809dbff3fef3275223701fc5bd5b44a5
+- CI: https://github.com/coderManFans/nail-media-ai/actions/runs/48021598729
+- pytest: 260 passed, 1 warning, 5.63s
+- SDD Validator: PASS
+- UI Validator --strict: PASS
+- frontend-build: PASS
+- artifact: https://github.com/coderManFans/nail-media-ai/actions/runs/48021598729/artifacts/16149948728
+- artifact SHA256: 7467a9add2440870cc0a4f4a0425286592c51ec96977dd221867a5d56f6a2465
+- 本地验收及发布批准: PENDING
