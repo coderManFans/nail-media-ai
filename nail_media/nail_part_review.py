@@ -70,9 +70,11 @@ def analyze_part(path,model,*,client=None):
     with httpx.Client(timeout=180,trust_env=False) as c:
         return request(c)
 
-def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None):
+def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None,scope='anomaly',force=False,image_sha=None):
     if not 1<=limit<=100:
         raise ValueError("Invalid limit")
+    if scope not in ("anomaly","foot","all","selected") or (scope=="selected" and not image_sha):
+        raise ValueError("Invalid review scope")
     root=Path(root).resolve()
     review_model=review_model or model
     report={"processed":0,"review":0,"failed":0,"protected":0}
@@ -97,10 +99,14 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                     tags=TagsV2.model_validate({k:v for k,v in original.items() if k in TagsV2.model_fields}).result()
                 except (ValueError,TypeError):
                     continue
-                if not set(tags["review_reasons"]) & {"nail_part_unknown","nail_part_evidence_conflict"}:
+                if scope=="anomaly" and not set(tags["review_reasons"]) & {"nail_part_unknown","nail_part_evidence_conflict"}:
+                    continue
+                if scope=="foot" and tags["nail_part"]!="foot":
+                    continue
+                if scope=="selected" and sha!=image_sha:
                     continue
                 prior=db.execute("SELECT state,source_payload FROM nail_part_candidates WHERE image_sha=? AND source_model=? AND review_model=?",(sha,model,review_model)).fetchone()
-                if prior and prior[1]==raw and not (retry_failed and prior[0]=="failed"):
+                if prior and prior[1]==raw and not force and not (retry_failed and prior[0]=="failed"):
                     continue
                 report["processed"]+=1
                 try:
@@ -128,8 +134,11 @@ def main():
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--retry-failed",action="store_true")
     p.add_argument("--lock-fd",type=int)
+    p.add_argument("--scope",choices=["anomaly","foot","all","selected"],default="anomaly")
+    p.add_argument("--force",action="store_true")
+    p.add_argument("--image-sha")
     a=p.parse_args()
-    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed,inherited_fd=a.lock_fd)
+    result=run(a.root,model=a.model,review_model=a.review_model,limit=a.limit,retry_failed=a.retry_failed,inherited_fd=a.lock_fd,scope=a.scope,force=a.force,image_sha=a.image_sha)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     return int(bool(result["failed"]))
 

@@ -18,7 +18,7 @@ class Jobs:
         self.guard=Lock()
         self.process=None
         self.cancelled=False
-    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False):
+    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False,scope='anomaly',force=False,review_model=None,image_sha=None):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
         args={
@@ -28,8 +28,18 @@ class Jobs:
             "review":["nail_media.tag_review","--root",str(self.root),"--limit",str(limit)],
             "recommend":["nail_media.recommendation","--root",str(self.root)],
         }
-        if kind=="nail_part_review" and retry_failed:
-            args[kind].append("--retry-failed")
+        if kind=="nail_part_review":
+            if scope not in ("anomaly","foot","all","selected") or (scope=="selected" and not image_sha):
+                raise ValueError("Invalid review scope")
+            args[kind].extend(["--scope",scope])
+            if retry_failed:
+                args[kind].append("--retry-failed")
+            if force:
+                args[kind].append("--force")
+            if review_model:
+                args[kind].extend(["--review-model",review_model])
+            if image_sha:
+                args[kind].extend(["--image-sha",image_sha])
         if kind in ("pipeline","resume"):
             from .production_pipeline import build
             config=Path("config/production.json").resolve()
