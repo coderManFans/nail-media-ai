@@ -18,7 +18,7 @@ class Jobs:
         self.guard=Lock()
         self.process=None
         self.cancelled=False
-    def start(self,kind,limit,authorized=False,task_id=None):
+    def start(self,kind,limit,authorized=False,task_id=None,*,retry_failed=False):
         if not 1<=limit<=100:
             raise ValueError("Invalid limit")
         args={
@@ -28,6 +28,8 @@ class Jobs:
             "review":["nail_media.tag_review","--root",str(self.root),"--limit",str(limit)],
             "recommend":["nail_media.recommendation","--root",str(self.root)],
         }
+        if kind=="nail_part_review" and retry_failed:
+            args[kind].append("--retry-failed")
         if kind in ("pipeline","resume"):
             from .production_pipeline import build
             config=Path("config/production.json").resolve()
@@ -58,7 +60,12 @@ class Jobs:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 if kind in ("pipeline","resume","collection","processing_resume","nail_part_review"):
                     args[kind].extend(["--lock-fd",str(lock.fileno())])
-                with (self.root/"local-job.log").open("w") as log:
+                previous=self.root/"local-job.log"
+                if previous.exists():
+                    history=self.root/"job-logs"
+                    history.mkdir(exist_ok=True)
+                    previous.replace(history/(str(time.time_ns())+".log"))
+                with previous.open("w") as log:
                     self.process=subprocess.Popen([sys.executable,"-m",*args[kind]],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,pass_fds=(lock.fileno(),))
             (self.root/"local-job.json").write_text(json.dumps({"kind":kind,"task_id":task_id,"pid":self.process.pid,"started":time.time()}))
             return self.status()

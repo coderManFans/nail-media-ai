@@ -66,7 +66,7 @@ onUnmounted(()=>clearInterval(timer))
  <el-descriptions-item label="目标数量">{{detail.config_snapshot.limit??'未知'}}</el-descriptions-item>
  <el-descriptions-item label="采集平台">{{zh(detail.config_snapshot.platform)}}</el-descriptions-item>
  </el-descriptions><el-empty v-else description="历史配置快照未知"/>
- <h3>本次采集素材</h3>
+ <h3>本次采集素材（关联 {{assetTotal}} 条，含重复素材）</h3><el-alert v-if="!assetTotal" type="info" :closable="false" title="暂无来源关联记录；历史批次可能早于来源追踪功能，不代表采集失败。"/>
  <el-table :data="assets" empty-text="暂无可追溯素材记录">
  <el-table-column label="图片" width="100"><template #default="s"><el-image v-if="s.row.kind==='image'" :src="'/api/images/'+s.row.asset_sha" :preview-src-list="['/api/images/'+s.row.asset_sha]" preview-teleported style="width:64px;height:64px" fit="cover"/><span v-else>视频</span></template></el-table-column>
  <el-table-column prop="keyword" label="关键词"/>

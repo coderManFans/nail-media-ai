@@ -38,6 +38,7 @@ class JobInput(BaseModel):
     limit: int = Field(default=10,ge=1,le=100)
     authorized: bool = False
     task_id: str | None = None
+    retry_failed: bool = False
 
 class SchedulerStart(BaseModel):
     authorized: bool = False
@@ -74,7 +75,7 @@ def create_app(root=None):
         if os.environ.get('NAIL_MEDIA_ENABLE_WRITES')!='1' or request.headers.get('origin') not in ('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:5174','http://localhost:5174','http://127.0.0.1:8000'):
             raise HTTPException(403,'Local writes disabled or invalid origin')
         try:
-            return jobs.start(body.kind,body.limit,body.authorized,body.task_id)
+            return jobs.start(body.kind,body.limit,body.authorized,body.task_id,**({'retry_failed':True} if body.retry_failed else {}))
         except BlockingIOError:
             raise HTTPException(409,'Another production job is running')
         except (ValueError,PermissionError) as exc:
