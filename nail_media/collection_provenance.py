@@ -21,7 +21,8 @@ def record(db, task, observed_sha, asset_sha, match_type, source_domain=None, ki
         (task["_run_id"],task["id"],task["platform"],task.get("keyword",""),observed_sha,asset_sha,match_type,time.time(),source_domain,kind))
 
 def query(db, *, task_id=None, run_id=None, asset_sha=None, start=None, end=None, limit=20, offset=0):
-    ensure(db)
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='collection_asset_events'").fetchone():
+        return {"total":0,"items":[]}
     clauses, args = [], []
     for column, operator, value in (("task_id","=",task_id),("run_id","=",run_id),("asset_sha","=",asset_sha),("collected_at",">=",start),("collected_at","<",end)):
         if value is not None:

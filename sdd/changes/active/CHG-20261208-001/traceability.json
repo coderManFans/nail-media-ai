@@ -11,7 +11,11 @@
       "tests": [
         "tests/test_collection_provenance.py::test_run_snapshot_is_immutable",
         "tests/test_collection_provenance.py::test_duplicate_across_runs_and_filters",
-        "tests/test_collection_provenance.py::test_video_event_and_legacy_schema_upgrade"
+        "tests/test_collection_provenance.py::test_video_event_and_legacy_schema_upgrade",
+        "tests/test_v031_acceptance.py::test_asset_filter_matrix",
+        "tests/test_v031_acceptance.py::test_asset_provenance_isolated",
+        "tests/test_v031_acceptance.py::test_missing_provenance_read_does_not_create_table",
+        "tests/test_v031_acceptance.py::test_provenance_rollback"
       ]
     },
     "TAG-BR-001": {
@@ -20,7 +24,10 @@
         "tests/test_nail_part_consistency.py::test_conflicting_part_requires_review_even_at_full_confidence",
         "tests/test_nail_part_consistency.py::test_consistent_hand_not_flagged",
         "tests/test_nail_part_consistency.py::test_unknown_requires_review",
-        "tests/test_nail_part_review.py::test_targeted_review_preserves_original_and_manual"
+        "tests/test_nail_part_review.py::test_targeted_review_preserves_original_and_manual",
+        "tests/test_v031_acceptance.py::test_confirmation_preserves_original_and_rejects_repeat",
+        "tests/test_v031_acceptance.py::test_confirmation_rejects_unsafe_candidate",
+        "tests/test_v031_acceptance.py::test_confirmation_requires_origin_and_lock"
       ]
     }
   }
