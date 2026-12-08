@@ -76,3 +76,38 @@ def test_cancel_owned_collection_persists_before_signal(tmp_path, monkeypatch):
     assert jobs.status()["state"] == "cancelled"
     assert store.rows()[0]["status"] == "cancelled"
     assert runs.get(key)["state"] == "cancelled"
+
+def test_finish_cannot_overwrite_concurrent_cancel(tmp_path, monkeypatch):
+    import sqlite3
+    from nail_media import task_store
+    store=TaskStore(tmp_path/"tasks.sqlite3")
+    store.register([{"id":"a"}])
+    assert store.claim("a")
+    connect=sqlite3.connect
+    class Connection:
+        def __init__(self,*args,**kwargs):
+            self.db=connect(*args,**kwargs)
+        def __enter__(self):
+            self.db.__enter__()
+            return self
+        def __exit__(self,*args):
+            try:
+                return self.db.__exit__(*args)
+            finally:
+                self.db.close()
+        def execute(self,sql,args=()):
+            cursor=self.db.execute(sql,args)
+            if sql.startswith("SELECT attempts"):
+                class Cursor:
+                    def fetchone(self):
+                        row=cursor.fetchone()
+                        with connect(store.path) as other:
+                            other.execute("UPDATE task_state SET status='cancelling' WHERE id='a'")
+                        return row
+                return Cursor()
+            return cursor
+    with monkeypatch.context() as patch:
+        patch.setattr(task_store.sqlite3,"connect",Connection)
+        with pytest.raises(ValueError,match="no longer running"):
+            store.finish("a","success",1)
+    assert store.rows()[0]["status"]=="cancelling"

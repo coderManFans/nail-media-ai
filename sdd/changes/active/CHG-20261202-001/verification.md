@@ -9,3 +9,5 @@ Commit `782292dd3409968a9dbe83e6233d6748ac3d9d3c`: PR run 47268431180 and push r
 
 ## Final review checkpoint
 Commit 78f293a36da864255a0db04c6e0fef09548e4cc6: PR CI 47281295986 and push CI 47281290814 success, including real inherited-lock process test. Review found finish/cancel race (conditional update added) and resume order/limit mismatch (checkpoint order and original limit cap restored, regression test added). New CI pending. Remaining risks: cross-database cancellation atomicity, complete scheduler subprocess lifecycle and browser/live collection acceptance not verified. No release approval or verified baseline yet.
+
+CI 47981200932 and 47981195223 succeeded for 4f9f7b078237e65803db4d8ee9efb8baf8de9790. Added deterministic cancellation race regression and offline real scheduler process start/stop test; new CI pending. Cross-database atomicity remains a limitation; no live collection or browser acceptance claimed.
