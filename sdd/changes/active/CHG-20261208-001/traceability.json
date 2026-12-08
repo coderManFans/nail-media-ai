@@ -19,7 +19,8 @@
       "tests": [
         "tests/test_nail_part_consistency.py::test_conflicting_part_requires_review_even_at_full_confidence",
         "tests/test_nail_part_consistency.py::test_consistent_hand_not_flagged",
-        "tests/test_nail_part_consistency.py::test_unknown_requires_review"
+        "tests/test_nail_part_consistency.py::test_unknown_requires_review",
+        "tests/test_nail_part_review.py::test_targeted_review_preserves_original_and_manual"
       ]
     }
   }
