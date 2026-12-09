@@ -133,7 +133,8 @@ def create_app(root=None):
                     from .nail_part_review import PartResult
                     candidate=json.loads(row[1])
                     part=PartResult.model_validate({k:v for k,v in candidate.items() if k not in ('original_part','full_tags')})
-                    if part.nail_part=='unknown' and override_part is None:
+                    from .tag_schema import part_evidence_conflict
+                    if (part.nail_part=='unknown' or part_evidence_conflict(part.nail_part,part.evidence)) and override_part is None:
                         raise HTTPException(409,'Unknown part cannot be confirmed')
                     original=json.loads(row[0])
                     if 'full_tags' in candidate and override_part is None:
