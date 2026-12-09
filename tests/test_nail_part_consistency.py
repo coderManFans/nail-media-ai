@@ -15,3 +15,11 @@ def test_consistent_hand_not_flagged():
 
 def test_unknown_requires_review():
     assert "nail_part_unknown" in sample(nail_part="unknown").result()["review_reasons"]
+
+
+def test_finger_evidence_conflict():
+    from nail_media.tag_schema import part_evidence_conflict
+    assert part_evidence_conflict("foot","多只手指展示美甲")
+    assert part_evidence_conflict("hand","可见脚趾")
+    assert not part_evidence_conflict("foot","未见手指，脚趾清晰")
+    assert not part_evidence_conflict("hand","fingers visible")

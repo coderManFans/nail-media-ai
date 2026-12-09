@@ -140,3 +140,17 @@ def test_confirm_refreshes_recommendations(workspace):
         from nail_media.recommendation import recommend
         manual=json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])
         assert json.loads(rows[0][1])==recommend(manual)
+
+
+def test_manual_part_override(workspace):
+    root,client=workspace
+    url="/api/nail-part-candidates/a/confirm?source_model=primary&review_model=backup&override_part=hand"
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        candidate={"nail_part":"foot","original_part":"foot","evidence":"手指","confidence":1.0,"full_tags":sample(colors=["蓝色"]).result()}
+        db.execute("UPDATE nail_part_candidates SET payload=?",(json.dumps(candidate),))
+    assert client.post(url,headers=ORIGIN).status_code==200
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        result=json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])
+        assert result["nail_part"]=="hand" and result["colors"]==["粉色"]
+        assert db.execute("SELECT chosen_part FROM nail_part_decisions").fetchone()[0]=="hand"
+        assert json.loads(db.execute("SELECT payload FROM nail_part_candidates").fetchone()[0])["nail_part"]=="foot"
