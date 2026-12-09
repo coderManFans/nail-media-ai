@@ -9,3 +9,5 @@
 ## 恢复检查点
 - CI #363（811cadb70849cfb3c9ab3bd240ea37fcf37b0483）：282 passed, 1 failed；前端通过。https://github.com/coderManFans/nail-media-ai/actions/runs/48215261008
 - 原全字段测试未注入新增专项分析器，意外调用真实 Ollama；补充独立 mock，保留原断言，并新增单张/批量一致性及分歧测试。新提交 CI 待验证；继续核实批量人工确认、公平调度及 UI 验收，之后才可合并。
+
+- CI #365（d8bd839c5b87aff0421b533a3e0d1e0f437ee169）全量通过：https://github.com/coderManFans/nail-media-ai/actions/runs/48230492454 。新增公平调度验收：三素材、limit=1、六轮强制处理，首次模拟失败也计入尝试次数；每张两次、历史保留、原始标签不变。测试节点 tests/test_nail_part_review.py::test_forced_batch_rotates_even_after_failed_attempt；新提交 CI 待验证，随后核实 UI 和合并门禁。
