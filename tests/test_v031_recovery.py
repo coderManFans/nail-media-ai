@@ -65,8 +65,31 @@ def test_selected_relabel(library):
 
 def test_full_retag_proposal(library):
     root,path=library
-    assert run(root,scope="foot",full=True,analyzer=lambda *a:sample(nail_part="hand",colors=["蓝色"]).model_dump())["review"]==1
+    assert run(root,scope="foot",full=True,part_analyzer=valid,analyzer=lambda *a:sample(nail_part="hand",colors=["蓝色"]).model_dump())["review"]==1
     with sqlite3.connect(root/"catalog.sqlite3") as db:
         candidate=json.loads(db.execute("SELECT payload FROM nail_part_candidates").fetchone()[0])
         assert candidate["full_tags"]["colors"]==["蓝色"]
         assert json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])["colors"]==["粉色"]
+
+
+def test_full_selected_and_batch_consistency(library):
+    root,path=library
+    def full_tags(*args):
+        return sample(nail_part="hand",colors=["蓝色"]).model_dump()
+    def candidate():
+        with sqlite3.connect(root/"catalog.sqlite3") as db:
+            return json.loads(db.execute("SELECT payload FROM nail_part_candidates").fetchone()[0])
+    assert run(root,scope="foot",full=True,analyzer=full_tags,part_analyzer=valid)["review"]==1
+    batch=candidate()
+    assert run(root,scope="selected",image_sha=path.stem,force=True,full=True,analyzer=full_tags,part_analyzer=valid)["review"]==1
+    assert candidate()==batch
+    assert batch["nail_part"]=="hand"
+
+
+def test_full_disagreement_requires_manual_review(library):
+    root,path=library
+    assert run(root,scope="foot",full=True,analyzer=lambda *a:sample(nail_part="hand").model_dump(),part_analyzer=lambda *a:{"nail_part":"foot","evidence":"脚趾","confidence":1.0})["review"]==1
+    with sqlite3.connect(root/"catalog.sqlite3") as db:
+        candidate=json.loads(db.execute("SELECT payload FROM nail_part_candidates").fetchone()[0])
+        assert candidate["nail_part"]=="unknown"
+        assert candidate["full_tags"]["nail_part"]=="hand"

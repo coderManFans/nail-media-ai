@@ -2,6 +2,14 @@ from typing import Literal
 import re
 from pydantic import BaseModel, ConfigDict, Field
 
+def part_evidence_conflict(part, evidence):
+    # Conservative positive anatomy cues; ignore clauses with explicit negation.
+    clauses=re.split(r"[，。；,.!;]",evidence.lower())
+    positive=" ".join(c for c in clauses if not re.search(r"没有|未见|不是|并非|不确定|no |not |without ",c))
+    hand=bool(re.search(r"手指|手掌|双手|两只手|一只手|手部美甲|\b(?:fingers?|fingernails?|palms?)\b",positive))
+    foot=bool(re.search(r"脚趾|足趾|脚掌|足底|双脚|两只脚|足部美甲|\b(?:toes?|toenails?|feet)\b",positive))
+    return (part=="foot" and hand and not foot) or (part=="hand" and foot and not hand)
+
 class Tags(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     is_nail_art: bool
@@ -45,9 +53,7 @@ class TagsV2(Tags):
         issues = []
         if self.content_type in ('finished','process'):
             evidence = self.description + ' ' + self.visual_evidence
-            hand = bool(re.search(r'两只手|双手|一只手|手指甲|手部美甲', evidence))
-            foot = bool(re.search(r'双脚|两只脚|脚趾甲|足部美甲', evidence))
-            if (hand and not foot and self.nail_part == 'foot') or (foot and not hand and self.nail_part == 'hand'):
+            if part_evidence_conflict(self.nail_part,evidence):
                 issues.append('nail_part_evidence_conflict')
             if self.nail_part == 'unknown':
                 issues.append('nail_part_unknown')

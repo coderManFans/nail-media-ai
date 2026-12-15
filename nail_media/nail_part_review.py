@@ -10,7 +10,7 @@ from typing import Literal
 import httpx
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from .tag_schema import TagsV2
+from .tag_schema import TagsV2, part_evidence_conflict
 from .video_assets import sha256_file
 from .production_lock import production_lock
 
@@ -70,7 +70,7 @@ def analyze_part(path,model,*,client=None):
     with httpx.Client(timeout=180,trust_env=False) as c:
         return request(c)
 
-def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None,scope='anomaly',force=False,image_sha=None,full=False):
+def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_part,retry_failed=False,inherited_fd=None,scope='anomaly',force=False,image_sha=None,full=False,part_analyzer=analyze_part):
     if not 1<=limit<=100:
         raise ValueError("Invalid limit")
     if scope not in ("anomaly","foot","all","selected") or (scope=="selected" and not image_sha):
@@ -92,6 +92,10 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
             if not {"image_tags","crawler_assets"}<=tables:
                 return report
             rows=db.execute("SELECT t.image_sha,t.payload,a.payload FROM image_tags t JOIN crawler_assets a ON a.sha256=t.image_sha WHERE t.model=? AND t.version='v2' AND t.status IN ('success','review') ORDER BY t.image_sha",(model,)).fetchall()
+            if force:
+                # Least attempted first, including failed attempts; history makes ties stable.
+                counts=dict(db.execute("SELECT image_sha,COUNT(*) FROM (SELECT image_sha FROM nail_part_candidates WHERE source_model=? AND review_model=? UNION ALL SELECT image_sha FROM nail_part_history WHERE source_model=? AND review_model=?) GROUP BY image_sha",(model,review_model,model,review_model)))
+                rows.sort(key=lambda row:(counts.get(row[0],0),row[0]))
             for sha,raw,asset in rows:
                 if report["processed"]>=limit:
                     break
@@ -119,9 +123,17 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                         raise ValueError("Image integrity mismatch")
                     if full:
                         tags_new=TagsV2.model_validate(analyzer(image,review_model)).result()
-                        result={"nail_part":tags_new["nail_part"],"evidence":tags_new.get("visual_evidence") or "完整标签候选","confidence":tags_new["confidence"],"full_tags":tags_new}
+                        special=PartResult.model_validate(part_analyzer(image,review_model)).model_dump()
+                        conflict=(special["nail_part"]!=tags_new["nail_part"] or part_evidence_conflict(special["nail_part"],special["evidence"]) or "nail_part_evidence_conflict" in tags_new["review_reasons"])
+                        result={**special,"full_tags":tags_new}
+                        if conflict:
+                            result["nail_part"]="unknown"
+                            result["evidence"]=("全字段与专项识别冲突；"+special["evidence"])[:300]
                     else:
                         result=PartResult.model_validate(analyzer(image,review_model)).model_dump()
+                    if part_evidence_conflict(result["nail_part"],result["evidence"]):
+                        result["nail_part"]="unknown"
+                        result["evidence"]=("部位与视觉依据冲突；"+result["evidence"])[:300]
                     result["original_part"]=tags["nail_part"]
                     state="review"
                 except Exception as exc:
