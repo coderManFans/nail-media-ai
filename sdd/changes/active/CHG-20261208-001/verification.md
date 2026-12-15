@@ -36,6 +36,7 @@
 - 分支：`release/r01-v031-acceptance`（基于 00543a53cb22399a4130867a86f5396028c99135，本地 main 与 origin/main 一致）
 - 环境：macOS 26.5 arm64；`.venv/bin/python` 3.12.13（PATH 无 `python`）；pytest 9.2.0；Node v25.0.0 / npm 11.6.2；sqlite3 3.51.0
 - 备份：`nail-media-ai-backups/R01-T01-20261215T225021`（仓库外，未入库），4 个 SQLite 在线备份 + config + images(191) + 元数据；清单与 SHA256 见 `evidence/r01/backup-manifest.txt`
+- 隔离副本：`nail-media-ai-uat/R01`（由本次备份派生，31M，config.root 改写为 `../library`），供 L01–L18 模拟 UAT 使用
 - 数据安全：执行测试前后对 `runtime/media-library/*.sqlite3`、`*.jsonl`、`local-job.json` 做 SHA256 比对，结果完全一致（原库未被测试写入）
 
 | 验收 | 命令 | 退出码 | 实际结果 | 状态 |

@@ -29,3 +29,9 @@ catalog.sqlite3 integrity_check: ok
 collection-tasks.sqlite3 integrity_check: ok
 production.sqlite3 integrity_check: ok
 task-runs.sqlite3 integrity_check: ok
+
+## 隔离 UAT 副本（T01 交付）
+path: nail-media-ai-uat/R01（仓库外，仓库同级目录）
+content: 由本次备份派生 library/(4 DB + images 191 + 元数据) + config/(4 个任务配置，root 改写为 ../library)
+size: 31M
+note: 仅用于 L01-L18 模拟 UAT，禁止真实采集；API 启动需 NAIL_MEDIA_ROOT 指向该 library
