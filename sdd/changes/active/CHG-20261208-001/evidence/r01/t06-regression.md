@@ -36,3 +36,9 @@ Ruff format/lint、mypy、pytest-cov（覆盖率）、ESLint、Prettier、Vitest
 
 - R01 全量回归在最终提交上通过；无阻断缺陷；`DEF-01` 经批准推迟 R02，`OB-01..03` 登记为提示项。
 - 待用户批准 R01 阶段验收（AC-T06）后方可进入 R02；R02 不得抢占 R01 修复项。
+
+## 5. 最终提交复跑（文档收尾后）
+
+- 提交：`987703b8bc0951d41f07253553f8a5c0e4fe28a3`（相对 5e7b436 仅新增文档，无代码/规格/脚本变更）
+- 复跑结果：pytest exit ��286 passed in 3.86s）、validate exit ��errors 0）、ui exit ��findings 0）、build exit ��1 次成功构建）
+- 结论：R01 阶段验收证据以本提交为准；仍待用户批准 AC-T06。
