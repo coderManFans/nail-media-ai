@@ -12,3 +12,13 @@
 | 2026-12-15 22:52 | R01-T02 | 00543a5 | `npm run build`（frontend） | exit 0，vite 6.4.6，1629 modules | `evidence/r01/env.json` | >500kB chunk 提示，非阻断 |
 | 2026-12-15 22:51 | R01-T02 | 00543a5 | `curl http://127.0.0.1:8000/openapi.json`、`.schema` 导出、行数快照 | exit 0，30 paths/35 ops，25 表 | `evidence/r01/{openapi-snapshot.json,sqlite-schema.sql,data-snapshot.json}` | 依赖本地运行中的开发服务 |
 | 2026-12-15 22:52 | R01-T02 | 00543a5 | 测试前后原库 SHA256 比对 | `ORIGINAL_DATA_UNCHANGED=YES` | `evidence/r01/env.json` | 无 |
+| 2026-12-16 08:28 | R01-T03/T04 准备 | 00543a5 | 停止原 API(8000)/Vite(5173)；建隔离副本 `nail-media-ai-uat/R01`（8100/5174，仅 xhs-mock 离线任务启用） | exit 0 | `evidence/r01/uat-l01-l18.md` | 用户已批准停止本地服务 |
+| 2026-12-16 08:29–08:30 | L01–L05 | 00543a5 | 浏览器任务管理/采集配置；mock 导入 run A；改关键词 run B；批次详情；组合筛选 | 全部 PASS | run A `16e51c42…`、run B `98edcea4…` | 首次 run 因 my fixture 路径写错失败（配置错误，非产品缺陷），修正后成功 |
+| 2026-12-16 08:31–08:33 | L06–L08 | 00543a5 | 历史素材未知显示；字典新增/重名；素材详情保存 | 全部 PASS | manual/AI payload md5 比对 | DEF-01 记录（错误提示原始 JSON） |
+| 2026-12-16 08:34–08:35 | L09 | 00543a5 | 专项识别 anomaly limit3（本地 qwen2.5vl:7b） | processed 3/review 3/failed 0/protected 10；原标签零变更 | 候选 20→23 | 无 |
+| 2026-12-16 08:35–08:38 | L10–L11 | 00543a5 | 确认候选（foot→hand）、重复确认、无 Origin | PASS；409/403 | `manual_tags` +1、`nail_part_decisions` 留痕 | 无 |
+| 2026-12-16 08:36–08:37 | L12 | 00543a5 | 启动专项识别后取消 | `cancelled/-15`、锁释放、后续写 200 | 候选 29→35 保留 | 首次点击未触发（ElMessageBox 需二次确认），重试成功 |
+| 2026-12-16 08:38 | 隔离修正 | 00543a5 | 将 UAT 库 `crawler_assets.payload.path` 194 条重写到副本 images | 完成 | 见 evidence §2 | 修复 UAT 读真实库图片的隔离缺口 |
+| 2026-12-16 08:39–08:41 | L14–L16 | 00543a5 | 勾选等待 7s、翻页；混合批量确认/拒绝/人工指定/取消；冲突候选 | 全部 PASS | `成功 1 条，失败 1 条`；unknown 仍 review | 种子 unknown 候选仅写入 UAT 库 |
+| 2026-12-16 08:41–08:43 | L17–L18 | 00543a5 | 三素材六轮 limit1（含 FileNotFoundError 注入）；单张 vs 批量候选一致性 | 全部 PASS | `nail_part_history` 5→12 | 失败注入后已还原图片 |
+| 2026-12-16 08:45 | 真实库复核 | 00543a5 | 对比真实库与备份行数、锁文件 | 发现 `manual_tags` +1（22:51:14 UTC） | `INCIDENT-R01-01` | 待用户确认来源，未删除人工数据 |

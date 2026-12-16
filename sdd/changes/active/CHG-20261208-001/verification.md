@@ -62,3 +62,23 @@
 - 本地存在运行中的开发服务（`uvicorn nail_media.api:app` 8000、`vite` 5173），写入停止未强制实施；备份采用 SQLite 在线备份接口，测试已证明不影响原库。
 - `config/collection.json` 存在用户未提交修改，本轮未提交、未覆盖。
 - 本地 Node 25 与 CI Node 22、`npm install` 与锁文件未入库，构建环境仍不一致。
+
+## R01-T03/T04 浏览器与业务 UAT（2026-12-16，L01–L18）
+
+- 环境：隔离副本 `nail-media-ai-uat/R01`；API `127.0.0.1:8100`（`NAIL_MEDIA_ROOT` 指向副本）、前端 `vite` `127.0.0.1:5174`；仅 `xhs-mock` 离线导入任务启用，真实平台任务全部停用；无真实采集。
+- 本地模型：Ollama `qwen2.5vl:7b` 仅本机推理。
+- 详细证据：`evidence/r01/uat-l01-l18.md`，截图 `nail-media-ai-uat/R01/evidence/shots/`。
+
+| 验收 | 结果 | 关键证据 |
+|---|---|---|
+| AC-T03（L01–L08） | PASS | L01 职责分离；L02 run A `3/3/0/0 success` 与 run B `0/3/1 partial`；L03 旧快照 keyword/limit 未变；L04 批次详情含来源与去重；L05 组合筛选 3 条不重复、关键词不匹配 0 条、时间边界 422；L06 无 provenance 素材显示“未知”；L07 字典新增字段最小、重名 409 不产生重复；L08 详情无 JSON/无置信度、保存后 manual+AI payload md5 不变 |
+| AC-T04（L09–L18） | PASS | L09 `processed 3/review 3/failed 0/protected 10` 且 `image_tags`、`manual_tags` 零变更；L10 部位 foot→hand 其余字段保留；L11 重复确认 409、无 Origin 403；L12 取消后锁释放、`cancelled/-15`、后续写 200；L13 人工真值 7 条单独留痕（含 0.9 置信度未被改为 1.0）；L14 7 秒后选择保留、已处理 disabled、翻页清空；L15 计数 3/4 正确、批量结果“成功1失败1”、unknown 不直接采用、取消 0 写入；L16 冲突候选 409 且候选原样保留；L17 三素材六轮、失败注入 `FileNotFoundError`、历史各 2 条；L18 单张与批量候选 payload 一致 |
+
+### UAT 发现（未改代码）
+- `DEF-01`：错误提示显示原始 JSON 与英文前缀（UI-002/003），需前端测试器（R02 Vitest）才能加回归测试，本轮登记不改代码。
+- `OB-01`：复核依据为模型英文原文；`OB-02`：冲突候选仍可点确认，仅后端拦截；`OB-03`：历史弹窗失败候选部位显示“未知”，未显示失败原因。
+- `INCIDENT-R01-01`：真实库 `manual_tags` 于 2026-12-15 14:51:14 UTC 新增 1 行（`62091cb8…`），来源待用户确认；非 pytest 写入（测试用 tmp_path），UAT 副本无此 sha；未删除该人工数据，备份（16 行）早于该写入可回滚。
+
+### 数据保护复核
+- 真实库 4 个 SQLite 除 `manual_tags` 该 1 行外，其余表行数与备份一致；`production.lock` / `scheduler-worker.lock` 未被删除或改写。
+- UAT 副本：`crawler_assets.payload.path` 已从真实库绝对路径重写为副本内 `library/images/…`（194 条），确保后续模型推理只读副本。

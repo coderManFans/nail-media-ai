@@ -15,5 +15,6 @@
 | mypy | 未测 | 分模块基线收敛 | NOT_RUN（工具未安装） |
 | ESLint/Prettier/Vitest/Playwright | 未测 | 纳入门禁 | NOT_RUN（未配置） |
 | 依赖审计 pip-audit/npm audit | 未测 | 高危无豁免 | NOT_RUN |
-| 浏览器验收 | 未测 | 必要项通过 | NOT_RUN（L01–L18 待执行） |
+| 浏览器验收 | 未测 | 必要项通过 | **L01–L18 全部 PASS**（隔离副本，本地模型，2026-12-16） |
+| UAT 数据隔离 | 未测 | 真实库零写入 | 除 `INCIDENT-R01-01` 1 行外真实库未变；UAT 在副本内完成 |
 | 前端锁文件 | `package-lock.json` 存在但未入库；CI 用 `npm install` | 入库 + `npm ci` | 未达标（R02 范围） |
