@@ -7,5 +7,5 @@
 | T02 | 全量基线 | T01 | 运行pytest、SDD/UI validator、前端构建；保存API与SQLite结构快照 | DONE | `evidence/r01/{openapi-snapshot.json,sqlite-schema.sql,data-snapshot.json}` |
 | T03 | 采集与素材UAT | T02 | 模拟采集、报告、快照、组合过滤、未知历史、字典弹窗 | DONE | `sdd/changes/active/CHG-20261208-001/evidence/r01/uat-l01-l18.md` |
 | T04 | 复核UAT | T02 | 单张/批量、轮询、未知候选、人工覆盖、冲突、取消、公平 | DONE | 同上（L09–L18） |
-| T05 | 缺陷收敛 | T03,T04 | 每个缺陷复现、失败测试、最小修复、复测 | 待批准 | DEF-01 需前端测试器（R02），OB-01..03 提示级，INCIDENT-R01-01 待确认 |
-| T06 | 阶段验收 | T05 | 全量回归、证据与风险签字 | TODO | — |
+| T05 | 缺陷收敛 | T03,T04 | 每个缺陷复现、失败测试、最小修复、复测 | DONE（处置已批准） | `sdd/changes/active/CHG-20261208-001/r01-defects.md`；DEF-01 推迟 R02 |
+| T06 | 阶段验收 | T05 | 全量回归、证据与风险签字 | 回归 DONE / 批准 TODO | `evidence/r01/t06-regression.md` |

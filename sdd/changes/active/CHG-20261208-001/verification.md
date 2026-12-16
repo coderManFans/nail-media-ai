@@ -82,3 +82,12 @@
 ### 数据保护复核
 - 真实库 4 个 SQLite 除 `manual_tags` 该 1 行外，其余表行数与备份一致；`production.lock` / `scheduler-worker.lock` 未被删除或改写。
 - UAT 副本：`crawler_assets.payload.path` 已从真实库绝对路径重写为副本内 `library/images/…`（194 条），确保后续模型推理只读副本。
+
+## R01-T05/T06 缺陷处置与全量回归（2026-12-16）
+
+- 决策：`DEF-01` 推迟 R02（缺前端测试器，无法先写失败测试）；`OB-01..03` 登记；`INCIDENT-R01-01` 用户确认不回滚并关闭。详见 `r01-defects.md` 与 handover `02-clarify/DECISIONS.md`（D-R01-01..05）。
+- 阻断缺陷：0。本轮未改动任何业务代码，未新增 skip/xfail，未修改 CI。
+- 全量回归（提交 `5e7b4363cccbfe95a437e52edf253d969a2e3109`）：pytest 286 passed / 0 failed / 0 skipped（4.14s，JUnit 保存）、SDD validator errors 0 / warnings 14、UI `--strict` findings 0、前端构建 exit 0。证据：`evidence/r01/t06-regression.md`。
+- 数据保护：真实库仅 `manual_tags` 17（已批准的那 1 行），其余表与备份逐表一致；锁文件完整；真实库图片 191 张未新增；治理与规格文件零改动。
+- 未执行：Ruff/mypy/coverage/ESLint/Prettier/Vitest/Playwright/依赖审计（工具未引入，NOT_RUN）。
+- 阶段验收 AC-T06：**待用户批准**。

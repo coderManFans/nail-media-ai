@@ -22,3 +22,7 @@
 | 2026-12-16 08:39–08:41 | L14–L16 | 00543a5 | 勾选等待 7s、翻页；混合批量确认/拒绝/人工指定/取消；冲突候选 | 全部 PASS | `成功 1 条，失败 1 条`；unknown 仍 review | 种子 unknown 候选仅写入 UAT 库 |
 | 2026-12-16 08:41–08:43 | L17–L18 | 00543a5 | 三素材六轮 limit1（含 FileNotFoundError 注入）；单张 vs 批量候选一致性 | 全部 PASS | `nail_part_history` 5→12 | 失败注入后已还原图片 |
 | 2026-12-16 08:45 | 真实库复核 | 00543a5 | 对比真实库与备份行数、锁文件 | 发现 `manual_tags` +1（22:51:14 UTC） | `INCIDENT-R01-01` | 待用户确认来源，未删除人工数据 |
+| 2026-12-16 08:50 | R01-T05 | 5e7b436 | 记录 DEF-01/OB-01..03/INCIDENT-R01-01 处置与 D-R01-01..05 决策 | 完成 | `r01-defects.md`、`02-clarify/DECISIONS.md` | DEF-01 经批准推迟 R02 |
+| 2026-12-16 08:52 | R01-T06 | 5e7b436 | 全量回归：collect 286 / pytest 286 passed 0 skipped / validate errors 0 / UI findings 0 / build exit 0 | 全部 exit 0 | `evidence/r01/t06-regression.md` | 无 |
+| 2026-12-16 08:53 | R01-T06 | 5e7b436 | 真实库逐表行数与锁文件复核 | catalog 仅 manual_tags 17（已批准），其余一致；锁完整 | 同上 | 无 |
+| 2026-12-16 08:54 | R01 验收 | 5e7b436 | 更新 ACCEPTANCE/VERIFICATION/TASKS/RELEASE 与进度文件 | 完成 | 本目录 | AC-T06 待用户批准 |

@@ -15,7 +15,8 @@
 - [x] R01-T02 全量基线：pytest 286、SDD validator、UI validator --strict、前端构建、API/SQLite 结构快照（证据 `evidence/r01/`）
 - [x] R01-T03 采集与素材 UAT（L01–L08）：PASS（证据 `evidence/r01/uat-l01-l18.md`）
 - [x] R01-T04 复核 UAT（L09–L13、L14–L18 及 PR6 专项）：PASS
-- [ ] R01-T05 缺陷收敛：登记 DEF-01/OB-01..03，DEF-01 需前端测试器，待决定是否本轮修复
+- [x] R01-T05 缺陷收敛：登记 DEF-01（批准推迟 R02）、OB-01..03（提示级）、INCIDENT-R01-01（关闭）；无阻断缺陷（见 `r01-defects.md`）
+- [x] R01-T06 全量回归：pytest 286 passed / validator errors 0 / UI findings 0 / 构建通过（`evidence/r01/t06-regression.md`）；阶段验收待用户批准
 - [ ] R01-T06 阶段验收：全量回归 + 风险签字 + 用户批准
 
 任务依赖：T01→T02→(T03‖T04)→T05→T06；映射与兼容性分析见 `r01-compatibility.md`。
