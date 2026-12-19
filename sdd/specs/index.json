@@ -69,12 +69,14 @@
       "source_paths": [
         "nail_media/model/tag_schema.py",
         "nail_media/service/tagging/tag_pipeline.py",
-        "nail_media/tool/llm/ollama_client.py"
+        "nail_media/tool/llm/ollama_client.py",
+        "nail_media/service/tagging/part_autocorrect.py"
       ],
       "test_paths": [
         "tests/test_tag_pipeline.py",
         "tests/test_tag_retag.py",
-        "tests/test_nail_part_consistency.py"
+        "tests/test_nail_part_consistency.py",
+        "tests/test_part_autocorrect.py"
       ]
     },
     "manual-review": {

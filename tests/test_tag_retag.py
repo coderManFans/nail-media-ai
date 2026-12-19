@@ -75,9 +75,10 @@ def test_retag_force_updates_tags_and_keeps_manual_tags(tmp_path):
         assert json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0]) == {"nail_part": "hand"}
 
 
-def test_conflict_downgrade_is_visible_in_review_reasons():
+def test_conflict_correction_is_visible_in_review_reasons():
     result = sample(nail_part="foot", description="一只手的美甲成品").result()
-    assert result["nail_part"] == "unknown"
+    assert result["nail_part"] == "hand"
+    assert result["nail_part_original"] == "foot"
     assert "nail_part_evidence_conflict" in result["review_reasons"]
     assert result["need_review"] and not result["recommendation_eligible"]
     assert TagsV2.model_fields["nail_part"].annotation is not None

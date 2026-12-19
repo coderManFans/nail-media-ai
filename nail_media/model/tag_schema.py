@@ -2,13 +2,35 @@ from typing import Literal
 import re
 from pydantic import BaseModel, ConfigDict, Field
 
+HAND_CUES = r"手指|指关节|手掌|手心|手背|双手|两只手|一只手|单手|手部美甲|指甲盖|\b(?:fingers?|fingernails?|palms?|fingertips?|knuckles?)\b"
+FOOT_CUES = r"脚趾|足趾|脚掌|脚底|脚背|脚跟|双脚|两只脚|一只脚|脚部美甲|足部美甲|脚趾甲|\b(?:toes?|toenails?|feet|foot|soles?|heels?)\b"
+
+
+def part_cues(evidence):
+    """只看正面解剖描述；带否定的分句不计入。"""
+    clauses = re.split(r"[，。；,.!;]", str(evidence or "").lower())
+    positive = " ".join(c for c in clauses if not re.search(r"没有|未见|不是|并非|不确定|no |not |without ", c))
+    return (bool(re.search(HAND_CUES, positive)), bool(re.search(FOOT_CUES, positive)))
+
+
 def part_evidence_conflict(part, evidence):
-    # Conservative positive anatomy cues; ignore clauses with explicit negation.
-    clauses=re.split(r"[，。；,.!;]",evidence.lower())
-    positive=" ".join(c for c in clauses if not re.search(r"没有|未见|不是|并非|不确定|no |not |without ",c))
-    hand=bool(re.search(r"手指|手掌|双手|两只手|一只手|手部美甲|\b(?:fingers?|fingernails?|palms?)\b",positive))
-    foot=bool(re.search(r"脚趾|足趾|脚掌|足底|双脚|两只脚|足部美甲|\b(?:toes?|toenails?|feet)\b",positive))
-    return (part=="foot" and hand and not foot) or (part=="hand" and foot and not hand)
+    return resolve_part(part, evidence)[1]
+
+
+def resolve_part(part, evidence):
+    """结论与自身视觉证据矛盾时按解剖证据纠正。
+
+    手部素材远多于足部，因此：证据只有手部线索时判 hand（含单指特写），
+    只有足部线索时判 foot；返回 (纠正后的部位, 是否发生过纠正)。
+    """
+    hand, foot = part_cues(evidence)
+    if part == "foot" and hand and not foot:
+        return "hand", True
+    if part == "hand" and foot and not hand:
+        return "foot", True
+    if part in ("unknown", "") and hand and not foot:
+        return "hand", True
+    return part, False
 
 class Tags(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -53,11 +75,14 @@ class TagsV2(Tags):
         issues = []
         if self.content_type in ('finished','process'):
             evidence = self.description + ' ' + self.visual_evidence
-            if part_evidence_conflict(self.nail_part,evidence):
+            resolved, corrected = resolve_part(self.nail_part, evidence)
+            if corrected:
+                # 证据与结论矛盾时按解剖证据纠正，保留原值与复核原因，不静默改数据
+                data['nail_part'] = resolved
+                data['nail_part_original'] = self.nail_part
+                data['nail_part_source'] = 'evidence_correction'
                 issues.append('nail_part_evidence_conflict')
-                # 证据与结论互相矛盾时不保留错误部位，降级为未知进入复核
-                data['nail_part'] = 'unknown'
-            if self.nail_part == 'unknown':
+            if data['nail_part'] == 'unknown':
                 issues.append('nail_part_unknown')
         if self.is_nail_art != (self.content_type in ("finished","process")) and self.content_type != "unknown":
             issues.append("content_type_conflict")

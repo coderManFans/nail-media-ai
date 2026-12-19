@@ -6,3 +6,6 @@
 - [x] T5 `tag_pipeline` 增加 `force/--force` 重打标入口
 - [x] T6 测试：提示词规则顺序、降级行为、force 重打标、人工标签保护
 - [ ] T7 存量数据重打标（待用户确认后执行，先在副本验证）
+- [x] T8 提示词补充"单根手指特写判 hand"（用户决定：手部素材远多于足部，能识别就识别）
+- [x] T9 冲突改为按解剖证据纠正（记录 nail_part_original / nail_part_source），不再降级 unknown
+- [x] T10 新增低风险自动回写 `service/tagging/part_autocorrect.py`（≥0.8 置信 + 证据自洽 + 无人工标签才写回 + 写历史）

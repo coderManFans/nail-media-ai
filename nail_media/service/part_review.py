@@ -10,7 +10,7 @@ from typing import Literal
 import httpx
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from nail_media.model.tag_schema import TagsV2, part_evidence_conflict
+from nail_media.model.tag_schema import TagsV2, part_evidence_conflict, resolve_part
 from nail_media.model.video_assets import sha256_file
 from nail_media.common.production_lock import production_lock
 
@@ -124,16 +124,20 @@ def run(root,*,model="qwen2.5vl:7b",review_model=None,limit=10,analyzer=analyze_
                     if full:
                         tags_new=TagsV2.model_validate(analyzer(image,review_model)).result()
                         special=PartResult.model_validate(part_analyzer(image,review_model)).model_dump()
-                        conflict=(special["nail_part"]!=tags_new["nail_part"] or part_evidence_conflict(special["nail_part"],special["evidence"]) or "nail_part_evidence_conflict" in tags_new["review_reasons"])
+                        resolved_part,corrected_part=resolve_part(special["nail_part"],special["evidence"])
+                        if corrected_part:
+                            special["nail_part"]=resolved_part
+                        conflict=(special["nail_part"]!=tags_new["nail_part"] or "nail_part_evidence_conflict" in tags_new["review_reasons"])
                         result={**special,"full_tags":tags_new}
                         if conflict:
                             result["nail_part"]="unknown"
                             result["evidence"]=("全字段与专项识别冲突；"+special["evidence"])[:300]
                     else:
                         result=PartResult.model_validate(analyzer(image,review_model)).model_dump()
-                    if part_evidence_conflict(result["nail_part"],result["evidence"]):
-                        result["nail_part"]="unknown"
-                        result["evidence"]=("部位与视觉依据冲突；"+result["evidence"])[:300]
+                    resolved,corrected=resolve_part(result["nail_part"],result["evidence"])
+                    if corrected:
+                        result["corrected_from"]=result["nail_part"]
+                        result["nail_part"]=resolved
                     result["original_part"]=tags["nail_part"]
                     state="review"
                 except Exception as exc:
