@@ -39,8 +39,20 @@ def register(app: FastAPI, ctx) -> None:
             if 'nail_part_candidates' not in tables:
                 return {"total": 0, "items": []}
             total = conn.execute("SELECT COUNT(*) FROM nail_part_candidates").fetchone()[0]
-            rows = conn.execute("SELECT image_sha,source_model,review_model,state,payload,updated_at FROM nail_part_candidates ORDER BY updated_at DESC,image_sha LIMIT ? OFFSET ?", (limit, offset))
-            return {"total": total, "items": [{"image_sha": sha, "source_model": source, "review_model": model, "state": state, "candidate": json.loads(payload), "updated_at": updated} for sha, source, model, state, payload, updated in rows]}
+            rows = conn.execute(
+                "SELECT c.image_sha,c.source_model,c.review_model,c.state,c.payload,c.updated_at,c.source_payload,"
+                "t.payload FROM nail_part_candidates c LEFT JOIN image_tags t ON t.image_sha=c.image_sha "
+                "AND t.model=c.source_model AND t.version='v2' "
+                "ORDER BY c.updated_at DESC,c.image_sha LIMIT ? OFFSET ?", (limit, offset))
+            items = []
+            for sha, source, model, state, payload, updated, source_payload, current in rows:
+                # 源标签已被重新识别覆盖的候选无法复核（确认接口会返回 409）
+                stale = state != 'review' or current is None or source_payload != current
+                items.append({"image_sha": sha, "source_model": source, "review_model": model,
+                              "state": state, "candidate": json.loads(payload),
+                              "updated_at": updated, "stale": stale})
+            return {"total": total, "items": items,
+                    "stale_total": sum(1 for item in items if item["stale"])}
 
     @app.post('/api/nail-part-candidates/{sha}/confirm')
     def confirm_nail_part(sha: str, source_model: str, review_model: str, request: Request, override_part: Literal['hand','foot','both','unknown'] | None = None):

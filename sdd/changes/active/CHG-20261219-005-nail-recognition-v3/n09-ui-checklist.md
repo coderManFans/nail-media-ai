@@ -177,3 +177,15 @@
 
 测试同步改为：断言存在 `img.detail`、点击前无 `ElImageViewer`、点击后 viewer 的 `urlList` 指向该素材且 `zIndex=3000`。
 验证：vitest 23 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+## 14. 手足专项复核精简与失效标记（负责人要求，2026-12-19）
+
+- 移除页面上"启动专项识别"整条工具栏（范围/模型/全字段重打标/重试失败/数量/启动），
+  复核页只保留复核动作；重新识别改为任务执行；
+- 后端 `GET /api/nail-part-candidates` 增加 `stale`（每行）与 `stale_total`（汇总）：
+  源标签与当前 `image_tags(v2)` 不一致、或状态非 `review` 即判失效；
+- 前端新增"已失效"标签、失效提示条、候选时间列，失效行不可勾选、不显示"确认部位"；
+- 数据现状见 `evidence/hand-foot-candidates-freshness.md`：32 条候选 **全部失效**（0 条可复核）。
+
+测试：`tests/test_nail_part_candidates_api.py` 3 例（源标签变更判失效、源标签一致不失效、已确认不可操作）。
+验证：pytest 425 passed、vitest 23 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
