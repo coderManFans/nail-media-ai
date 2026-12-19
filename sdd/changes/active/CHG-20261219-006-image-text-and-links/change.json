@@ -1,7 +1,7 @@
 {
   "id": "CHG-20261219-006-image-text-and-links",
   "title": "打标时识别图片文字 + 采集时记录访问链接",
-  "status": "implementing",
+  "status": "verified",
   "base_commit": "dbcb108f193361873abdae94ccf7c6003a169000",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -13,6 +13,6 @@
     "TAG-BR-003",
     "COL-BR-005"
   ],
-  "verification": "NOT_RUN",
-  "acceptance_scope": "engineering-only: 文字识别进入打标输出并可回填；小红书/抖音每个素材记录来源链接；真实推理与截图验收另行执行"
+  "verification": "PASS",
+  "acceptance_scope": "engineering + UI: 文字识别接入打标并回填；小红书/抖音记录来源链接与访问地址；负责人 2026-12-19 确认界面呈现无误"
 }

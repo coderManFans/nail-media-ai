@@ -1,7 +1,7 @@
 {
   "rules": {
     "TAG-BR-003": {
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "tests/test_tag_text.py::test_text_defaults_to_empty_for_old_payloads",
         "tests/test_tag_text.py::test_text_is_normalised_and_single_line",
@@ -16,7 +16,7 @@
       ]
     },
     "COL-BR-005": {
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "tests/test_collection_links.py::test_import_records_source_url_per_asset",
         "tests/test_collection_links.py::test_legacy_events_table_still_readable_without_source_url",

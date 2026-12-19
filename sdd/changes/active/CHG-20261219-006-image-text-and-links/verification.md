@@ -1,6 +1,6 @@
 # 验证记录
 
-执行时间：2026-12-19　结论：**工程验收 PASS（真实库回填完成）；截图验收由负责人执行**
+执行时间：2026-12-19　结论：**PASS（工程验收 + 负责人界面确认）**
 
 ## 已执行
 
@@ -26,12 +26,11 @@
 | AC-4 素材记录来源链接 | PASS | `test_import_records_source_url_per_asset` + 真实库 API 返回 |
 | AC-5 采集事件含访问地址 | PASS | `test_collection_event_records_access_url` |
 | AC-6 存量回填 | PASS | 真实库 404 张回填完成，pending 0 |
-| AC-7 界面文案 | PASS（单测） | `AssetDialog.spec.ts` 3 例；**负责人截图验收未执行** |
+| AC-7 界面文案 | PASS | `AssetDialog.spec.ts` 4 例；负责人 2026-12-19 确认"图片文字/来源链接/访问地址"呈现无误 |
 
 ## 未执行（NOT_RUN）
 
 | 项 | 原因 |
 |---|---|
-| 负责人界面截图验收 | 需人工确认视觉呈现 |
 | 非 macOS 环境 OCR | 本机只有 macOS；`unavailable` 分支由单测覆盖 |
 | 文字参与检索/筛选 | 本次不在范围内 |
