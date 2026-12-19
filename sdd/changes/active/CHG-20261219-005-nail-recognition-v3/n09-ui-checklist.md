@@ -472,3 +472,33 @@ success 174 / review 57 / inherited 1 / manual 24 / pending 0，`integrity_check
 
 验证：pytest **525 passed**（新增 8 例：排空上限、聚类前置、partial 仍加工、报表口径）、
 vitest **29 passed**、`vue-tsc` 无错误、build 成功、validate errors 0。
+
+## 24. 百度采集"失败"排查（负责人截图）
+
+截图内容：`baidu-cat-eye 百度图片 结果=部分可见 加工结果=未执行 失败原因=配置错误`。
+
+真实数据（`collection-history.jsonl` 最后一条 baidu 事件）：
+
+```
+status=partial  found=18  inserted=17  downloaded=17  duplicates=0
+errors=["configuration"]
+download_metrics: p3-pc-sign.douyinpic.com 403 ×3 / p26-sign.douyinpic.com 403 ×1 / wx1.sinaimg.cn 403 ×1
+```
+
+结论：**任务没失败，18 张里成功入库 17 张，只有 1 张图片坏掉**（403 被存成网页/图片被截断），
+但错误被 `classify(ValueError)` 归成 `configuration` → 界面显示"配置错误 / 检查任务参数、导入路径和依赖"，
+完全误导；而且"加工结果=未执行"是上一轮修掉的 partial 不加工问题（那些图片后来已补打标签）。
+
+修复：
+
+| 项 | 变化 |
+|---|---|
+| 错误粒度 | icrawler 单张图片失败记为 `{failure_code, name, error}`，能指出是哪张图、什么异常 |
+| 错误分类 | 循环内图片解析异常归为 `image_invalid`（个别图片无法下载或解析，可重试），不再冒充配置错误 |
+| 运行结果文案 | 新增 `runStatus()`：`partial` → "部分成功（有素材失败）"。原来走 `zh()` 用的标签字典里 `partial='部分可见'`（款式可见度），属于同名值语义串台 |
+| 数量提示 | 诊断下方补充"2 张未能入库，其余 17 张已入库" |
+| 旧记录 | 历史里已存的旧事件仍是旧文案（不会回溯改写）；新运行起正确 |
+
+验证：pytest **526 passed**（新增 1 例：坏图归类为 image_invalid 并给中文处置建议）、
+vitest **31 passed**（新增 2 例：partial 不再显示"部分可见"、失败数量摘要）、
+`vue-tsc` 无错误、build 成功、validate errors 0。

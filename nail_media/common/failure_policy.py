@@ -10,6 +10,8 @@ RULES = {
     "permission": ("权限不足", "检查平台授权或本地文件权限，不要重复请求。", False),
     "verification": ("需要安全验证", "在平台正常完成验证后手动执行。", False),
     "configuration": ("配置错误", "检查任务参数、导入路径和依赖。", False),
+    "image_invalid": ("个别图片无法下载或解析",
+                      "本次跳过这些图片，其余素材已入库；需要补齐可重新执行采集。", True),
     "disk": ("磁盘空间不足", "释放磁盘空间后手动执行。", False),
     "unknown": ("原因待确认", "检查本地日志和平台状态后手动执行。", False),
 }
@@ -20,6 +22,8 @@ def classify(error):
     if isinstance(error, str) and error in RULES:
         return error
     value = (type(error).__name__ + " " + str(error)).lower()
+    if isinstance(error, str) and error == "image_invalid":
+        return "image_invalid"
     if re.search(r"captcha|verification required|验证码|安全验证", value):
         return "verification"
     if re.search(r"\b401\b|login required|sign in|not logged in|login expired|未登录|登录失效", value):

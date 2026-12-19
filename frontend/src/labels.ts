@@ -6,6 +6,25 @@ export const labels: Record<string,string> = {
  ValidationError:'标签结构校验失败',TimeoutError:'请求超时',ReadTimeout:'模型响应超时',ConnectError:'连接失败',content_type_conflict:'内容类型冲突',finished_design_not_clear:'成品款式不清晰',missing_color:'缺少颜色',potential_style_conflict:'款式可能冲突',mixed_finish_review:'表面质感混合，需审核',missing_style_evidence:'缺少款式判断依据',
  baidu:'百度图片',xiaohongshu:'小红书',douyin:'抖音',tiktok:'TikTok',import:'离线导入',detail:'详情采集'
 }
+// 采集/加工"运行结果"与标签字典里的同名值语义不同（例如 partial 在标签里是"部分可见"），
+// 运行状态必须走这一套文案，不能复用 zh()。
+const runStatusLabels: Record<string,string> = {
+  pending:'待执行', running:'运行中', success:'执行成功', success_with_warnings:'完成（有警告）',
+  partial:'部分成功（有素材失败）', failed:'执行失败', empty_or_filtered:'没有新增素材',
+  blocked:'需要人工处理', unconfigured:'配置有误', retry_wait:'等待重试',
+  cancelling:'取消中', cancelled:'已取消', ended:'已结束（结果见采集历史）', idle:'空闲',
+}
+export function runStatus(value: unknown): string {
+  const key = String(value ?? '')
+  return runStatusLabels[key] || zh(key)
+}
+export function diagnosticSummary(report: any): string {
+  const errors = Array.isArray(report?.errors) ? report.errors : []
+  const failedImages = errors.filter((e: any) => e && typeof e === 'object').length
+  if (!failedImages) return ''
+  const inserted = Number(report?.inserted ?? report?.posts ?? 0)
+  return failedImages + ' 张未能入库' + (inserted ? '，其余 ' + inserted + ' 张已入库' : '')
+}
 export function zh(value: unknown): string {
  if(value==null || value==='') return '—'
  const key=String(value)
@@ -18,6 +37,6 @@ export function stageLabel(value:unknown):string {
 export function statusType(value:unknown):'success'|'warning'|'danger'|'info'|'primary' {
  if(value==='success'||value==='manual')return 'success'
  if(value==='failed')return 'danger'
- if(['review','warning','success_with_warnings','retry_wait'].includes(String(value)))return 'warning'
+ if(['review','warning','success_with_warnings','retry_wait','partial','ended'].includes(String(value)))return 'warning'
  return value==='running'?'primary':'info'
 }

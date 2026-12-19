@@ -60,6 +60,13 @@ def crawl_baidu(keyword, limit, directory):
         logger.removeHandler(metrics)
     return {**metrics.result(), 'file_sources':sources}
 
+def _image_failure_code(exc):
+    """循环里单张图片的异常基本都是"这张图用不了"，不是任务配置错。"""
+    if isinstance(exc, (OSError, ValueError, KeyError)):
+        return "image_invalid"
+    return classify(exc)
+
+
 def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
@@ -105,7 +112,13 @@ def run_icrawler_task(task, catalog, root, crawl=crawl_baidu):
                         record(db,task,sha,asset,match,(metrics or {}).get("file_sources",{}).get(path.name) if isinstance(metrics,dict) else None)
                         report["inserted"]+=cur.rowcount
                     except Exception as exc:
-                        report["errors"].append(classify(exc))
+                        # 单张图片失败很常见（403 存成网页、图片被截断）。
+                        # 必须记下具体是哪张、什么错，否则界面上只会显示"配置错误"，
+                        # 让人误以为任务参数配错了。
+                        report["errors"].append({
+                            "failure_code": _image_failure_code(exc),
+                            "name": path.name,
+                            "error": type(exc).__name__})
         report["status"]=("partial" if report["inserted"] or report["duplicates"] or report["near_duplicates"] or report["downloaded"] else "failed") if report["errors"] else ("success" if report["found"] else ("failed" if report.get("download_metrics",{}).get("logged_http_failures") else "empty_or_filtered"))
     except Exception as exc:
         report["status"]="failed"

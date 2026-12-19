@@ -50,3 +50,21 @@ describe('Media gallery cards', () => {
     expect(text).not.toContain(SHA.slice(0, 12))
   })
 })
+
+describe('run status wording', () => {
+  it('never shows the design-visibility label for a run result', async () => {
+    const {runStatus} = await import('../src/labels')
+    expect(runStatus('partial')).toBe('部分成功（有素材失败）')
+    expect(runStatus('partial')).not.toBe('部分可见')
+    expect(runStatus('success')).toBe('执行成功')
+    expect(runStatus('empty_or_filtered')).toBe('没有新增素材')
+    expect(runStatus('ended')).toBe('已结束（结果见采集历史）')
+  })
+
+  it('summarises how many images failed while others were saved', async () => {
+    const {diagnosticSummary} = await import('../src/labels')
+    expect(diagnosticSummary({errors: [{failure_code: 'image_invalid'}, {failure_code: 'image_invalid'}],
+                              inserted: 17})).toBe('2 张未能入库，其余 17 张已入库')
+    expect(diagnosticSummary({errors: [], inserted: 3})).toBe('')
+  })
+})
