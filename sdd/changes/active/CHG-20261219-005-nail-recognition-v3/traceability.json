@@ -1,11 +1,45 @@
 {
   "rules": {
-    "REC-BR-001": {"status": "gap", "tests": []},
-    "REC-BR-002": {"status": "gap", "tests": []},
-    "REC-BR-003": {"status": "gap", "tests": []},
-    "REC-BR-004": {"status": "gap", "tests": []},
-    "REC-BR-005": {"status": "gap", "tests": []},
-    "REC-BR-006": {"status": "gap", "tests": []},
-    "REC-BR-007": {"status": "gap", "tests": []}
+    "REC-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_non_finished_cannot_carry_class"
+      ]
+    },
+    "REC-BR-002": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_shape_evidence_must_be_contour"
+      ]
+    },
+    "REC-BR-003": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_single_nail_must_be_marked",
+        "tests/test_recognition_output.py::test_mixed_evidence_cannot_be_single_class"
+      ]
+    },
+    "REC-BR-004": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_measurement_consistency",
+        "tests/test_recognition_output.py::test_length_ratio_working_thresholds"
+      ]
+    },
+    "REC-BR-005": {
+      "status": "gap",
+      "tests": []
+    },
+    "REC-BR-006": {
+      "status": "gap",
+      "tests": []
+    },
+    "REC-BR-007": {
+      "status": "partial",
+      "tests": [
+        "tests/test_vision_dataset_export.py::test_export_writes_blank_labels_and_separate_predictions",
+        "tests/test_vision_annotation_stats.py::test_preview_file_is_blind"
+      ]
+    }
   }
 }

@@ -40,3 +40,13 @@
 - 一致性测试：`tests/test_recognition_standard.py` 7 例，校验标准文档、`TagsV2` 枚举与 `tag_dictionary` 三者不漂移（字典无甲长记录被显式断言，禁止静默新增枚举）。
 - 执行结果：`pytest -q` 330 passed；`validate.py --collected` errors 0。
 - 仍未执行（NOT_RUN）：人工标注、Kappa 实测（需两名标注者）、真实推理、准确率、N03–N10 实现。
+
+## N04 输出契约（2026-12-19）
+- 新增 `nail_media/model/recognition_schema.py`（`RecognitionOutput` / `RecognitionRun`）与
+  `nail_media/tool/vision/recognition_validator.py`（确定性校验，14 个问题码）。
+- 新增 `tests/test_recognition_output.py` 13 例：枚举锁定、`extra=forbid`、非成品带类别拒绝、
+  单指/混合标记、轮廓证据要求、可测量性冲突、甲长比例一致性、运行记录 SHA/策略校验、
+  以及与设计包 `output.schema.json` 的字段/枚举一致性。
+- 规则状态更新：REC-BR-001/002/003/004/007 → `partial`（有离线测试支撑，尚无真实推理证据）。
+- 执行：`pytest -q` → 343 passed；`validate.py --collected` → errors 0。
+- 未执行：N03 Skill 封装与多图可行性、N05 几何、N06 服务、真实推理。

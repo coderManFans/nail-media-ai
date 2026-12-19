@@ -54,9 +54,10 @@
 - 验收标准：卸载 Skill 后业务工具仍可导入并通过自身测试（REC-BR-006）；多图能力失败时降级路径被记录
 - 前置验证：qwen2.5vl:7b 是否支持多图输入（真实推理，单独执行，结果写证据文件）
 
-## N04 识别输出契约
+## N04 识别输出契约（本轮完成）
 
 - 依赖：N02
+- 状态：**已实现并通过 13 个离线测试**（真实推理未执行）
 - 领域规则：REC-BR-001、REC-BR-003
 - 新增文件：`nail_media/model/recognition_schema.py`、`nail_media/tool/vision/recognition_validator.py`、`tests/test_recognition_schema.py`
 - 修改文件：无
