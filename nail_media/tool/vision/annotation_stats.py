@@ -98,7 +98,13 @@ def main():
                         default=Path("sdd/changes/active/CHG-20261219-005-nail-recognition-v3/evaluation"))
     parser.add_argument("--size", type=int, default=40)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--annotator-a", type=Path, help="标注者 A 的 jsonl")
+    parser.add_argument("--annotator-b", type=Path, help="标注者 B 的 jsonl")
     args = parser.parse_args()
+    if args.annotator_a and args.annotator_b:
+        report = agreement_report(load_jsonl(args.annotator_a), load_jsonl(args.annotator_b))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
     dataset = load_jsonl(args.evaluation / "dataset.jsonl")
     predictions = load_jsonl(args.evaluation / "predictions.jsonl")
     chosen = select_preview(dataset, predictions, size=args.size)

@@ -50,3 +50,9 @@
 - 规则状态更新：REC-BR-001/002/003/004/007 → `partial`（有离线测试支撑，尚无真实推理证据）。
 - 执行：`pytest -q` → 343 passed；`validate.py --collected` → errors 0。
 - 未执行：N03 Skill 封装与多图可行性、N05 几何、N06 服务、真实推理。
+
+## 标注工作流可执行验证（2026-12-19）
+- `python -m nail_media.tool.vision.annotation_stats --size 40` → 生成 `evaluation/preview-40.jsonl`（40 张 dev/finished，标签空）
+- `python -m nail_media.tool.vision.annotation_stats --annotator-a A.jsonl --annotator-b B.jsonl`
+  → 输出总体与分类别 Kappa、不一致清单（已用两份临时标注文件实测：一致性 0.5 时 kappa=0.3333，threshold=false）
+- `pytest -q` → 343 passed（含 8 个一致性工具用例）
