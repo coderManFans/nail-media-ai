@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261219-007-image-text-search",
+  "title": "用图片文字做检索条件（文字检索）",
+  "status": "verifying",
+  "base_commit": "149a0c93c38d60eceb8c03fdf19fe8c3033f85d2",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "visual-search"
+  ],
+  "affected_rules": [
+    "SEARCH-BR-001"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "engineering-only: 图片文字可作为检索条件并与颜色/款式/甲型叠加；真实库抽样验证由负责人确认"
+}

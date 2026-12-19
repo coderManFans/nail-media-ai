@@ -68,3 +68,32 @@ describe('run status wording', () => {
     expect(diagnosticSummary({errors: [], inserted: 3})).toBe('')
   })
 })
+
+describe('image text search', () => {
+  it('offers a separate box for the words printed on images', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      calls.push(String(input))
+      return {ok: true, json: async () => ({total: 0, items: []}), text: async () => '{}'} as any
+    }))
+    const {useWorkspace} = await import('../src/composables/useWorkspace')
+    const workspace = useWorkspace()
+    workspace.q.value = ''
+    workspace.imageText.value = '圣诞 姜饼人'
+    await workspace.search()
+    expect(calls.at(-1)).toContain('text=%E5%9C%A3%E8%AF%9E')
+    expect(calls.at(-1)).toContain('text=')            // 图上文字走 text，不走 q
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the two boxes independent', async () => {
+    const {useWorkspace} = await import('../src/composables/useWorkspace')
+    const workspace = useWorkspace()
+    workspace.q.value = '裸粉色猫眼'
+    workspace.imageText.value = '圣诞'
+    expect(workspace.q.value).toBe('裸粉色猫眼')
+    expect(workspace.imageText.value).toBe('圣诞')
+    workspace.q.value = ''
+    workspace.imageText.value = ''
+  })
+})

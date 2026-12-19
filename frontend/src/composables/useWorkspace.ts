@@ -37,7 +37,7 @@ const provenance=ref<any[]>([]),provenanceTotal=ref(0)
 async function openItem(item:Item){provenance.value=[];provenanceTotal.value=0;selected.value=item;const tags={...item.tags};for(const key of ['need_review','review_reasons','recommendation_eligible'])delete tags[key];draft.value=JSON.stringify(tags,null,2);formTags.value=tags;advanced.value=false;await action(async()=>{schema.value=(await request('/tag-schema')).properties;const result=await request('/assets/'+item.image_sha+'/provenance');provenance.value=result.items;provenanceTotal.value=result.total})}
 async function saveReview(){if(!selected.value)return;await action(async()=>{const tags=await request('/assets/'+selected.value!.image_sha+'/review',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(advanced.value?JSON.parse(draft.value):formTags.value)});selected.value!.tags=tags;selected.value!.status='manual';selected.value=null})}
 const assetFilters=ref({platform:'',keyword:'',task_id:'',run_id:'',start:'',end:''})
-const total=ref(0),current=ref(1),state=ref(''),q=ref(''),color=ref(''),style=ref(''),shape=ref(''),include=ref(false),selected=ref<Item|null>(null)
+const total=ref(0),current=ref(1),state=ref(''),q=ref(''),imageText=ref(''),color=ref(''),style=ref(''),shape=ref(''),include=ref(false),selected=ref<Item|null>(null)
 const names:Record<string,string>={crawler_assets:'图片素材',video_assets:'视频素材',image_clusters:'图片聚类',image_tags:'标签记录',image_vectors:'视觉向量',tag_review_queue:'复核任务'}
 const colors=['裸粉色','奶白色','酒红色','奶茶色','雾霾蓝','抹茶绿','焦糖棕','黑色','白色','红色','粉色','蓝色','绿色','紫色','金色','银色','透明']
 const styles=['法式','猫眼','渐变','晕染','镜面','纯色','珍珠','碎钻','蝴蝶结','立体花朵']
@@ -65,7 +65,7 @@ async function load(){
 }
 function navigate(p:string){page.value=p;items.value=[];current.value=1;void load()}
 async function search(){
- await action(async()=>{items.value=await request('/search?'+new URLSearchParams({q:q.value,color:color.value,style:style.value,shape:shape.value,include_unreviewed:String(include.value),limit:'60'}))})
+ await action(async()=>{items.value=await request('/search?'+new URLSearchParams({q:q.value,text:imageText.value,color:color.value,style:style.value,shape:shape.value,include_unreviewed:String(include.value),limit:'60'}))})
 }
 async function upload(e:Event){
  const input=e.target as HTMLInputElement
@@ -73,4 +73,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags}}

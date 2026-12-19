@@ -64,9 +64,10 @@ class ApiContext:
                 active = True
         return {'enabled': control.enabled(), 'worker_active': active}
 
-    def retrieve(self, query, limit, color, style, shape, include_unreviewed):
+    def retrieve(self, query, limit, color, style, shape, include_unreviewed, image_text=None):
         try:
             return search(self.root, self.identity, query, limit=limit, color=color,
-                          style=style, shape=shape, eligible_only=not include_unreviewed)
+                          style=style, shape=shape, eligible_only=not include_unreviewed,
+                          image_text=image_text)
         except sqlite3.OperationalError:
             raise HTTPException(503, "Search index not initialized")

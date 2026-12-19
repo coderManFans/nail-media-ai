@@ -1,6 +1,7 @@
 """Local normalized visual embeddings; model identity isolates indexes."""
 import argparse
 import json
+import re
 import sqlite3
 from pathlib import Path
 import numpy as np
@@ -69,9 +70,27 @@ def index(root, encoder, limit=20):
                 report["errors"].append({"image_sha":sha,"error":type(exc).__name__})
     return report
 
-def search(root, encoder_id, query=None, *, limit=20, color=None, style=None, shape=None, eligible_only=True, tag_model="qwen2.5vl:7b"):
+def _text_key(value):
+    """图片文字比对用的规范化：小写、去掉空白与常见标点，只留字符本身。"""
+    return re.sub(r"[\s\u3000·、,，。.!！?？:：;；\-_/\\()（）\[\]【】\"'“”‘’]+", "", str(value or "")).lower()
+
+
+def text_matches(tags, keywords):
+    """多个关键词必须全部出现在图片文字里（AND），不做模糊匹配。"""
+    if not keywords:
+        return True
+    if tags.get("text_source") not in ("vision", "tesseract"):
+        return False          # 没做过文字识别 ≠ 图里没有字，不能拿来当检索依据
+    haystack = _text_key(tags.get("text", ""))
+    return all(_text_key(word) in haystack for word in keywords)
+
+
+def search(root, encoder_id, query=None, *, limit=20, color=None, style=None, shape=None,
+           eligible_only=True, tag_model="qwen2.5vl:7b", image_text=None):
+    """`query` 是画面语义向量；`image_text` 是图上文字（OCR），两者语义不同、可叠加。"""
     if not 1<=limit<=100:
         raise ValueError("Invalid limit")
+    keywords = [w for w in str(image_text or "").split() if w.strip()]
     q=normalize(query) if query is not None else None
     path=(Path(root)/"catalog.sqlite3").resolve()
     with sqlite3.connect(path.as_uri()+"?mode=ro",uri=True) as db:
@@ -89,6 +108,7 @@ def search(root, encoder_id, query=None, *, limit=20, color=None, style=None, sh
             if color and color not in tags.get("colors",[]): continue
             if style and style not in tags.get("styles",[]): continue
             if shape and shape!=tags.get("nail_shape"): continue
+            if not text_matches(tags, keywords): continue
             if q is not None:
                 if dim!=q.size or blob is None: continue
                 score=float(np.dot(q,np.frombuffer(blob,dtype="<f4")))

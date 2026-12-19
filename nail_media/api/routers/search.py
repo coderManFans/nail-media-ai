@@ -7,12 +7,21 @@ from PIL import Image
 
 def register(app: FastAPI, ctx) -> None:
     @app.get("/api/search")
-    def text_search(q: str = Query("", max_length=300), limit: int = Query(20, ge=1, le=100), color: str | None = None, style: str | None = None, shape: str | None = None, include_unreviewed: bool = False):
+    def text_search(q: str = Query("", max_length=300), text: str = Query("", max_length=60),
+                    limit: int = Query(20, ge=1, le=100), color: str | None = None,
+                    style: str | None = None, shape: str | None = None,
+                    include_unreviewed: bool = False):
+        """`q` 搜画面语义，`text` 搜图上文字（OCR）；两者可同时给出。"""
         query = None
         if q.strip():
             with ctx.lock:
                 query = ctx.encoder().text(q)
-        return ctx.retrieve(query, limit, color, style, shape, include_unreviewed)
+        if not q.strip() and text.strip():
+            # 只按文字检索时不需要向量模型：省掉一次文本编码
+            return ctx.retrieve(None, limit, color, style, shape, include_unreviewed,
+                                image_text=text)
+        return ctx.retrieve(query, limit, color, style, shape, include_unreviewed,
+                            image_text=text)
 
     @app.post("/api/search/image")
     def image_search(file: UploadFile = File(...), limit: int = Query(20, ge=1, le=100)):
