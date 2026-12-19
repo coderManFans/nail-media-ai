@@ -56,3 +56,18 @@
 - `python -m nail_media.tool.vision.annotation_stats --annotator-a A.jsonl --annotator-b B.jsonl`
   → 输出总体与分类别 Kappa、不一致清单（已用两份临时标注文件实测：一致性 0.5 时 kappa=0.3333，threshold=false）
 - `pytest -q` → 343 passed（含 8 个一致性工具用例）
+
+## N03 Skill 封装与多图可行性（2026-12-19）
+- 打包：`nail-media-skills/nail-image-recognition/`，18 个受控文件，`manifest.json` 含版本、逐文件 sha256、聚合哈希（`8c6dcade…`）。
+- 加载器：`nail_media/service/recognition/skill_loader.py`，9 类问题码（缺清单/非法清单/缺文件/哈希不符/越界路径/软链/版本不符/未知资源），只读不执行。
+- 测试：`tests/test_skill_loader.py` 13 passed（含篡改、删文件、`../` 穿越、软链、版本不符、示例驱动校验）。
+- 真实推理（独立执行）：`qwen2.5vl:7b` 单请求双图，3/3 顺序正确（A,B / B,A / C,D），证据 `evidence/n03-skill-multi-image.md`。
+- 规则状态：REC-BR-005、REC-BR-006 → `partial`。
+- 累计：`pytest -q` → 356 passed；`validate.py --collected` → errors 0。
+
+## 人力受限后的口径调整（2026-12-19，D-NR-09/10/11）
+- 用户明确无法执行双标与稀缺类补采集，因此：
+  - **不产生任何准确率/召回结论**；N10 状态改为 **BLOCKED**（不是 NOT_RUN）；
+  - 稀缺类（方甲/杏仁甲/棺材甲/短圆甲/短甲）标注为"未评测"，不得以合成图或 AI 标签替代；
+  - 允许用现有 17 条人工采纳标签做**回归一致性**对照，报告中必须标明"非真值"。
+- 后续可交付范围：契约/校验/加载器/几何/接口的工程正确性，加稳定性与回归一致性；生产策略切换仍禁止。

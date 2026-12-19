@@ -127,13 +127,16 @@
         "nail_media/tool/vision/dataset_export.py",
         "nail_media/tool/vision/annotation_stats.py",
         "nail_media/model/recognition_schema.py",
-        "nail_media/tool/vision/recognition_validator.py"
+        "nail_media/tool/vision/recognition_validator.py",
+        "nail_media/service/recognition/skill_loader.py",
+        "nail-media-skills/nail-image-recognition/SKILL.md"
       ],
       "test_paths": [
         "tests/test_vision_dataset_export.py",
         "tests/test_vision_annotation_stats.py",
         "tests/test_recognition_standard.py",
-        "tests/test_recognition_output.py"
+        "tests/test_recognition_output.py",
+        "tests/test_skill_loader.py"
       ]
     }
   }

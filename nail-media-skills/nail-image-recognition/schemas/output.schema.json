@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nail_shape": {
+      "enum": [
+        "短圆甲",
+        "圆甲",
+        "杏仁甲",
+        "方甲",
+        "方圆甲",
+        "尖甲",
+        "棺材甲",
+        "未知"
+      ]
+    },
+    "nail_length": {
+      "enum": [
+        "短甲",
+        "中长甲",
+        "长甲",
+        "未知"
+      ]
+    },
+    "shape_evidence": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "length_evidence": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "ratio": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "visible_nails": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "review_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "measurement_status": {
+      "enum": [
+        "measured",
+        "unavailable"
+      ]
+    }
+  },
+  "required": [
+    "nail_shape",
+    "nail_length",
+    "shape_evidence",
+    "length_evidence",
+    "ratio",
+    "visible_nails",
+    "review_reasons",
+    "measurement_status"
+  ]
+}

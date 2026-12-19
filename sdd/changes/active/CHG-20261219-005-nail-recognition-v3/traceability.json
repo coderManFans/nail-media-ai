@@ -27,12 +27,20 @@
       ]
     },
     "REC-BR-005": {
-      "status": "gap",
-      "tests": []
+      "status": "partial",
+      "tests": [
+        "tests/test_skill_loader.py::test_loads_and_exposes_resources"
+      ],
+      "evidence": [
+        "evidence/n03-skill-multi-image.md"
+      ]
     },
     "REC-BR-006": {
-      "status": "gap",
-      "tests": []
+      "status": "partial",
+      "tests": [
+        "tests/test_skill_loader.py::test_tampered_file_is_rejected",
+        "tests/test_skill_loader.py::test_version_mismatch_and_missing_manifest"
+      ]
     },
     "REC-BR-007": {
       "status": "partial",
