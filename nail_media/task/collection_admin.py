@@ -7,6 +7,7 @@ from nail_media.task.orchestrator import load_config, execute
 from nail_media.repository.task_store import TaskStore
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.common.failure_policy import classify, diagnose
+from nail_media.service.collection import pacing
 
 CONFIG = Path("config/collection.json")
 
@@ -31,6 +32,10 @@ def _run_locked(task_id, root):
     task = next(t for t in tasks if t["id"] == task_id)
     if not task.get("enabled"):
         raise ValueError("Task disabled")
+    # 风控闸门放在占用任务之前：被拦下时不能把任务标记成"正在执行"。
+    gate = pacing.guard(configured_root, task["platform"], task)
+    if gate:
+        return gate
     store = TaskStore(configured_root / "collection-tasks.sqlite3")
     store.register([task])
     # All entry points now hold the production lock.

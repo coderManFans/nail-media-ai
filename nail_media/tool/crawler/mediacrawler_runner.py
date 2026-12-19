@@ -3,7 +3,7 @@ import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from nail_media.service.collection import sessions
+from nail_media.service.collection import paced_runner, pacing, sessions
 from nail_media.tool.crawler.mediacrawler_import import import_batch
 
 
@@ -18,12 +18,12 @@ def collect(task, root, *, runner=subprocess.run, importer=import_batch):
         raise ValueError("Invalid detail list")
     if any(not isinstance(x,str) or not x.strip() or "," in x for x in ids):
         raise ValueError("Invalid detail identifier")
-    env = _env()
     root = Path(root).resolve()
     root.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(prefix="mc-",dir=root) as directory:
-        command = _base_command(task, platform, "detail", directory) + [
-            "--specified_id", ",".join(ids)]
+        command, env = _command(task, project, platform, "detail", directory, root)
+        command += ["--specified_id", ",".join(ids)]
+        _record_run(root, platform, task)
         result = runner(command,cwd=project,env=env,timeout=900,check=False)
         if result.returncode:
             return {"status":"failed","errors":["mediacrawler_exit"]}
@@ -31,21 +31,48 @@ def collect(task, root, *, runner=subprocess.run, importer=import_batch):
 
 
 PLATFORM_CODES = {"xiaohongshu": "xhs", "douyin": "dy"}
+SOCIAL_PLATFORMS = frozenset(PLATFORM_CODES)
 
 
-def _headless(task):
-    """默认静默运行；任务显式要求看浏览器（排查风控/验证码）时才弹窗。"""
-    return "false" if task.get("show_browser") else "true"
+def _record_run(root, platform, task):
+    """真正发请求之前记一笔：失败也算用掉冷却窗口，避免连着抢跑。"""
+    pacing.note(root, platform, task_id=task.get("id"))
+
+
+def _visible(task, platform):
+    """要不要把浏览器显示出来。
+
+    社交平台（小红书/抖音）默认显示：MediaCrawler 的反检测依赖真浏览器 + CDP，
+    无头模式反而更容易被判成机器人。任务显式设置 show_browser 时以任务为准。
+    """
+    explicit = task.get("show_browser")
+    if explicit is None:
+        return platform in SOCIAL_PLATFORMS
+    return bool(explicit)
+
+
+def _sleep(task):
+    try:
+        value = float(task.get("sleep_seconds") or 0) or paced_runner.DEFAULT_SLEEP
+    except (TypeError, ValueError):
+        value = paced_runner.DEFAULT_SLEEP
+    return max(1.0, min(60.0, value))
+
+
+def _command(task, project, platform, mode, directory, root):
+    """走带节奏控制的入口脚本，翻页间隔按任务设置（默认 6 秒）。"""
+    flags = _base_command(task, platform, mode, directory)
+    return paced_runner.command(root, project, flags, sleep=_sleep(task))
 
 
 def _base_command(task, platform, mode, directory):
-    return ["uv", "run", "main.py", "--platform", PLATFORM_CODES[platform],
+    return ["--platform", PLATFORM_CODES[platform],
             "--lt", "qrcode", "--type", mode,
             "--crawler_max_notes_count", str(task["limit"]),
             "--max_concurrency_num", "1", "--get_comment", "false",
             "--get_sub_comment", "false", "--get_media", "true",
             "--save_data_option", "jsonl", "--save_data_path", str(directory),
-            "--headless", _headless(task)]
+            "--headless", "false" if _visible(task, platform) else "true"]
 
 
 def _import(directory, root, task, platform, importer):
@@ -73,9 +100,10 @@ def search(task, root, *, runner=subprocess.run, importer=import_batch):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="mc-search-", dir=root) as directory:
-        command = _base_command(task, platform, "search", directory) + ["--keywords", keywords,
-                                                                      "--start", "1"]
-        result = runner(command, cwd=project, env=_env(), timeout=1800, check=False)
+        command, env = _command(task, project, platform, "search", directory, root)
+        command += ["--keywords", keywords, "--start", "1"]
+        _record_run(root, platform, task)
+        result = runner(command, cwd=project, env=env, timeout=1800, check=False)
         if result.returncode:
             return {"status": "failed", "errors": ["mediacrawler_exit"]}
         return _import(directory, root, task, platform, importer)

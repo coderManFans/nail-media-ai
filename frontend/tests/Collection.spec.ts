@@ -9,6 +9,10 @@ const tasks = [
    limit: 10, enabled: true, scheduled: false},
   {id: 'xhs-search', name: '小红书美甲发现', platform: 'xiaohongshu', keyword: '美甲',
    mode: 'search', limit: 10, enabled: true, scheduled: false},
+  {id: 'dy-xmas', name: '抖音圣诞美甲', platform: 'douyin', keyword: '冬季日系圣诞美甲',
+   mode: 'search', limit: 10, enabled: true, scheduled: false,
+   show_browser: true, sleep_seconds: 8, cooldown_minutes: 30,
+   postprocess: ['frames', 'cluster', 'primary_tags']},
 ]
 // 当前配置：小红书走本地导入、TikTok 走链接清单（都无需登录），抖音走实时抓取（需要登录）
 const sessions = {items: [
@@ -79,14 +83,32 @@ describe('Collection live task form', () => {
     wrapper.unmount()
   })
 
-  it('keeps the browser hidden by default and explains the escape hatch', async () => {
+  it('sends pacing settings when saving a manual social task', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('抖音圣诞美甲'))!
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    const save = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === '保存')!
+    save.dispatchEvent(new MouseEvent('click', {bubbles: true}))
+    await flushPromises()
+    const put = (fetch as any).mock.calls.filter((call: any) => (call[1]?.method ?? '') === 'PUT').at(-1)
+    const body = JSON.parse(String(put[1].body))
+    expect(body.sleep_seconds).toBe(8)
+    expect(body.cooldown_minutes).toBe(30)
+    expect(body.show_browser).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('recommends a visible browser and exposes pacing controls', async () => {
     const wrapper = await mountPage()
     const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书美甲发现'))!
     await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
     await flushPromises()
     const text = document.body.textContent ?? ''
     expect(text).toContain('运行时显示浏览器')
-    expect(text).toContain('默认后台静默运行，不弹浏览器窗口')
+    expect(text).toContain('比无头模式更不容易被风控识别')
+    expect(text).toContain('翻页间隔（秒）')
+    expect(text).toContain('同平台冷却（分钟）')
     wrapper.unmount()
   })
 

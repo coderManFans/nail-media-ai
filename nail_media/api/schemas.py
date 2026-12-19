@@ -48,6 +48,13 @@ class CollectionTask(BaseModel):
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True
     scheduled: bool = False
+    # None = 按平台默认：社交平台显示浏览器（CDP 真浏览器反检测更好），
+    # False = 强制静默，True = 强制显示。
+    show_browser: bool | None = None
+    # 翻页间隔（秒）：手动执行时放慢节奏能显著降低风控概率
+    sleep_seconds: float = Field(default=6, ge=1, le=60)
+    # 同平台两次采集的最小间隔（分钟）：0 表示本次豁免，用于排查问题
+    cooldown_minutes: int = Field(default=15, ge=0, le=240)
     # 默认勾选"抽帧 + 聚类 + AI 标签"：抖音/小红书的关键词发现会下载视频，
     # 不抽帧就没有可打标的图片；一次到位，用户不必再手动补。
     postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(

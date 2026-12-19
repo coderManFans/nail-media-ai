@@ -83,6 +83,18 @@ Verified on 2026-12-19 against sandbox roots: 小红书 keyword 美甲 → 3 pos
 95 s; 抖音 keyword 美甲 → 3 posts / 13 images / 2 videos in 54 s, then frames 15→26 images and tagging
 drained to zero pending.
 
+Anti-risk controls for real platform runs:
+
+- **Pacing**: tasks carry `sleep_seconds` (1–60, default 6) which sets MediaCrawler's
+  `CRAWLER_MAX_SLEEP_SEC`. We do this through `paced_runner`: a small entry script written into
+  `runtime/media-library/collection-logs/` (never into the MediaCrawler repo) that parses the same CLI
+  arguments, then overrides the sleep before starting the crawler.
+- **Cooldown**: `pacing.py` records when a platform was last actually contacted and blocks a second run
+  inside the window (task field `cooldown_minutes`, default 15, `0` waives it). The gate runs before the
+  task is claimed, so a blocked attempt never leaves the task "running".
+- **Visible browser by default** on social platforms: MediaCrawler's own config states that CDP with the
+  local Chrome has "大幅降低被风控检测的风险" and that some anti-detection features do not work headless.
+
 Douyin is video-first, so new tasks default to `postprocess ["frames","cluster","primary_tags"]`:
 videos are turned into frames before tagging. Both platforms page upstream (抖音 10, 小红书 20 per page)
 and download the whole page while `limit` only caps how many posts are imported. 立即执行 on a live or search task answers 409 while the

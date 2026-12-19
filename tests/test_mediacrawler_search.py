@@ -36,7 +36,8 @@ def test_search_command_uses_search_mode_and_keyword(project, tmp_path):
                                   importer=lambda *a, **k: {"posts": 2, "errors": [], "images": 4})
     assert report["status"] == "success"
     command = calls[0]["command"]
-    assert command[:5] == ["uv", "run", "main.py", "--platform", "xhs"]
+    assert command[:3] == ["uv", "run", "python"]
+    assert command[command.index("--platform") + 1] == "xhs"
     assert command[command.index("--type") + 1] == "search"
     assert command[command.index("--keywords") + 1] == "美甲"
     assert command[command.index("--crawler_max_notes_count") + 1] == "5"
@@ -98,12 +99,20 @@ def test_execute_dispatches_keyword_search(project, tmp_path, monkeypatch):
     assert report["status"] == "success" and calls == [("search", "美甲")]
 
 
-def test_runs_headless_by_default_so_no_browser_pops_up(project, tmp_path):
+def test_social_platforms_default_to_a_visible_cdp_browser(project, tmp_path):
+    """社交平台默认显示浏览器：MediaCrawler 的反检测依赖真浏览器 + CDP，
+    无头模式反而更容易被风控认出来。"""
     calls = []
     runner_module.search(task(), tmp_path / "lib", runner=capture(calls),
                          importer=lambda *a, **k: {"posts": 1, "errors": []})
-    command = calls[0]["command"]
-    assert command[command.index("--headless") + 1] == "true"
+    assert calls[0]["command"][calls[0]["command"].index("--headless") + 1] == "false"
+
+
+def test_task_can_force_headless_to_avoid_a_window(project, tmp_path):
+    calls = []
+    runner_module.search(task(show_browser=False), tmp_path / "lib", runner=capture(calls),
+                         importer=lambda *a, **k: {"posts": 1, "errors": []})
+    assert calls[0]["command"][calls[0]["command"].index("--headless") + 1] == "true"
 
 
 def test_task_can_ask_for_a_visible_browser(project, tmp_path):
@@ -114,10 +123,10 @@ def test_task_can_ask_for_a_visible_browser(project, tmp_path):
     assert command[command.index("--headless") + 1] == "false"
 
 
-def test_detail_also_runs_headless_unless_asked(project, tmp_path):
+def test_detail_uses_the_same_visible_default(project, tmp_path):
     calls = []
     runner_module.collect({"id": "t", "platform": "xiaohongshu", "limit": 2,
                            "specified_ids": ["68a1b2c3"]}, tmp_path / "lib",
                           runner=capture(calls), importer=lambda *a, **k: {"posts": 1, "errors": []})
     command = calls[0]["command"]
-    assert command[command.index("--headless") + 1] == "true"
+    assert command[command.index("--headless") + 1] == "false"

@@ -3,9 +3,9 @@ import {ref,onMounted,onUnmounted} from 'vue'
 import {ElMessage,ElMessageBox} from 'element-plus'
 import ExecutionReport from '../components/ExecutionReport.vue'
 import {zh,statusType,runStatus,diagnosticSummary} from '../labels'
-type Task={id?:string;name:string;platform:string;keyword:string;input:string;specified_ids?:string[];show_browser?:boolean;limit:number;interval_hours:number;enabled:boolean;scheduled:boolean;postprocess:string[];mode?:string;execution?:{status:string;next_at:number;attempts:number}}
+type Task={id?:string;name:string;platform:string;keyword:string;input:string;specified_ids?:string[];show_browser?:boolean|null;limit:number;interval_hours:number;enabled:boolean;scheduled:boolean;postprocess:string[];sleep_seconds?:number;cooldown_minutes?:number;mode?:string;execution?:{status:string;next_at:number;attempts:number}}
 // 新建任务默认勾"聚类 + AI 标签"：采集完自动打标，避免用户手动补打
-const blank=():Task=>({name:'',platform:'baidu',keyword:'',input:'',specified_ids:[],limit:10,interval_hours:24,enabled:true,scheduled:false,postprocess:['frames','cluster','primary_tags']})
+const blank=():Task=>({name:'',platform:'baidu',keyword:'',input:'',specified_ids:[],limit:10,interval_hours:24,enabled:true,scheduled:false,show_browser:true,sleep_seconds:6,cooldown_minutes:15,postprocess:['frames','cluster','primary_tags']})
 // 采集方式：实时（指定内容）/ 关键词发现（搜索）/ 本地导入 / 链接清单；前两种都要登录
 type CollectMode='live'|'search'|'import'|'link_list'
 const social=(platform:string)=>platform==='xiaohongshu'||platform==='douyin'
@@ -125,7 +125,14 @@ onUnmounted(()=>clearInterval(timer))
 </el-form-item>
 <el-form-item v-if="draft.platform==='tiktok'||(draftMode==='import'&&social(draft.platform))" :label="draft.platform==='tiktok'?'视频链接清单路径':'本地导入目录'" required><el-input v-model="draft.input" placeholder="相对于 config 目录的路径"/></el-form-item><div class="tag-form-grid"><el-form-item label="单次采集数量"><el-input-number v-model="draft.limit" :min="1" :max="20"/></el-form-item><el-form-item label="调度间隔（小时）"><el-input-number v-model="draft.interval_hours" :min="1" :max="8760"/></el-form-item></div><el-form-item v-if="modeOf(draft)!=='import'||!social(draft.platform)" label="运行时显示浏览器">
   <el-switch v-model="draft.show_browser" active-text="显示" inactive-text="后台静默"/>
-  <p class="muted">默认后台静默运行，不弹浏览器窗口；遇到风控或验证码需要人工处理时再打开。</p>
+  <p class="muted">社交平台建议保持显示：走你自己 Chrome 的真浏览器（CDP），比无头模式更不容易被风控识别；关掉则后台静默运行，看不到验证码。</p>
+</el-form-item>
+<el-form-item v-if="social(draft.platform)" label="采集节奏">
+  <div class="tag-form-grid">
+    <el-form-item label="翻页间隔（秒）"><el-input-number v-model="draft.sleep_seconds" :min="1" :max="60"/></el-form-item>
+    <el-form-item label="同平台冷却（分钟）"><el-input-number v-model="draft.cooldown_minutes" :min="0" :max="240"/></el-form-item>
+  </div>
+  <p class="muted">手动执行也受冷却约束：同一平台两次采集至少间隔上面的分钟数，冷却期内点“立即执行”会直接拦下并提示剩余时间，避免连续重试把账号送进风控。排查问题时可临时设为 0。</p>
 </el-form-item>
 <el-form-item label="启用状态"><el-switch v-model="draft.enabled" active-text="启用" inactive-text="停用"/></el-form-item><el-form-item label="周期调度"><el-switch v-model="draft.scheduled" :disabled="!draft.enabled" active-text="周期执行" inactive-text="手动执行"/></el-form-item><el-form-item label="采集后自动加工"><el-checkbox-group v-model="draft.postprocess"><el-checkbox v-for="s in [{v:'frames',n:'视频抽帧'},{v:'cluster',n:'图片去重聚类'},{v:'primary_tags',n:'AI标签'},{v:'recommendation',n:'推荐规则'},{v:'index',n:'向量生成'}]" :key="s.v" :value="s.v">{{s.n}}</el-checkbox></el-checkbox-group></el-form-item><p class="muted">默认勾选"视频抽帧 + 图片去重聚类 + AI标签"：视频会先抽成图片再打标，采集后自动补齐库里所有未打标签的素材（单次上限 400 张）。跑得久一点也不用你手动补。</p><p class="muted">周期执行需要启动本地调度服务；停用后不再启动新任务。</p></el-form><template #footer><el-button @click="open=false">取消</el-button><el-button type="primary" :loading="busy" :disabled="!formValid()" @click="save">保存</el-button></template></el-dialog>
 </div>
