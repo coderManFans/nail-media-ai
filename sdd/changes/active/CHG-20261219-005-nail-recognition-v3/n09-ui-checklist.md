@@ -114,6 +114,10 @@
 | 款式判断依据 `style_evidence` | 只读，按款式逐行显示（`渐变：…`），空值显示 `—` |
 | 其余业务字段 | 保持可编辑 |
 
+后续追加（同一负责人要求）：**素材描述与采集来源也移到下方**。
+弹窗最终结构：图片 → 人工标签修正（可编辑业务字段）→「素材描述与识别依据（只读）」→「采集来源」表格。
+`description` 一并进入只读区（仍是 AI 生成文本，值同样保留在 `formTags` 中随保存提交）。
+
 实现要点：可编辑区用 `READONLY_KEYS` 过滤（`confidence`、`inference_confidence`、`inference_evidence`、
 `visual_evidence`、`style_evidence`），只读区用 `el-descriptions` 渲染；隐藏字段不做任何删除，
 `formTags` 原值随保存提交。

@@ -62,11 +62,23 @@ describe('AssetDialog evidence section', () => {
     expect(body.inference_evidence).toBe(TAGS.inference_evidence)
   })
 
+  it('moves 素材描述 and 采集来源 below the editable form, read-only', async () => {
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('素材描述与识别依据（只读）')
+    expect(text).toContain('采集来源（最近 24 条，共 0 条）')
+    expect(text.indexOf('素材描述与识别依据')).toBeGreaterThan(text.indexOf('内容类型'))
+    expect(text.indexOf('采集来源')).toBeGreaterThan(text.indexOf('素材描述与识别依据'))
+    const inputs = wrapper.findAll('input,textarea').map((node) => (node.element as HTMLInputElement).value)
+    expect(inputs.some((value) => value.includes('一双手的指甲'))).toBe(false)
+  })
+
   it('renders 视觉判断依据 and 款式判断依据 read-only, without inputs', async () => {
     const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
     await flushPromises()
     const text = wrapper.text()
-    expect(text).toContain('识别依据（只读）')
+    expect(text).toContain('素材描述与识别依据（只读）')
     expect(text).toContain(TAGS.visual_evidence)
     expect(text).toContain('渐变：颜色连续过渡，表面有明显镜面反射')
     const inputs = wrapper.findAll('input,textarea').map((node) => (node.element as HTMLInputElement).value)
@@ -77,8 +89,9 @@ describe('AssetDialog evidence section', () => {
     const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
     await flushPromises()
     const text = wrapper.text()
-    expect(text.indexOf('识别依据（只读）')).toBeGreaterThan(text.indexOf('内容类型'))
-    expect(text.indexOf('识别依据（只读）')).toBeGreaterThan(text.indexOf('款式可见程度'))
+    expect(text.indexOf('素材描述与识别依据（只读）')).toBeGreaterThan(text.indexOf('内容类型'))
+    expect(text.indexOf('素材描述与识别依据（只读）')).toBeGreaterThan(text.indexOf('款式可见程度'))
+    expect(text.indexOf('采集来源')).toBeGreaterThan(text.indexOf('素材描述与识别依据（只读）'))
   })
 
   it('still shows editable business fields', async () => {
@@ -87,6 +100,6 @@ describe('AssetDialog evidence section', () => {
     const text = wrapper.text()
     expect(text).toContain('内容类型')
     expect(text).toContain('美甲部位')
-    expect(text).toContain('素材描述')
+    expect(text).toContain('款式可见程度')
   })
 })
