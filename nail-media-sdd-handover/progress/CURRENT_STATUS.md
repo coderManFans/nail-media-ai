@@ -1,7 +1,7 @@
 # 当前状态
 > 状态从属声明：本目录为项目级进度仪表，验收判据以 `sdd/changes/**` 内的 tasks/verification/traceability 为准；本文件不替代 validator 契约。
 
-- 阶段：R01 收尾完成（T01–T05 完成、T06 回归完成），**等待阶段验收批准**；R02/R03/R04 未开始。
+- 阶段：**R01 阶段验收已获用户批准（2026-12-16）**；T01–T06 全部完成；R02/R03/R04 未开始。
 - 基线SHA：00543a53cb22399a4130867a86f5396028c99135（本地 main = origin/main）。
 - 工作分支：`release/r01-v031-acceptance`。
 - 映射：R01 映射进 active `CHG-20261208-001`，兼容性分析见 `sdd/changes/active/CHG-20261208-001/r01-compatibility.md`。
@@ -9,4 +9,5 @@
 - 已完成（2026-12-16）：L01–L18 浏览器业务 UAT 全部通过（隔离副本 `nail-media-ai-uat/R01`，仅离线 fixture，无真实采集）；发现 DEF-01/OB-01..03 与 INCIDENT-R01-01。
 - 已按用户指令停止原 API(8000)/Vite(5173)，改用隔离副本 8100/5174。`config/collection.json` 本地未提交修改保留未动。
 - 已完成：T05 处置（DEF-01 推迟 R02、OB 登记、INCIDENT 关闭）、T06 全量回归（提交 `5e7b436`，286 passed / 0 skipped，validator errors 0，UI 0，构建通过）。
-- 下一步：等待 R01 阶段验收批准；批准后启动 R02（先出治理 1.1.0 升级与 `QUAL-CQ-00x` 注册方案）。
+- 下一步：分支推送与 PR 评审；R02 启动前先出治理 1.1.0 升级与 `QUAL-CQ-00x` 注册方案，并纳入 DEF-01、锁文件入库、Node 版本固定。
+- 未随本批准变更：`baseline-001` 仍为 draft；真实采集、生产数据迁移仍未授权。

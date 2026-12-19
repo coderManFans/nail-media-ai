@@ -26,3 +26,5 @@
 | 2026-12-16 08:52 | R01-T06 | 5e7b436 | 全量回归：collect 286 / pytest 286 passed 0 skipped / validate errors 0 / UI findings 0 / build exit 0 | 全部 exit 0 | `evidence/r01/t06-regression.md` | 无 |
 | 2026-12-16 08:53 | R01-T06 | 5e7b436 | 真实库逐表行数与锁文件复核 | catalog 仅 manual_tags 17（已批准），其余一致；锁完整 | 同上 | 无 |
 | 2026-12-16 08:54 | R01 验收 | 5e7b436 | 更新 ACCEPTANCE/VERIFICATION/TASKS/RELEASE 与进度文件 | 完成 | 本目录 | AC-T06 待用户批准 |
+| 2026-12-16 09:00 | R01 验收批准 | 5f1ce20 | 用户批准 R01 阶段验收（AC-T06），同意推送分支、停止 UAT 服务 | 已记录 | ACCEPTANCE/VERIFICATION/RELEASE/stage-review/CURRENT_STATUS | 未授权：baseline 转 verified、真实采集 |
+| 2026-12-16 09:00 | 环境清理 | 5f1ce20 | 停止 UAT API(8100) 与 vite(5174)，释放端口 | 待执行结果 | — | — |

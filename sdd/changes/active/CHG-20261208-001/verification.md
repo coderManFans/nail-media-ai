@@ -90,4 +90,4 @@
 - 全量回归（提交 `5e7b4363cccbfe95a437e52edf253d969a2e3109`）：pytest 286 passed / 0 failed / 0 skipped（4.14s，JUnit 保存）、SDD validator errors 0 / warnings 14、UI `--strict` findings 0、前端构建 exit 0。证据：`evidence/r01/t06-regression.md`。
 - 数据保护：真实库仅 `manual_tags` 17（已批准的那 1 行），其余表与备份逐表一致；锁文件完整；真实库图片 191 张未新增；治理与规格文件零改动。
 - 未执行：Ruff/mypy/coverage/ESLint/Prettier/Vitest/Playwright/依赖审计（工具未引入，NOT_RUN）。
-- 阶段验收 AC-T06：**待用户批准**。
+- 阶段验收 AC-T06：**用户 2026-12-16 批准**。批准范围＝R01 阶段验收结论与风险清单；不含 `baseline-001` 转 verified（仍为 draft，需单独决策）、不授权真实采集与生产数据迁移。
