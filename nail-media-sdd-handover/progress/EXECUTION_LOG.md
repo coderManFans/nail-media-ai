@@ -36,3 +36,4 @@
 | 2026-12-16 10:40 | api 层拆分 | 2e24aff | api/application.py 按域拆为 context+schemas+6 个 routers | 293 passed；OpenAPI 逐字节一致 | 同变更集 | 契约操作数固定为 35，测试已固化 |
 | 2026-12-16 11:20 | 部位判定修复 | 11006fa | 提示词改为解剖优先 + 矛盾结论降级 unknown + tag_pipeline --force | 298 passed；4/4 手部图改判 hand；validator errors 0 | sdd/changes/active/CHG-20261216-004-nail-part-anatomy/ | 存量 170 条待重打标 |
 | 2026-12-16 12:05 | 部位判定第二轮 | 4054b66 | 单指特写判 hand；冲突按解剖证据纠正；新增低风险自动回写 | 307 passed；3/3 单指图 hand；validator errors 0 | CHG-20261216-004 | 存量重打标进行中 |
+| 2026-12-19 04:31 | 存量重打标 | 291db79 | 191 条 image_tags 强制重识别 | foot 170 → hand 190 / unknown 1；0 失败；manual_tags 17 不变；integrity ok | pre-retag-20261219T034533 | 未自动回写全部候选（11 条证据矛盾被跳过） |

@@ -9,3 +9,5 @@
 - [x] T8 提示词补充"单根手指特写判 hand"（用户决定：手部素材远多于足部，能识别就识别）
 - [x] T9 冲突改为按解剖证据纠正（记录 nail_part_original / nail_part_source），不再降级 unknown
 - [x] T10 新增低风险自动回写 `service/tagging/part_autocorrect.py`（≥0.8 置信 + 证据自洽 + 无人工标签才写回 + 写历史）
+- [x] T11 存量重打标：191 条，foot 170 → hand 190 / unknown 1，0 失败
+- [x] T12 低风险自动回写实跑：applied 1，其余按规则跳过

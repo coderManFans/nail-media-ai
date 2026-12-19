@@ -18,3 +18,8 @@
 - 63 个模块迁入 7 个职责包，纯结构调整；292 用例通过，OpenAPI 逐字节一致。
 - `sdd/specs/index.json` 中 25 条源码路径已同步；新增 `tests/test_package_layout.py` 冻结分层与依赖白名单。
 - R02 治理/工具链方案（`releases/R02-governance-toolchain/03-plan/IMPLEMENTATION_PLAN.md`）保留待评审，未实施。
+
+## 追加：部位判定修复（CHG-20261216-004，分支 feat/nail-part-anatomy）
+- 根因：主提示词无解剖判据 → 全库 foot；冲突只标记不纠正；专项检测只出候选不写回。
+- 已修：解剖优先提示词、单指判 hand、冲突按证据纠正、`--force` 重打标、低风险自动回写。
+- 存量：191 条重打标完成，foot 170 → hand 190 / unknown 1（0 失败），人工标签与素材数不变。
