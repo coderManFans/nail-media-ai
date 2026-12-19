@@ -64,14 +64,19 @@ describe('AssetDialog evidence section', () => {
     expect(body.inference_evidence).toBe(TAGS.inference_evidence)
   })
 
-  it('lets the owner click the image to enlarge it', async () => {
+  it('keeps the original image size and only zooms on click', async () => {
     const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
     await flushPromises()
-    const image = wrapper.findComponent({name: 'ElImage'})
+    const image = wrapper.find('img.detail')
     expect(image.exists()).toBe(true)
-    expect(image.props('previewSrcList')).toEqual(['/api/images/' + 'a'.repeat(64)])
-    expect(image.props('previewTeleported')).toBe(true)
-    expect(image.props('zIndex')).toBe(3000)
+    expect(image.attributes('src')).toBe('/api/images/' + 'a'.repeat(64))
+    expect(wrapper.findComponent({name: 'ElImageViewer'}).exists()).toBe(false)
+    await image.trigger('click')
+    await flushPromises()
+    const viewer = wrapper.findComponent({name: 'ElImageViewer'})
+    expect(viewer.exists()).toBe(true)
+    expect(viewer.props('urlList')).toEqual(['/api/images/' + 'a'.repeat(64)])
+    expect(viewer.props('zIndex')).toBe(3000)
   })
 
   it('removes the explanatory paragraph', async () => {

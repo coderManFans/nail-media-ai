@@ -168,3 +168,12 @@
 - `tests/Recognition.spec.ts` 改为容器级测试，子页面 stub。
 
 验证：pytest 419 passed、vitest 22 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
+
+## 13.1 尺寸回退修正（负责人反馈，2026-12-19）
+
+首版把主图换成 `el-image`，导致弹窗打开时图片尺寸与之前不一致。按负责人要求改为：
+**初始尺寸完全保持原样**（仍是 `<img class="detail">`，沿用 `.detail` 的 `max-height:260px` 与自动宽度），
+只有点击图片才打开全屏预览。
+
+测试同步改为：断言存在 `img.detail`、点击前无 `ElImageViewer`、点击后 viewer 的 `urlList` 指向该素材且 `zIndex=3000`。
+验证：vitest 23 passed、`vue-tsc` 无错误、`npm run build` 成功。

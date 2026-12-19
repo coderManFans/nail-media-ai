@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
 import {zh} from '../labels'
 
 const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl} = useWorkspace()
+const viewerUrl = ref('')
 
 // 只读/技术字段只在下方信息区展示；值仍保留在 formTags 中，保存时不丢失、不覆盖。
 const READONLY_KEYS = ['confidence', 'inference_confidence', 'inference_evidence',
@@ -29,10 +30,11 @@ const styleEvidenceRows = computed(() => {
   <el-dialog append-to-body class="workspace-dialog asset-dialog" :model-value="!!selected" title="素材详情"
              width="min(720px,90vw)" @close="selected=null">
     <template v-if="selected">
-      <el-image class="detail" :src="imageUrl(selected.image_sha)" fit="contain"
-                :preview-src-list="[imageUrl(selected.image_sha)]" :initial-index="0"
-                :z-index="3000" preview-teleported hide-on-click-modal
-                alt="美甲素材，点击放大"/>
+      <!-- 保持原有展示尺寸；点击才打开全屏预览 -->
+      <img class="detail" :src="imageUrl(selected.image_sha)" alt="美甲素材，点击放大"
+           @click="viewerUrl = imageUrl(selected.image_sha)"/>
+      <el-image-viewer v-if="viewerUrl" :url-list="[viewerUrl]" :z-index="3000"
+                       hide-on-click-modal @close="viewerUrl=''"/>
 
       <div class="tag-form-grid">
         <div v-for="(spec,key) in editableSchema" :key="key" class="tag-form-field">
