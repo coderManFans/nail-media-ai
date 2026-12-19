@@ -9,5 +9,6 @@
 - 已完成（2026-12-16）：L01–L18 浏览器业务 UAT 全部通过（隔离副本 `nail-media-ai-uat/R01`，仅离线 fixture，无真实采集）；发现 DEF-01/OB-01..03 与 INCIDENT-R01-01。
 - 已按用户指令停止原 API(8000)/Vite(5173)，改用隔离副本 8100/5174。`config/collection.json` 本地未提交修改保留未动。
 - 已完成：T05 处置（DEF-01 推迟 R02、OB 登记、INCIDENT 关闭）、T06 全量回归（提交 `5e7b436`，286 passed / 0 skipped，validator errors 0，UI 0，构建通过）。
-- 下一步：分支推送与 PR 评审；R02 启动前先出治理 1.1.0 升级与 `QUAL-CQ-00x` 注册方案，并纳入 DEF-01、锁文件入库、Node 版本固定。
+- 已推送：`origin/release/r01-v031-acceptance`（fb425a3）；本地门禁全绿，**远端 CI 结果未确认（NOT_RUN）**；PR 未创建。
+- 下一步：开 PR 并确认远端 CI → 评审合并；R02 启动前先出治理 1.1.0 升级与 `QUAL-CQ-00x` 注册方案，并纳入 DEF-01、锁文件入库、Node 版本固定。
 - 未随本批准变更：`baseline-001` 仍为 draft；真实采集、生产数据迁移仍未授权。

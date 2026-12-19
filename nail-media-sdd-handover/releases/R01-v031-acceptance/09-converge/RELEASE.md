@@ -18,7 +18,8 @@
 | 回滚点 | `git checkout 00543a5`；数据 `nail-media-ai-backups/R01-T01-20261215T225021`；UAT 副本 `nail-media-ai-uat/R01` 可重建 |
 | 数据说明 | 真实库 `manual_tags` 较备份多 1 行（用户确认保留） |
 | 批准人 | 用户（2026-12-16 批准 R01 阶段验收 + 同意推送分支） |
-| 远端 | 分支推送后补充（本地验证齐全，远端 CI 待触发） |
+| 远端 | 已推送 `release/r01-v031-acceptance`（首次推送 fb425a3，跟踪 origin）；`gh` 未登录且未认证 API 触发限流，**远端 CI 结果本地无法确认，记 NOT_RUN**：https://github.com/coderManFans/nail-media-ai/actions?query=branch%3Arelease%2Fr01-v031-acceptance |
+| PR | 未创建（未获授权）。创建入口：https://github.com/coderManFans/nail-media-ai/pull/new/release/r01-v031-acceptance |
 
 ## 进入 R02 的前置条件
 1. 用户批准 R01 阶段验收。
