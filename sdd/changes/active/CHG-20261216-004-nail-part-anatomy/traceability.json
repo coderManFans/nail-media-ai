@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "TAG-BR-002": {
+      "status": "verified",
+      "tests": [
+        "tests/test_tag_retag.py::test_prompt_states_anatomy_first_rules",
+        "tests/test_tag_retag.py::test_analyze_prompt_places_part_rules_before_knowledge",
+        "tests/test_tag_retag.py::test_conflict_downgrade_is_visible_in_review_reasons",
+        "tests/test_nail_part_consistency.py::test_conflicting_part_is_downgraded_to_unknown",
+        "tests/test_nail_part_consistency.py::test_consistent_hand_not_flagged",
+        "tests/test_nail_part_consistency.py::test_consistent_foot_not_flagged"
+      ]
+    }
+  }
+}

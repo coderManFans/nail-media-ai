@@ -12,7 +12,7 @@ import time
 
 VERSION = "v2"
 
-def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None, representatives_only=False):
+def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None, representatives_only=False, force=False):
     if not 1 <= limit <= 1000:
         raise ValueError("Invalid limit")
     root = Path(root).resolve()
@@ -30,9 +30,11 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
         if representatives_only and not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='image_clusters'").fetchone():
             raise ValueError("Run cluster_pipeline first")
         representative_filter = " AND EXISTS (SELECT 1 FROM image_clusters c WHERE c.representative_sha=a.sha256)" if representatives_only else ""
+        condition = "1=1" if force else "(t.image_sha IS NULL OR (? AND t.status='failed'))"
+        params = (model, version, limit) if force else (model, version, int(retry_failed), limit)
         rows = db.execute("""SELECT a.sha256,a.payload FROM crawler_assets a
             LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model=? AND t.version=?
-            WHERE (t.image_sha IS NULL OR (? AND t.status='failed'))""" + representative_filter + " ORDER BY a.sha256 LIMIT ?",(model,version,int(retry_failed),limit)).fetchall()
+            WHERE """ + condition + representative_filter + " ORDER BY a.sha256 LIMIT ?", params).fetchall()
         for sha,payload in rows:
             report["processed"] += 1
             try:
@@ -70,8 +72,9 @@ def main():
     p.add_argument("--retry-failed",action="store_true")
     p.add_argument("--fallback-model")
     p.add_argument("--representatives-only",action="store_true")
+    p.add_argument("--force",action="store_true",help="重新识别已有标签（覆盖 image_tags，人工标签仍受保护）")
     a = p.parse_args()
-    report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,fallback=a.fallback_model,representatives_only=a.representatives_only)
+    report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,fallback=a.fallback_model,representatives_only=a.representatives_only,force=a.force)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return int(bool(report["failed"]))
 

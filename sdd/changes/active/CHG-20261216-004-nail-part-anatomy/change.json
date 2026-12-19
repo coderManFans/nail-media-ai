@@ -1,0 +1,15 @@
+{
+  "id": "CHG-20261216-004-nail-part-anatomy",
+  "title": "美甲部位判定改为解剖优先，矛盾结论降级为未知",
+  "status": "implementing",
+  "base_commit": "11006faeeae3236f390e3e8752f3d715d5e21786",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "ai-tagging"
+  ],
+  "affected_rules": [
+    "TAG-BR-002"
+  ],
+  "verification": "NOT_RUN"
+}

@@ -55,6 +55,8 @@ class TagsV2(Tags):
             evidence = self.description + ' ' + self.visual_evidence
             if part_evidence_conflict(self.nail_part,evidence):
                 issues.append('nail_part_evidence_conflict')
+                # 证据与结论互相矛盾时不保留错误部位，降级为未知进入复核
+                data['nail_part'] = 'unknown'
             if self.nail_part == 'unknown':
                 issues.append('nail_part_unknown')
         if self.is_nail_art != (self.content_type in ("finished","process")) and self.content_type != "unknown":

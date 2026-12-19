@@ -34,3 +34,4 @@
 | 2026-12-16 09:15 | 本地修复 | cedf1e6 | `scripts/icrawler_smoke.py` 误改 `valid=01` 回退为 `valid=0`；语法检查 + 全量 pytest | 286 passed | 本次提交 | 该脚本无自动化测试覆盖，仅语法与全量回归 |
 | 2026-12-16 10:10 | 包结构重组 | aa5d1d3 | 63 个模块按职责迁入 api/task/service/repository/tool/model/common（CHG-20261216-003） | 292 passed；OpenAPI 一致；validator errors 0 | 见 sdd/changes/active/CHG-20261216-003-package-layout/ | 远端无 CI；前端未改动；D-R02 计划暂缓 |
 | 2026-12-16 10:40 | api 层拆分 | 2e24aff | api/application.py 按域拆为 context+schemas+6 个 routers | 293 passed；OpenAPI 逐字节一致 | 同变更集 | 契约操作数固定为 35，测试已固化 |
+| 2026-12-16 11:20 | 部位判定修复 | 11006fa | 提示词改为解剖优先 + 矛盾结论降级 unknown + tag_pipeline --force | 298 passed；4/4 手部图改判 hand；validator errors 0 | sdd/changes/active/CHG-20261216-004-nail-part-anatomy/ | 存量 170 条待重打标 |

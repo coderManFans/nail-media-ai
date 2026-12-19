@@ -72,14 +72,17 @@
         "nail_media/tool/llm/ollama_client.py"
       ],
       "test_paths": [
-        "tests/test_tag_pipeline.py"
+        "tests/test_tag_pipeline.py",
+        "tests/test_tag_retag.py",
+        "tests/test_nail_part_consistency.py"
       ]
     },
     "manual-review": {
       "spec": "sdd/specs/domains/manual-review/spec.md",
       "source_paths": [
         "nail_media/service/tagging/tag_review.py",
-        "nail_media/api/application.py"
+        "nail_media/api/application.py",
+        "nail_media/service/part_review.py"
       ],
       "test_paths": [
         "tests/test_review_recommendation.py"
