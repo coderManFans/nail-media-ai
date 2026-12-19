@@ -30,12 +30,36 @@ export type SkillStatus = {
   detail?: string
 }
 
+/** HTTP 状态到可执行中文提示的映射；原始响应体不进入界面（UI-003）。 */
+const STATUS_HINTS: Record<number, string> = {
+  403: '写操作被拒绝：请确认已开启本地写入并从前端地址访问',
+  404: '未找到对应接口或素材；若提示接口不存在，后端可能仍是旧版本，请重启本地服务',
+  422: '参数不合法，请检查素材编号是否为 64 位十六进制',
+  503: '识别链路暂不可用：请确认本地模型服务可用、素材库已初始化、识别资源包完整',
+}
+
+export class ApiError extends Error {
+  status: number
+  hint: string
+  constructor(status: number, hint: string) {
+    super('请求失败（HTTP ' + status + '）')
+    this.status = status
+    this.hint = hint
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, init)
   if (!response.ok) {
-    throw new Error('请求失败 HTTP ' + response.status + ' ' + (await response.text()).slice(0, 200))
+    // 只保留状态与建议；响应体可能含原始 JSON，不写入界面
+    throw new ApiError(response.status, STATUS_HINTS[response.status] || '请求失败，请稍后重试')
   }
   return response.json() as Promise<T>
+}
+
+export function describeError(exception: unknown): string {
+  if (exception instanceof ApiError) return exception.hint + '（HTTP ' + exception.status + '）'
+  return '无法连接本地服务，请确认后端已启动'
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }

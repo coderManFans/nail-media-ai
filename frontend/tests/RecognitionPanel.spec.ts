@@ -57,6 +57,18 @@ describe('RecognitionPanel', () => {
     expect(text).not.toContain('SINGLE_NAIL_NOT_MARKED')
   })
 
+  it('does not leak raw response bodies into the UI', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 404, text: async () => '{"detail":"Not Found"}', json: async () => ({}),
+    }) as any))
+    const wrapper = mount(RecognitionPanel, {props: {imageSha: SHA}})
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('识别资源不可用')
+    expect(text).toContain('HTTP 404')
+    expect(text).not.toContain('{"detail"')
+  })
+
   it('warns when the skill package is unavailable', async () => {
     mockFetch({'/recognition/skill': () => ({ready: false, code: 'MISSING_MANIFEST', detail: '缺清单'}),
       '/recognition/runs': () => ({items: []})})
@@ -89,5 +101,6 @@ describe('RecognitionPanel', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('识别失败')
     expect(wrapper.text()).toContain('本地模型服务')
+    expect(wrapper.text()).not.toContain('识别链路不可用')
   })
 })

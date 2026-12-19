@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {ElMessage} from 'element-plus'
-import {fetchRuns, fetchSkill, runRecognition, type RecognitionRun, type SkillStatus} from '../../api/recognition'
+import {describeError, fetchRuns, fetchSkill, runRecognition, type RecognitionRun, type SkillStatus} from '../../api/recognition'
 
 const props = defineProps<{ imageSha: string }>()
 
@@ -33,7 +33,7 @@ async function loadSkill() {
   try {
     skill.value = await fetchSkill()
   } catch (exception) {
-    skill.value = {ready: false, code: 'REQUEST_FAILED', detail: String(exception)}
+    skill.value = {ready: false, code: 'REQUEST_FAILED', detail: describeError(exception)}
   }
 }
 
@@ -48,7 +48,7 @@ async function loadHistory() {
     history.value = data.items
     result.value = data.items[0] ?? null
   } catch (exception) {
-    error.value = String(exception)
+    error.value = describeError(exception)
   }
 }
 
@@ -61,7 +61,7 @@ async function run() {
     ElMessage.success(result.value.status === 'success' ? '识别完成，可入库为候选' : '识别完成，需要人工审核')
     await loadHistory()
   } catch (exception) {
-    error.value = '识别失败：' + String(exception)
+    error.value = '识别失败：' + describeError(exception)
   } finally {
     busy.value = false
   }
@@ -88,7 +88,7 @@ defineExpose({run, loadHistory, loadSkill})
     <p class="muted">识别结果仅作候选，需人工确认；本页不展示模型自评置信度，也不代表准确率。</p>
 
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false">
-      <template #default>请确认本地模型服务可用，并检查素材是否存在；如资源不可用，请联系维护者重建识别资源包。</template>
+      <template #default>请确认后端已重启到最新版本、本地模型服务可用、素材存在且识别资源包完整。</template>
     </el-alert>
 
     <el-alert v-if="!imageSha" title="请选择素材后运行识别" type="info" show-icon :closable="false" />

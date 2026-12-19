@@ -56,3 +56,16 @@
 | 构建 | `npm run build` | 成功（仅有 chunk >500kB 的既有警告） |
 | 单元测试 | `npx vitest run` | 5 passed |
 | 浏览器实机验收 | — | **NOT_RUN**（未启动带识别接口的本地服务） |
+
+## 7. 实机验收缺陷修复（2026-12-19）
+
+**缺陷 UI-DEF-01**（负责人实机截图发现）：后端未重启时，`/api/recognition/skill` 返回 404，
+前端直接把响应体 `{"detail":"Not Found"}` 渲染到页面，违反 UI-003（不得回退为原始响应）。
+
+修复：
+- `src/api/recognition.ts` 新增 `ApiError` 与 `describeError()`，按 HTTP 状态映射可执行中文提示，
+  **不再拼接/展示响应体**；
+- `RecognitionPanel.vue` 全部错误路径改用 `describeError()`，并补充“后端已重启到最新版本”的提示；
+- 新增单测"does not leak raw response bodies into the UI"（断言页面不含 `{"detail"`）。
+
+验证：`npx vitest run` 6 passed、`vue-tsc --noEmit` 无错误、`npm run build` 成功。
