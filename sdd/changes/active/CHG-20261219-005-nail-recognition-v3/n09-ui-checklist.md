@@ -348,3 +348,27 @@
 
 验证：pytest **491 passed**（新增僵尸进程、空 cookie、无会话 cookie、cookie 库不可读等 5 例）、
 vitest **25 passed**、`vue-tsc` 无错误、validate errors 0。
+
+## 18. 实时采集 / 手动启动采集（负责人追问后的补齐）
+
+调查结论：**代码里有实时采集，但产品里走不通**。
+
+1. `nail_media/task/local_jobs.py` 的 collection 分支仍然要求 `authorized=True`，
+   而上一轮已把界面的授权勾选框删掉，请求里不再带 `authorized` → **点"立即执行"实际返回 400**。
+   现已改为只要求 `task_id`（前置条件由接口层做登录校验），`--confirm-authorized` 保留但不再强制。
+2. 界面无法配置实时采集：表单对小红书/抖音只给了"本地导入目录"，没有"链接或 ID"，
+   也没有 `specified_ids` 字段 → 只能手工改 JSON。现已支持：
+   采集方式单选（实时采集 / 本地导入）、多行"链接或 ID"输入、任务列表新增"采集方式"列。
+3. 实时采集与本地导入同时存在会让执行结果不可预期 → 保存时互斥：有 `specified_ids` 就
+   `mode=detail` 且清空 `input`；实时任务不允许改成导入任务（422，附中文原因）。
+4. `mediacrawler_runner` 原来强制要求任务里有 `project` 路径；界面建的任务不再填路径，
+   统一走 `sessions.project_dir()` 解析（任务 → `NAIL_MEDIA_CRAWLER_PROJECT` → 仓库兄弟目录）。
+5. 统一执行入口 `execute()` 增加登录校验：CLI/调度器路径遇到未登录实时任务直接
+   `blocked` + 诊断码 `login`（"需要登录 / 重新登录平台后手动执行任务"），不会静默跳过。
+
+关键词搜索（小红书/抖音）**仍未实现**：MediaCrawler 搜索模式在上游限制不可靠，实时采集只支持
+指定内容。这一点在文档与界面上都写清楚了，不做"看起来能用其实采不到"的入口。
+
+验证：pytest **498 passed**（新增 7 例实时任务：保存/互斥/校验/编辑/未登录拦截/执行入口拦截）、
+vitest **27 passed**（新增 2 例：采集方式列、链接输入保存）、`vue-tsc` 无错误、build 成功、
+validate errors 0。

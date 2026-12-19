@@ -52,9 +52,10 @@ class Jobs:
             if authorized:
                 args[kind].append("--confirm-authorized")
         if kind=="collection":
-            if not authorized or not task_id:
-                raise PermissionError("Confirm collection authorization")
-            args[kind]=["nail_media.task.collection_admin","--root",str(self.root),"--task",task_id,"--confirm-authorized"]
+            # 采集前置条件已改为"平台登录态"（接口层校验），这里不再需要授权布尔值
+            if not task_id:
+                raise ValueError("Missing task")
+            args[kind]=["nail_media.task.collection_admin","--root",str(self.root),"--task",task_id]
         if kind=="processing_resume":
             from nail_media.repository.processing_runs import ProcessingRuns
             if not task_id:

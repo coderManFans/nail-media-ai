@@ -35,10 +35,16 @@ def load_config(path):
 
 
 def execute(task, root):
+    from nail_media.service.collection import sessions
     platform = task["platform"]
     if platform == "baidu":
         return run_icrawler_task(task, Catalog(root / "catalog.sqlite3"), root)
-    if platform in {"douyin","xiaohongshu"} and task.get("mode") == "detail":
+    if platform in {"douyin","xiaohongshu"} and (task.get("mode") == "detail"
+                                                or task.get("specified_ids")):
+        try:
+            sessions.require_login(platform, task.get("project"))
+        except PermissionError as exc:
+            return {"status":"blocked","errors":["login"],"detail":str(exc)}
         return collect(task, root)
     source = Path(task["input"])
     if not source.exists():
@@ -109,8 +115,7 @@ def main():
     if a.reset_task:
         print(store.reset(a.reset_task))
         return 0
-    if not a.confirm_authorized:
-        p.error("Confirm permission to collect and retain media")
+    # 采集前置条件改为平台登录态（execute() 内按任务校验），不再要求 --confirm-authorized
     next_sync = 0
     while True:
         with (root / "production.lock").open("a") as lock:

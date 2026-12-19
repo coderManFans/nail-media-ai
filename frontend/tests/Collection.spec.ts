@@ -4,7 +4,9 @@ import Collection from '../src/views/Collection.vue'
 
 const tasks = [
   {id: 'dy-1', name: '抖音美甲', platform: 'douyin', limit: 10, enabled: true, scheduled: false},
-  {id: 'xhs-1', name: '小红书美甲', platform: 'xiaohongshu', limit: 10, enabled: true, scheduled: false},
+  {id: 'xhs-1', name: '小红书美甲', platform: 'xiaohongshu', input: '../x', limit: 10, enabled: true, scheduled: false},
+  {id: 'xhs-live', name: '小红书实时', platform: 'xiaohongshu', specified_ids: ['68a1b2c3'],
+   limit: 10, enabled: true, scheduled: false},
 ]
 // 当前配置：小红书走本地导入、TikTok 走链接清单（都无需登录），抖音走实时抓取（需要登录）
 const sessions = {items: [
@@ -46,6 +48,38 @@ async function mountPage(overrides: Record<string, unknown> = {}) {
   await flushPromises()
   return wrapper
 }
+
+describe('Collection live task form', () => {
+  it('shows how each task collects', async () => {
+    const wrapper = await mountPage()
+    const rows = wrapper.findAll('.el-table__row')
+    const live = rows.find((row) => row.text().includes('小红书实时'))!
+    const imported = rows.find((row) => row.text().includes('小红书美甲'))!
+    expect(live.text()).toContain('实时采集')
+    expect(imported.text()).toContain('本地导入')
+    wrapper.unmount()
+  })
+
+  it('lets an operator enter links for a live task and saves them as ids', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书实时'))!
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    // 弹窗通过 append-to-body 渲染，需在 document 上找表单
+    const textarea = document.querySelector('textarea')!
+    expect((textarea as HTMLTextAreaElement).value).toBe('68a1b2c3')
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+    setValue.call(textarea, '68a1b2c3\n68a1b2c4')
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const save = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === '保存')!
+    save.dispatchEvent(new MouseEvent('click', {bubbles: true}))
+    await flushPromises()
+    const put = calls.find((call) => call.method === 'PUT')
+    expect(put?.url).toContain('/api/collection/tasks/')
+    wrapper.unmount()
+  })
+})
 
 describe('Collection login gate', () => {
   it('offers a real QR login for platforms that need one', async () => {

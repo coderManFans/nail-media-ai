@@ -75,7 +75,8 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--task",required=True)
     p.add_argument("--root",required=True)
-    p.add_argument("--confirm-authorized",action="store_true",required=True)
+    p.add_argument("--confirm-authorized",action="store_true",
+                   help="兼容旧脚本；采集前置条件是平台登录态，不再需要该确认")
     p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
     raise SystemExit(run(a.task,a.root,a.lock_fd))

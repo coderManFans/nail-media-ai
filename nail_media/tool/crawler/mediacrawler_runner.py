@@ -3,15 +3,17 @@ import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from nail_media.service.collection import sessions
 from nail_media.tool.crawler.mediacrawler_import import import_batch
 
 
 def collect(task, root, *, runner=subprocess.run, importer=import_batch):
-    project = Path(task["project"]).resolve()
+    # UI 建的任务不带路径：统一用 MediaCrawler 项目目录解析（参数 > 环境变量 > 仓库兄弟目录）
+    project = sessions.project_dir(task.get("project"))
     if not (project / "main.py").is_file():
         return {"status":"unconfigured","errors":["missing_mediacrawler"]}
     platform = task["platform"]
-    ids = task["specified_ids"]
+    ids = task.get("specified_ids")
     if not isinstance(ids,list) or not 1 <= len(ids) <= task["limit"]:
         raise ValueError("Invalid detail list")
     if any(not isinstance(x,str) or not x.strip() or "," in x for x in ids):

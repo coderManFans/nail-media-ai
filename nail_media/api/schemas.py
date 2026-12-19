@@ -41,6 +41,9 @@ class CollectionTask(BaseModel):
     platform: Literal['baidu','xiaohongshu','douyin','tiktok']
     keyword: str = Field(default='',max_length=200)
     input: str = Field(default='',max_length=1000)
+    # 实时采集：小红书笔记 / 抖音作品链接或 ID；非空即表示 mode=detail（实时），
+    # 与"本地导入目录"互斥，避免把两条完全不同的采集路径混在一个字段里。
+    specified_ids: list[str] = Field(default_factory=list, max_length=20)
     limit: int = Field(default=10,ge=1,le=20)
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True

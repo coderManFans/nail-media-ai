@@ -99,6 +99,7 @@ def test_cancel_owned_process(tmp_path,monkeypatch):
     jobs.process.poll.return_value=-15
     assert jobs.status()["state"]=="cancelled"
 
-def test_collection_requires_authorization(tmp_path):
-    with pytest.raises(PermissionError):
-        Jobs(tmp_path).start("collection",2,False,"test")
+def test_collection_requires_a_task_id_not_an_authorization_flag(tmp_path):
+    """采集前置条件是平台登录态（接口层校验），后台作业只要求给出任务编号。"""
+    with pytest.raises(ValueError):
+        Jobs(tmp_path).start("collection", 2, False, None)
