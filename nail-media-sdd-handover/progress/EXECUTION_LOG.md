@@ -37,3 +37,4 @@
 | 2026-12-16 11:20 | 部位判定修复 | 11006fa | 提示词改为解剖优先 + 矛盾结论降级 unknown + tag_pipeline --force | 298 passed；4/4 手部图改判 hand；validator errors 0 | sdd/changes/active/CHG-20261216-004-nail-part-anatomy/ | 存量 170 条待重打标 |
 | 2026-12-16 12:05 | 部位判定第二轮 | 4054b66 | 单指特写判 hand；冲突按解剖证据纠正；新增低风险自动回写 | 307 passed；3/3 单指图 hand；validator errors 0 | CHG-20261216-004 | 存量重打标进行中 |
 | 2026-12-19 04:31 | 存量重打标 | 291db79 | 191 条 image_tags 强制重识别 | foot 170 → hand 190 / unknown 1；0 失败；manual_tags 17 不变；integrity ok | pre-retag-20261219T034533 | 未自动回写全部候选（11 条证据矛盾被跳过） |
+| 2026-12-19 05:10 | V3 N01/N02 | bcbc238 | 新建 CHG-20261219-005 + nail-recognition 领域；实现 dHash 分组与评测集导出；产出分类标准 v0.1 与 Review 报告 | 315 passed；validator errors 0；导出 191 样本 dev132/locked59；标签全空 | sdd/changes/active/CHG-20261219-005-nail-recognition-v3/ | 人工标注、真实推理、准确率 NOT_RUN；待确认 C1-C8 |

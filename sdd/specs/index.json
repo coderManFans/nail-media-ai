@@ -118,6 +118,17 @@
         "tests/test_archive_merge.py",
         "tests/test_sync.py"
       ]
+    },
+    "nail-recognition": {
+      "spec": "sdd/specs/domains/nail-recognition/spec.md",
+      "source_paths": [
+        "nail_media/tool/vision/__init__.py",
+        "nail_media/tool/vision/perceptual.py",
+        "nail_media/tool/vision/dataset_export.py"
+      ],
+      "test_paths": [
+        "tests/test_vision_dataset_export.py"
+      ]
     }
   }
 }

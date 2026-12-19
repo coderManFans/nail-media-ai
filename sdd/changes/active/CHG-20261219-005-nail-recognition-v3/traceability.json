@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "REC-BR-001": {"status": "gap", "tests": []},
+    "REC-BR-002": {"status": "gap", "tests": []},
+    "REC-BR-003": {"status": "gap", "tests": []},
+    "REC-BR-004": {"status": "gap", "tests": []},
+    "REC-BR-005": {"status": "gap", "tests": []},
+    "REC-BR-006": {"status": "gap", "tests": []},
+    "REC-BR-007": {"status": "gap", "tests": []}
+  }
+}

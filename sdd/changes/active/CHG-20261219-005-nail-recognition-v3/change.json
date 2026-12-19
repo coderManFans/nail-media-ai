@@ -1,0 +1,11 @@
+{
+  "id": "CHG-20261219-005-nail-recognition-v3",
+  "title": "美甲视觉识别 V3：甲型甲长准确率专项整改（N01-N10）",
+  "status": "implementing",
+  "base_commit": "bcbc238790f206e87d519ad43a2ad1d736c7ecbc",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": ["nail-recognition"],
+  "affected_rules": ["REC-BR-001", "REC-BR-002", "REC-BR-003", "REC-BR-004", "REC-BR-005", "REC-BR-006", "REC-BR-007"],
+  "verification": "NOT_RUN"
+}

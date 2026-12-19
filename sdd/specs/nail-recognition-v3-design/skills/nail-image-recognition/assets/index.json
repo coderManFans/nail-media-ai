@@ -1,0 +1,44 @@
+[
+  {
+    "path": "assets/square.png",
+    "label": "方甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/squoval.png",
+    "label": "方圆甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/short-round.png",
+    "label": "短圆甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/round.png",
+    "label": "圆甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/almond.png",
+    "label": "杏仁甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/stiletto.png",
+    "label": "尖甲",
+    "kind": "schematic",
+    "approved": false
+  },
+  {
+    "path": "assets/coffin.png",
+    "label": "棺材甲",
+    "kind": "schematic",
+    "approved": false
+  }
+]

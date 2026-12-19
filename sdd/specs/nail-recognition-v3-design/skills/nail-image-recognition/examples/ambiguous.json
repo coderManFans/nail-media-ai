@@ -1,0 +1,12 @@
+{
+  "nail_shape": "方圆甲",
+  "nail_length": "未知",
+  "shape_evidence": "前缘平直且边角圆润",
+  "length_evidence": "指尖遮挡",
+  "ratio": null,
+  "visible_nails": 2,
+  "review_reasons": [
+    "LENGTH_UNCERTAIN"
+  ],
+  "measurement_status": "unavailable"
+}

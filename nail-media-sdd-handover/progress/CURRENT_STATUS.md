@@ -23,3 +23,9 @@
 - 根因：主提示词无解剖判据 → 全库 foot；冲突只标记不纠正；专项检测只出候选不写回。
 - 已修：解剖优先提示词、单指判 hand、冲突按证据纠正、`--force` 重打标、低风险自动回写。
 - 存量：191 条重打标完成，foot 170 → hand 190 / unknown 1（0 失败），人工标签与素材数不变。
+
+## 追加：Nail Recognition V3 阶段一（CHG-20261219-005，分支 feat/nail-recognition-v3）
+- N01：新增 `nail_media/tool/vision/{perceptual,dataset_export}.py` + 8 个单测；评测集 191 行（标签全空）、dev 132 / locked 59、近重复 185 组。
+- N02：新增 `sdd/specs/domains/nail-recognition/{spec.md,shape-length-standard.md}`（7 条 REC-BR 规则，标准 v0.1 待专业确认）。
+- 现状：V2 甲型未知 61.8%、仅用 3/8 类；17 条 manual_tags 实为 AI 采纳结果，不可作真值。
+- 阻塞：C1–C8 待用户确认；确认后才进入 N03/N04；未改生产链路与业务数据。
