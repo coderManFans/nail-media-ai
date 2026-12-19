@@ -101,6 +101,60 @@ class Jobs:
             os.killpg(self.process.pid, signal.SIGTERM)
             self.cancelled=True
             return self.status()
+    @staticmethod
+    def pid_alive(pid):
+        """进程是否真的还在跑（僵尸进程不算）。"""
+        if not pid:
+            return False
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        try:
+            out = subprocess.run(["ps", "-p", str(pid), "-o", "stat="],
+                                 capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return True
+        return bool(out) and not out.startswith("Z")
+
+    def recovered_state(self, record):
+        """后台进程句柄丢失时（例如接口重启过）如何判断任务到底成没成。
+
+        进程还活着 → running；已退出 → 用采集历史里本次运行的结论；
+        采集类没有历史时如实说"已结束"，不猜成功。
+        """
+        if not record:
+            return "idle"
+        if self.pid_alive(int(record.get("pid") or 0)):
+            return "running"
+        state = self.history_state(record)
+        return state or "finished"
+
+    def history_state(self, record):
+        if record.get("kind") != "collection" or not record.get("task_id"):
+            return None
+        path = self.root / "collection-history.jsonl"
+        if not path.exists():
+            return None
+        started = float(record.get("started") or 0)
+        found = None
+        with path.open(encoding="utf-8") as fp:
+            for line in fp:
+                if not line.strip():
+                    continue
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if event.get("id") != record["task_id"]:
+                    continue
+                if float(event.get("started") or 0) + 1 < started:
+                    continue
+                found = event
+        return (found or {}).get("status")
+
     def status(self):
         meta=self.root/"local-job.json"
         result=json.loads(meta.read_text()) if meta.exists() else {}
@@ -114,8 +168,10 @@ class Jobs:
                 except BlockingIOError:
                     pass
             result.update(state=("cancelling" if self.cancelled else "running") if code is None else ("cancelled" if self.cancelled else ("success" if code==0 else "failed")),exit_code=code)
+        elif result:
+            result["state"]=self.recovered_state(result)
         else:
-            result["state"]="unknown" if result else "idle"
+            result["state"]="idle"
         log=self.root/"local-job.log"
         if log.exists():
             with log.open("rb") as fp:

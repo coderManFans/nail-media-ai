@@ -408,3 +408,17 @@ validate errors 0。
   改为独立临时根目录。
 
 验证：pytest **511 passed**、vitest **29 passed**、`vue-tsc` 无错误、build 成功、validate errors 0。
+
+## 21. 后台任务状态在接口重启后不再丢失
+
+负责人真实运行（20:21–20:33，成功）期间接口重启过，`GET /api/jobs` 一直显示"未知"。
+
+- `Jobs.status()` 原逻辑：内存里没有 `Popen` 就返回 `unknown`，无论任务是否早已结束。
+- 现改为 `recovered_state()`：进程存活 → `running`；已退出 → 用 `collection-history.jsonl` 中
+  本次运行（`started` 对齐）的结论；采集类无历史 → `finished`（界面"已结束（结果见采集历史）"）。
+- 僵尸进程同样不算存活（`ps -o stat=` 判定），避免像登录流程那样"永远运行中"。
+
+实测：重启后 `GET /api/jobs` 由 `unknown` 变为 `success`，任务表四个任务状态正确。
+
+验证：pytest **514 passed**（新增 3 例：重启后按历史恢复、进程存活、僵尸不算存活）、
+vitest **29 passed**、validate errors 0。

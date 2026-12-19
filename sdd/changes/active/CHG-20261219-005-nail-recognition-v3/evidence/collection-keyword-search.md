@@ -55,3 +55,18 @@
 
 顺带修了一个测试污染问题：`test_collection_live_task` 之前用真实素材库根目录，
 本机真有采集任务在跑时会撞上生产锁（409），现在改用独立临时根目录（`NAIL_MEDIA_ROOT`）。
+
+## 负责人真实运行（2026-12-19 20:21–20:33）
+
+任务 `xhs-import`（改成了关键词发现：`冬季美甲,圣诞美甲,最新款式`，limit 10）：
+
+| 项 | 结果 |
+|---|---|
+| 采集 | `success`，posts 10 / images 26 / videos 19 / duplicates 0 / errors 0 |
+| 耗时 | 20:21:47 开始，20:33:43 结束（约 12 分钟） |
+| 加工 | frames 1.5s / cluster 0.5s / **primary_tags 94.6s** / recommendation 0s / index 5.2s，全部 success |
+
+发现的缺陷：中途重启了接口，`local-job.json` 里的进程句柄丢失，`GET /api/jobs` 一直返回
+`state=unknown`（任务其实已经成功）。已修：进程存活 → running；已退出 → 从
+`collection-history.jsonl` 取本次运行（按 `started` 对齐）的结论；采集类没有历史时如实报
+`finished`（"已结束（结果见采集历史）"），不猜成功。同时复用僵尸进程判定（`ps -o stat=`）。
