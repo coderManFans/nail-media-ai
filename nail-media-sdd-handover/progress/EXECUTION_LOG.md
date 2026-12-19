@@ -29,3 +29,4 @@
 | 2026-12-16 09:00 | R01 验收批准 | 5f1ce20 | 用户批准 R01 阶段验收（AC-T06），同意推送分支、停止 UAT 服务 | 已记录 | ACCEPTANCE/VERIFICATION/RELEASE/stage-review/CURRENT_STATUS | 未授权：baseline 转 verified、真实采集 |
 | 2026-12-16 09:01 | 环境清理 | 5f1ce20 | 停止 UAT API(8100) 与 vite(5174) | 端口 8100/5174/8000/5173 全部释放，无残留进程 | — | — |
 | 2026-12-16 09:02 | 推送 | fb425a3 | `git push -u origin release/r01-v031-acceptance`（本地 HTTPS 无凭据，改用 SSH insteadOf 一次性覆盖，未修改 remote 配置） | 推送成功，已设置 upstream | `origin/release/r01-v031-acceptance` | 远端 CI 未能确认（gh 未登录、匿名 API 限流），记 NOT_RUN |
+| 2026-12-16 09:05 | R01 收尾决定 | 6955cce | 用户决定：不创建 PR；远端无 CI | 已记录；R02 门禁改按本地单一入口设计 | RELEASE/CURRENT_STATUS | 无 |
