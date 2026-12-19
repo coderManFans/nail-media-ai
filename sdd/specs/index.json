@@ -134,7 +134,10 @@
         "nail_media/tool/llm/recognition_client.py",
         "nail_media/repository/recognition_runs.py",
         "nail_media/service/recognition/service.py",
-        "nail_media/api/routers/recognition.py"
+        "nail_media/api/routers/recognition.py",
+        "nail_media/service/recognition/metrics.py",
+        "frontend/src/components/recognition/RecognitionPanel.vue",
+        "frontend/src/api/recognition.ts"
       ],
       "test_paths": [
         "tests/test_vision_dataset_export.py",
@@ -145,7 +148,8 @@
         "tests/test_vision_geometry.py",
         "tests/test_recognition_service.py",
         "tests/test_recognition_api.py",
-        "tests/test_recognition_store.py"
+        "tests/test_recognition_store.py",
+        "tests/test_recognition_metrics.py"
       ]
     }
   }

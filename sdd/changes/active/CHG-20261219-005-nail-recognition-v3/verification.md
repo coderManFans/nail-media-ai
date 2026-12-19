@@ -103,3 +103,20 @@
   迁移 DDL 与 `repository/recognition_runs.SCHEMA` 列集合一致。
 - 说明：N06 计划中的"`tag_pipeline --strategy v3`"与 "`ollama_client.infer()` 抽取"**未做**，
   因为会改动生产识别链路（本轮约束：不改默认策略）。
+
+## N07 指标框架（2026-12-19）
+- 新增 `nail_media/service/recognition/metrics.py`：按类 support/recall/precision、混淆矩阵、覆盖率、
+  全量与可判定准确率分开、审核率、p50/p95 耗时、未评测类别清单、`verdict`（evaluated / insufficient / NO_TRUTH）。
+- 口径守卫：`未知` 计入 accuracy_all 分母但不计入覆盖；未标注行不计入分母并单独计数；
+  每类样本 < `min_samples`（默认 15）时不出结论；无标注时**不返回准确率字段**。
+- 测试：`tests/test_recognition_metrics.py` 13 passed（含确定性、非法值拒绝、markdown 不出现"通过"字样）。
+- 在真实评测集（191 行，标签为空）上运行 → `NO_TRUTH`，报告 `evidence/n07-metrics-report.md`。
+- **真实指标仍 BLOCKED**（无独立人工真值，D-NR-09）。
+
+## N09 前端识别复核页（2026-12-19）
+- 新增 `frontend/src/api/recognition.ts`、`frontend/src/components/recognition/RecognitionPanel.vue`、
+  `frontend/src/views/Recognition.vue`；`App.vue` 与 `useWorkspace.ts` 增加"识别复核"页签。
+- 引入 Vitest + @vue/test-utils + jsdom（**DEF-01 解除**）：`vitest.config.ts`、`tests/setup.ts`、
+  `tests/RecognitionPanel.spec.ts` 5 passed；`npm run build` 成功；`vue-tsc --noEmit` 无错误。
+- UI 验收清单：`n09-ui-checklist.md`（组件、字段映射、空/加载/错误状态、原始格式例外、技术指标隔离）。
+- 浏览器实机验收 **NOT_RUN**（未启动带识别接口的本地服务）。

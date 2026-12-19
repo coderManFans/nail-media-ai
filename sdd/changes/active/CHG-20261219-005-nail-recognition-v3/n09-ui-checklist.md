@@ -1,0 +1,58 @@
+# N09 前端验收清单（识别复核页）
+
+对应规范：`sdd/governance/ui-standards.md` UI-001…UI-013。
+
+## 1. 页面与组件
+
+| 区域 | 组件 | 数据来源 |
+|---|---|---|
+| 素材选择 | `el-input` + `el-table`（编号/状态/操作） | `GET /api/assets` |
+| 识别资源状态 | `el-tag` + 文本（版本、文件数、不可用原因） | `GET /api/recognition/skill` |
+| 运行结果 | `el-descriptions`（只读）+ `el-tag` | `POST /api/recognition/runs` |
+| 审核原因 / 校验问题 | `el-tag` 列表（中文标签） | 同上 |
+| 历史记录 | `el-table`（时间/状态/甲型/甲长/原因） | `GET /api/recognition/runs` |
+| 技术详情 | `el-collapse` 默认折叠 + `el-descriptions` 只读 | 同上 |
+
+## 2. 字段映射（UI-003）
+
+| 接口字段 | 展示 |
+|---|---|
+| `status` / `status_label` | 标签：可入库候选 / 需人工审核 / 识别失败 |
+| `shape` / `length` | 直接中文枚举，空值显示 `—` |
+| `ratio` | 两位小数；`null` 显示"不可测量" |
+| `visible_nails` | `n 个`；`null` 显示 `—` |
+| `review_reasons[].label` | 中文标签；**不展示 code** |
+| `issues[].label` | 中文标签（红色） |
+| `shape_evidence` / `length_evidence` | 纯文本描述 |
+| `error` | "失败原因"行纯文本 |
+| `run_id` / `model` / `strategy_version` / `created` | 仅折叠的技术详情区（UI-011） |
+
+## 3. 状态覆盖
+
+| 状态 | 表现 |
+|---|---|
+| 未选素材 | `el-alert` 提示"请选择素材后运行识别" |
+| 载入中 | 运行按钮 `loading` |
+| 资源不可用 | 黄色标签 + 原因文本，运行按钮禁用 |
+| 无记录 | `el-empty`"暂无识别记录" |
+| 运行失败 | 红色提示 + 可执行建议（检查本地模型服务与素材） |
+| 成功/审核 | 状态标签 + 结构化字段 |
+
+## 4. 原始格式例外（UI-002）
+
+业务区**不出现** JSON、`JSON.stringify`、对象插值、原始 payload。唯一技术信息区是折叠的"技术详情（只读）"，仅展示运行编号、模型、策略版本、运行时间与参考图数量。
+
+## 5. 技术指标隔离（UI-010 / UI-011 / UI-012）
+
+- 不展示 `confidence` / `inference_confidence`；
+- 页面明确写"识别结果仅作候选，需人工确认；不展示模型自评置信度，也不代表准确率"；
+- 人工确认不修改原始识别记录（append-only）。
+
+## 6. 验证结果
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `npx vue-tsc --noEmit` | 通过（无输出） |
+| 构建 | `npm run build` | 成功（仅有 chunk >500kB 的既有警告） |
+| 单元测试 | `npx vitest run` | 5 passed |
+| 浏览器实机验收 | — | **NOT_RUN**（未启动带识别接口的本地服务） |
