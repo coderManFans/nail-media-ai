@@ -12,7 +12,16 @@ import time
 
 VERSION = "v2"
 
-def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None, representatives_only=False, force=False):
+def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None, representatives_only=False, force=False, strategy="v2", recognition_service=None):
+    """打标主链路。
+
+    `strategy`：
+    - `v2`（默认）：完全保持原有行为，不产生任何 V3 数据；
+    - `v3`：在 V2 打标之后追加一次甲型/甲长识别，只在结论明确时回写这两个字段；
+      每次识别都会追加 `recognition_runs`，没把握的结果进入「甲型甲长复核」队列。
+    """
+    if strategy not in ("v2", "v3"):
+        raise ValueError("Invalid strategy")
     if not 1 <= limit <= 1000:
         raise ValueError("Invalid limit")
     root = Path(root).resolve()
@@ -22,6 +31,8 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
     started = time.monotonic()
     version = VERSION + ":routed:" + fallback if fallback else VERSION
     report = {"processed":0,"success":0,"review":0,"failed":0,"errors":[]}
+    if strategy == "v3":
+        report["v3"] = {"runs":0,"applied":0,"review":0,"fields":{"nail_shape":0,"nail_length":0},"skipped":{}}
     with sqlite3.connect(path) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS image_tags (
             image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT,
@@ -61,8 +72,40 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                     (image_sha,model,version,status,payload) VALUES (?,?,?,?,?)""",
                     (sha,model,version,status,json.dumps(result,ensure_ascii=False)))
             report[status] += 1
+            if strategy == "v3":
+                _refine(recognition_service, path, root, sha, image, model, result, status, report)
     report["elapsed_seconds"] = round(time.monotonic()-started,3)
     return report
+
+def _refine(recognition_service, db_path, root, sha, image, model, tags, status, report):
+    """V3 附加步骤：失败不影响 V2 结果，只记录原因。"""
+    stats = report["v3"]
+    if status not in ("success", "review") or not isinstance(tags, dict):
+        stats["skipped"]["v2_" + status] = stats["skipped"].get("v2_" + status, 0) + 1
+        return
+    if recognition_service is None:
+        from nail_media.service.recognition.service import RecognitionService
+        recognition_service = RecognitionService(runs=db_path)
+    from nail_media.service.recognition.ingest import refine
+    stats["runs"] += 1
+    try:
+        outcome = refine(recognition_service, db_path, sha, image, model=model,
+                         content_type=tags.get("content_type"),
+                         design_visibility=tags.get("design_visibility"))
+    except Exception as exc:  # 识别链路的任何异常都不能影响已写入的 V2 标签
+        stats["skipped"]["v3_error:" + type(exc).__name__] = stats["skipped"].get("v3_error:" + type(exc).__name__, 0) + 1
+        report["errors"].append({"image_sha": sha, "v3_error": type(exc).__name__})
+        return
+    if outcome.applied:
+        stats["applied"] += 1
+        for field in outcome.applied_fields:
+            stats["fields"][field] = stats["fields"].get(field, 0) + 1
+    elif outcome.status != "success":
+        stats["review"] += 1
+    else:
+        key = outcome.reason
+        stats["skipped"][key] = stats["skipped"].get(key, 0) + 1
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -73,8 +116,9 @@ def main():
     p.add_argument("--fallback-model")
     p.add_argument("--representatives-only",action="store_true")
     p.add_argument("--force",action="store_true",help="重新识别已有标签（覆盖 image_tags，人工标签仍受保护）")
+    p.add_argument("--strategy",choices=("v2","v3"),default="v2",help="v2（默认，原行为）或 v3（追加甲型/甲长识别）")
     a = p.parse_args()
-    report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,fallback=a.fallback_model,representatives_only=a.representatives_only,force=a.force)
+    report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,fallback=a.fallback_model,representatives_only=a.representatives_only,force=a.force,strategy=a.strategy)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return int(bool(report["failed"]))
 
