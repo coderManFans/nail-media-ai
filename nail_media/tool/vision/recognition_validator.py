@@ -12,17 +12,9 @@ from nail_media.model.recognition_schema import (
 )
 
 CONTOUR_CUES = ("前缘", "角", "侧边", "末端", "轮廓", "收窄", "平直", "圆弧", "甲缘", "游离缘")
-LENGTH_BY_RATIO = ((0.2, "短甲"), (0.5, "中长甲"), (float("inf"), "长甲"))
 
-
-def expected_length(ratio):
-    """按标准 §3.2 的工作阈值给出期望甲长；阈值未经校准，仅用于一致性提示。"""
-    if ratio is None:
-        return None
-    for upper, label in LENGTH_BY_RATIO:
-        if ratio <= upper:
-            return label
-    return None
+# 阈值唯一来源在 geometry（N05）；此处仅复用，避免两处口径漂移。
+from nail_media.tool.vision.geometry import expected_length  # noqa: E402,F401
 
 
 def validate(output, *, content_type=None, design_visibility=None):
@@ -50,6 +42,10 @@ def validate(output, *, content_type=None, design_visibility=None):
     # REC-BR-003：可见指甲数量与证据要求
     if visible == 0 and (shape != "未知" or length != "未知"):
         issues.add("NO_VISIBLE_NAIL")
+    if content_type == "finished" and visible == 0:
+        issues.add("FINISHED_WITHOUT_VISIBLE_NAIL")
+    if visible == 0 and SINGLE_NAIL in reasons:
+        issues.add("SINGLE_NAIL_WITH_ZERO_VISIBLE")
     if visible == 1 and shape != "未知" and SINGLE_NAIL not in reasons:
         issues.add("SINGLE_NAIL_NOT_MARKED")
     if visible > 1 and MIXED in reasons and shape != "未知":

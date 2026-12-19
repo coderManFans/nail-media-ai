@@ -29,3 +29,7 @@
 - N02：新增 `sdd/specs/domains/nail-recognition/{spec.md,shape-length-standard.md}`（7 条 REC-BR 规则，标准 v0.1 待专业确认）。
 - 现状：V2 甲型未知 61.8%、仅用 3/8 类；17 条 manual_tags 实为 AI 采纳结果，不可作真值。
 - 阻塞：C1–C8 待用户确认；确认后才进入 N03/N04；未改生产链路与业务数据。
+- N03：Skill 包 + 哈希校验加载器（13 测试）；多图顺序 3/3。
+- N04：输出契约 + 14 码确定性校验（13 测试）。
+- N05：几何 ratio/ROI（16 测试）；库内 191/191 分辨率达标。
+- N06：append-only `recognition_runs` + 服务编排（10 测试）；端到端真实推理 3/3 判 review，无自动采纳。

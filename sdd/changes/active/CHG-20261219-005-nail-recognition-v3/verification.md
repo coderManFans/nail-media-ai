@@ -71,3 +71,18 @@
   - 稀缺类（方甲/杏仁甲/棺材甲/短圆甲/短甲）标注为"未评测"，不得以合成图或 AI 标签替代；
   - 允许用现有 17 条人工采纳标签做**回归一致性**对照，报告中必须标明"非真值"。
 - 后续可交付范围：契约/校验/加载器/几何/接口的工程正确性，加稳定性与回归一致性；生产策略切换仍禁止。
+
+## N05 几何 + N06 服务编排（2026-12-19）
+- 新增 `nail_media/tool/vision/geometry.py`（ratio 投影计算、7 类不可测量原因码、ROI clamp、分辨率门槛），
+  `nail_media/repository/recognition_runs.py`（append-only 表），
+  `nail_media/service/recognition/service.py`（Skill→模型→契约→校验→落库），
+  `nail_media/tool/llm/recognition_client.py`（本地 Ollama 多图适配器）。
+- 阈值口径收敛：`expected_length` 唯一实现在 geometry，validator 复用。
+- 校验器新增 2 条一致性规则：`FINISHED_WITHOUT_VISIBLE_NAIL`、`SINGLE_NAIL_WITH_ZERO_VISIBLE`。
+- Skill 包更新（review_reasons 收敛为 6 个枚举码 + 计数纪律），manifest 重建为 `cc5a8922…`。
+- 测试新增：`tests/test_vision_geometry.py` 16、`tests/test_recognition_service.py` 10、
+  `tests/test_recognition_output.py` +2。
+- 真实库分辨率统计：191/191 满足最小边 ≥64px（证据 `evidence/n05_roi_feasibility.py`）。
+- 端到端真实推理 3 张 finished：3/3 判为 `review`，未自动采纳；证据 `evidence/n05-n06-geometry-and-service.md`。
+- 累计：`pytest -q` → 384 passed；`validate.py --collected` → errors 0。
+- 未执行：关键点检测、ROI 二次推理、N08 接口、N09 前端、N10 真实指标（BLOCKED）。

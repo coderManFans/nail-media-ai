@@ -1,6 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
   "additionalProperties": false,
   "properties": {
     "nail_shape": {
@@ -13,7 +11,9 @@
         "尖甲",
         "棺材甲",
         "未知"
-      ]
+      ],
+      "title": "Nail Shape",
+      "type": "string"
     },
     "nail_length": {
       "enum": [
@@ -21,50 +21,72 @@
         "中长甲",
         "长甲",
         "未知"
-      ]
+      ],
+      "title": "Nail Length",
+      "type": "string"
     },
     "shape_evidence": {
-      "type": "string",
-      "maxLength": 500
+      "default": "",
+      "maxLength": 500,
+      "title": "Shape Evidence",
+      "type": "string"
     },
     "length_evidence": {
-      "type": "string",
-      "maxLength": 500
+      "default": "",
+      "maxLength": 500,
+      "title": "Length Evidence",
+      "type": "string"
     },
     "ratio": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
       ],
-      "minimum": 0
+      "default": null,
+      "title": "Ratio"
     },
     "visible_nails": {
-      "type": "integer",
+      "default": 0,
+      "maximum": 20,
       "minimum": 0,
-      "maximum": 20
-    },
-    "review_reasons": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "uniqueItems": true
+      "title": "Visible Nails",
+      "type": "integer"
     },
     "measurement_status": {
+      "default": "unavailable",
       "enum": [
         "measured",
         "unavailable"
-      ]
+      ],
+      "title": "Measurement Status",
+      "type": "string"
+    },
+    "review_reasons": {
+      "items": {
+        "enum": [
+          "SINGLE_NAIL",
+          "MIXED",
+          "SHAPE_UNCERTAIN",
+          "LENGTH_UNCERTAIN",
+          "MEASUREMENT_UNAVAILABLE",
+          "NON_FINISHED"
+        ],
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Review Reasons",
+      "type": "array"
     }
   },
   "required": [
     "nail_shape",
-    "nail_length",
-    "shape_evidence",
-    "length_evidence",
-    "ratio",
-    "visible_nails",
-    "review_reasons",
-    "measurement_status"
-  ]
+    "nail_length"
+  ],
+  "title": "NailRecognitionOutput",
+  "type": "object"
 }

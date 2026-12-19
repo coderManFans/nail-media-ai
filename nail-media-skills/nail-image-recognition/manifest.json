@@ -12,14 +12,14 @@
     "examples/ambiguous.json": "59ffdd0148bad3e2962cfed69f1d5b8937cdc92ea6cc43936fa0df3c49b8c360",
     "examples/invalid_single_nail.json": "838d9eac21a86e21f1061d22cafdbbfdf1261741e956e0db4c5ffea86f07e652",
     "examples/valid.json": "f5e3e6f3ac221c9d7092d16bf3ef01296620a1d7fc9ed93e5285d1d5f27932d4",
-    "prompts/recognize.md": "9f3a9d1d0e5f1c3dfd08351789fefb93d168748d1e12559ca21ce1250281a2ba",
+    "prompts/recognize.md": "d24d8b5359060ce646b899ac63422d6fe9c6491962930f4769bf1db46bca165f",
     "prompts/review.md": "f25070b7de848f9481931eb5301ad69b650bf571a9e475b5f6cb891eedfd3b8e",
     "references/rules.md": "502f8a26753e6981874f2ef09d0fa390aef0de1cdaecfa0d1ea577b9ca49cef2",
-    "schemas/output.schema.json": "158454f1557550ada1642d75d29542e61b7bda174d74ab2f8ab076cee43ace3e",
+    "schemas/output.schema.json": "171ae012c8cb6a9eaf621f5ccf726e1fdf2f25cb0293ca842d0e73d8d25b37fb",
     "scripts/build_manifest.py": "407b25d834fed6cfd87c8843e2aaa238773bf388d92b8302eb79c935e36c463a",
     "scripts/validate_output.py": "a666c02101a72272ab12cf3888e0fc8be689738f55f49a6a4c09c78f723691e0"
   },
-  "hash": "8c6dcaded6f0597139cc6b50e747cddba0762cbdc23466cbd245ec605b77ceb9",
+  "hash": "cc5a8922bd149f1c74a5e4bdd365473a9274e94df3ba97a8065a34900ad6461a",
   "name": "nail-image-recognition",
   "version": "0.1.0"
 }

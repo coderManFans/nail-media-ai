@@ -115,3 +115,15 @@ def test_run_record_validates_sha_and_strategy():
 
 def test_normalized_is_stable():
     assert ok(review_reasons=[SHAPE_UNCERTAIN, SHAPE_UNCERTAIN, MIXED]).normalized()["review_reasons"] == sorted([MIXED, SHAPE_UNCERTAIN])
+
+
+def test_finished_image_without_visible_nail_is_flagged():
+    assert "FINISHED_WITHOUT_VISIBLE_NAIL" in validate(ok(visible_nails=0), content_type="finished")
+
+
+def test_zero_visible_nail_cannot_claim_single_nail():
+    issues = validate(ok(visible_nails=0, nail_shape="未知", nail_length="未知",
+                         ratio=None, measurement_status="unavailable",
+                         review_reasons=[SINGLE_NAIL, "SHAPE_UNCERTAIN", "LENGTH_UNCERTAIN",
+                                         "MEASUREMENT_UNAVAILABLE"]))
+    assert "SINGLE_NAIL_WITH_ZERO_VISIBLE" in issues

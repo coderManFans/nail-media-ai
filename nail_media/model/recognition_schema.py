@@ -10,16 +10,19 @@ from pydantic import BaseModel, ConfigDict, Field
 SHAPES = ("短圆甲", "圆甲", "杏仁甲", "方甲", "方圆甲", "尖甲", "棺材甲", "未知")
 LENGTHS = ("短甲", "中长甲", "长甲", "未知")
 
-# 审核原因码（稳定字符串，前后端共用）
+# 审核原因码（稳定字符串，前后端共用；模型只能从这些码中选择）
 SINGLE_NAIL = "SINGLE_NAIL"
 MIXED = "MIXED"
 SHAPE_UNCERTAIN = "SHAPE_UNCERTAIN"
 LENGTH_UNCERTAIN = "LENGTH_UNCERTAIN"
 MEASUREMENT_UNAVAILABLE = "MEASUREMENT_UNAVAILABLE"
+NON_FINISHED = "NON_FINISHED"
+REASON_CODES = (SINGLE_NAIL, MIXED, SHAPE_UNCERTAIN, LENGTH_UNCERTAIN,
+                MEASUREMENT_UNAVAILABLE, NON_FINISHED)
 
 
 class RecognitionOutput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", title="NailRecognitionOutput")
 
     nail_shape: Literal[SHAPES]
     nail_length: Literal[LENGTHS]
@@ -28,7 +31,7 @@ class RecognitionOutput(BaseModel):
     ratio: float | None = Field(default=None, ge=0)
     visible_nails: int = Field(default=0, ge=0, le=20)
     measurement_status: Literal["measured", "unavailable"] = "unavailable"
-    review_reasons: list[str] = Field(default_factory=list, max_length=10)
+    review_reasons: list[Literal[REASON_CODES]] = Field(default_factory=list, max_length=10)
 
     def normalized(self):
         """去重审核原因并按字典序稳定排序，便于快照比对。"""

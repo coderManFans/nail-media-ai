@@ -23,7 +23,12 @@
       "status": "partial",
       "tests": [
         "tests/test_recognition_output.py::test_measurement_consistency",
-        "tests/test_recognition_output.py::test_length_ratio_working_thresholds"
+        "tests/test_recognition_output.py::test_length_ratio_working_thresholds",
+        "tests/test_vision_geometry.py::test_unmeasurable_cases_return_reason",
+        "tests/test_vision_geometry.py::test_ratio_matches_definition"
+      ],
+      "evidence": [
+        "evidence/n05-n06-geometry-and-service.md"
       ]
     },
     "REC-BR-005": {
@@ -39,7 +44,8 @@
       "status": "partial",
       "tests": [
         "tests/test_skill_loader.py::test_tampered_file_is_rejected",
-        "tests/test_skill_loader.py::test_version_mismatch_and_missing_manifest"
+        "tests/test_skill_loader.py::test_version_mismatch_and_missing_manifest",
+        "tests/test_recognition_service.py::test_missing_skill_fails_loudly_without_fallback"
       ]
     },
     "REC-BR-007": {

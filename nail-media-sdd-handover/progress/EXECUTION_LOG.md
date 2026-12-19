@@ -40,3 +40,4 @@
 | 2026-12-19 05:10 | V3 N01/N02 | bcbc238 | 新建 CHG-20261219-005 + nail-recognition 领域；实现 dHash 分组与评测集导出；产出分类标准 v0.1 与 Review 报告 | 315 passed；validator errors 0；导出 191 样本 dev132/locked59；标签全空 | sdd/changes/active/CHG-20261219-005-nail-recognition-v3/ | 人工标注、真实推理、准确率 NOT_RUN；待确认 C1-C8 |
 | 2026-12-19 05:40 | V3 N02 确认 | 1c3b382 | C1-C8 全部确认；标准升 v0.2；补 Kappa 工具与枚举一致性测试 | 330 passed；validator errors 0；preview-40 生成 | CHG-20261219-005 | 人工标注与真实推理仍 NOT_RUN |
 | 2026-12-19 06:05 | V3 N04 | a29c69e | 新增 RecognitionOutput/RecognitionRun 契约与 14 码校验器 | 343 passed；validator errors 0 | CHG-20261219-005 | 真实推理未执行；N03/N05-N10 未开始 |
+| 2026-12-19 07:10 | V3 N05+N06 | 27ca1f4 | 几何测量/ROI、append-only recognition_runs、服务编排、Ollama 多图适配器 | 384 passed；validator errors 0；真实推理 3/3 进 review | CHG-20261219-005 | 关键点未实现；准确率 BLOCKED |
