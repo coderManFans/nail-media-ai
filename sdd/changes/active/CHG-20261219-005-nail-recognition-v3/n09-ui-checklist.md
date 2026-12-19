@@ -393,3 +393,18 @@ validate errors 0。
 验证：pytest **508 passed**（新增 10 例：search 命令构造/平台映射/缺关键词/项目缺失/退出码/provenance/
 execute 分发/关键词任务保存与互斥/未登录拦截）、vitest **28 passed**、`vue-tsc` 无错误、build 成功、
 validate errors 0。
+
+## 20. 立即执行不再弹浏览器
+
+负责人截图显示点"立即执行"会弹出新窗口（Chrome 顶部"自动测试软件正在控制 Chrome"）。
+
+- 原因：MediaCrawler `HEADLESS/CDP_HEADLESS` 默认 False 且 `ENABLE_CDP_MODE=True`，我们的命令行
+  又写死 `--headless false`。
+- 处理：采集运行默认 `--headless true`（后台静默）；任务新增"运行时显示浏览器"开关，默认关，
+  排查风控/验证码时才开。扫码登录仍必须可见浏览器，不受影响。
+- 真实验证：`--headless true` + 关键词"美甲" limit 2 → `Xhs Crawler finished`，产出
+  `search_contents_2026-12-19.jsonl`，无窗口。
+- 顺带修正：`test_collection_live_task` 原先用真实素材库根目录，本机有任务在跑时撞生产锁（409），
+  改为独立临时根目录。
+
+验证：pytest **511 passed**、vitest **29 passed**、`vue-tsc` 无错误、build 成功、validate errors 0。

@@ -78,6 +78,17 @@ describe('Collection live task form', () => {
     wrapper.unmount()
   })
 
+  it('keeps the browser hidden by default and explains the escape hatch', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书美甲发现'))!
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('运行时显示浏览器')
+    expect(text).toContain('默认后台静默运行，不弹浏览器窗口')
+    wrapper.unmount()
+  })
+
   it('lets an operator enter links for a live task and saves them as ids', async () => {
     const wrapper = await mountPage()
     const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书实时'))!

@@ -96,3 +96,28 @@ def test_execute_dispatches_keyword_search(project, tmp_path, monkeypatch):
     report = orchestrator.execute({"id": "t", "platform": "xiaohongshu", "keyword": "美甲",
                                    "mode": "search", "limit": 5}, tmp_path / "lib")
     assert report["status"] == "success" and calls == [("search", "美甲")]
+
+
+def test_runs_headless_by_default_so_no_browser_pops_up(project, tmp_path):
+    calls = []
+    runner_module.search(task(), tmp_path / "lib", runner=capture(calls),
+                         importer=lambda *a, **k: {"posts": 1, "errors": []})
+    command = calls[0]["command"]
+    assert command[command.index("--headless") + 1] == "true"
+
+
+def test_task_can_ask_for_a_visible_browser(project, tmp_path):
+    calls = []
+    runner_module.search(task(show_browser=True), tmp_path / "lib", runner=capture(calls),
+                         importer=lambda *a, **k: {"posts": 1, "errors": []})
+    command = calls[0]["command"]
+    assert command[command.index("--headless") + 1] == "false"
+
+
+def test_detail_also_runs_headless_unless_asked(project, tmp_path):
+    calls = []
+    runner_module.collect({"id": "t", "platform": "xiaohongshu", "limit": 2,
+                           "specified_ids": ["68a1b2c3"]}, tmp_path / "lib",
+                          runner=capture(calls), importer=lambda *a, **k: {"posts": 1, "errors": []})
+    command = calls[0]["command"]
+    assert command[command.index("--headless") + 1] == "true"

@@ -19,6 +19,9 @@ def client(tmp_path, monkeypatch):
     config.write_text(json.dumps({"root": str(tmp_path / "library"), "tasks": []}), encoding="utf-8")
     monkeypatch.setattr(collection_admin, "CONFIG", config)
     monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
+    # 本机可能真有一个采集任务在跑（会占用生产锁），测试必须用独立的临时根目录
+    (tmp_path / "library").mkdir()
+    monkeypatch.setenv("NAIL_MEDIA_ROOT", str(tmp_path / "library"))
     monkeypatch.setattr(login_runner, "status",
                         lambda platform: {"running": False, "supported": False, "pid": None,
                                           "started_at": None, "log": None, "platform": platform})

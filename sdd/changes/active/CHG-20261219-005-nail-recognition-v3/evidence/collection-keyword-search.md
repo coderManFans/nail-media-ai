@@ -38,3 +38,20 @@
 2. 抖音 `search` 同样可跑，但当前抖音登录态已失效，未做真实运行验证。
 3. 关键词搜索依赖登录态；未登录时任务返回 `blocked` + 诊断码 `login`，不会静默跳过。
 4. 内容相关性由平台搜索决定，我们只做 URL/ID 校验与去重，没有额外语义过滤。
+
+## 补充：点"立即执行"会弹出浏览器（2026-12-19 20:25）
+
+负责人反馈：点"立即执行"弹出新浏览器窗口（Chrome 顶部提示"自动测试软件正在控制 Chrome"）。
+
+原因：MediaCrawler 的 `HEADLESS = False` / `CDP_HEADLESS = False` 且 `ENABLE_CDP_MODE = True`，
+默认用真实 Chrome（CDP）跑；我们的命令行原本固定 `--headless false`，所以每次都弹窗。
+
+处理：默认改为后台静默（`--headless true`），任务表新增"运行时显示浏览器"开关
+（默认关；排查风控/验证码时手动打开 → `--headless false`）。登录引导仍然可见浏览器
+（扫码必须看得见），只影响 detail/search 的采集运行。
+
+真实验证（沙箱 `/tmp/nail-headless-test`）：`--headless true` + 关键词"美甲" limit 2
+→ `Xhs Crawler finished`，生成 `search_contents_2026-12-19.jsonl`，无浏览器窗口弹出。
+
+顺带修了一个测试污染问题：`test_collection_live_task` 之前用真实素材库根目录，
+本机真有采集任务在跑时会撞上生产锁（409），现在改用独立临时根目录（`NAIL_MEDIA_ROOT`）。

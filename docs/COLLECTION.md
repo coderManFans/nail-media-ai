@@ -55,6 +55,10 @@ A task collects in exactly one of three ways; the mode follows the fields, there
 | `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list |
 | 百度 | `keyword` | not required | public image search |
 
+Runs are headless by default: no browser window appears. Tick the task's 运行时显示浏览器
+(`show_browser`) only when a captcha or risk check needs a human, which passes `--headless false`.
+The QR login path always shows the browser on purpose.
+
 `keyword` and `input` are mutually exclusive for 小红书/抖音: a keyword means discovery, a directory
 means import. Xiaohongshu returns a fixed 20-post page, so the upstream count is raised to 20 while the
 imported amount is still capped by `limit`.

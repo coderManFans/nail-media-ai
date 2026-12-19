@@ -33,6 +33,11 @@ def collect(task, root, *, runner=subprocess.run, importer=import_batch):
 PLATFORM_CODES = {"xiaohongshu": "xhs", "douyin": "dy"}
 
 
+def _headless(task):
+    """默认静默运行；任务显式要求看浏览器（排查风控/验证码）时才弹窗。"""
+    return "false" if task.get("show_browser") else "true"
+
+
 def _base_command(task, platform, mode, directory):
     return ["uv", "run", "main.py", "--platform", PLATFORM_CODES[platform],
             "--lt", "qrcode", "--type", mode,
@@ -40,7 +45,7 @@ def _base_command(task, platform, mode, directory):
             "--max_concurrency_num", "1", "--get_comment", "false",
             "--get_sub_comment", "false", "--get_media", "true",
             "--save_data_option", "jsonl", "--save_data_path", str(directory),
-            "--headless", "false"]
+            "--headless", _headless(task)]
 
 
 def _import(directory, root, task, platform, importer):
