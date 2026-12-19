@@ -21,6 +21,7 @@ export type RecognitionRun = {
 
 export type SkillStatus = {
   ready: boolean
+  writes_enabled?: boolean
   name?: string
   version?: string
   hash?: string

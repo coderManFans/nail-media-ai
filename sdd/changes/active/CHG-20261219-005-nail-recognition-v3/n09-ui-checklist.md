@@ -69,3 +69,17 @@
 - 新增单测"does not leak raw response bodies into the UI"（断言页面不含 `{"detail"`）。
 
 验证：`npx vitest run` 6 passed、`vue-tsc --noEmit` 无错误、`npm run build` 成功。
+
+## 8. 实机验收缺陷修复（第二轮）
+
+**缺陷 UI-DEF-02**（负责人实机截图发现）：后端未设置 `NAIL_MEDIA_ENABLE_WRITES=1` 时，
+点击"运行识别"才暴露 403，用户需自行猜到原因。
+
+修复：
+- `GET /api/recognition/skill` 新增 `writes_enabled`（默认 `False`，仅当环境变量为 `1`）；
+- 前端在 `ready && !writes_enabled` 时提前展示黄色提示"识别写操作未开启"并给出
+  `NAIL_MEDIA_ENABLE_WRITES=1` 的重启命令，同时禁用"运行识别"按钮；
+- 后端测试 `test_skill_status_reports_writes_disabled`，前端测试
+  "explains how to enable writes instead of failing with 403 later"。
+
+验证：pytest 414 passed、vitest 7 passed、`vue-tsc` 无错误、`npm run build` 成功。

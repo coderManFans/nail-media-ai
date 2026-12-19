@@ -5,7 +5,7 @@ import RecognitionPanel from '../src/components/recognition/RecognitionPanel.vue
 config.global.renderStubDefaultSlot = true
 
 const SHA = 'c'.repeat(64)
-const skillOk = {ready: true, name: 'nail-image-recognition', version: '0.1.0', hash: 'a'.repeat(64),
+const skillOk = {ready: true, writes_enabled: true, name: 'nail-image-recognition', version: '0.1.0', hash: 'a'.repeat(64),
   files: 18, assets: [{label: '方甲', approved: false}, {label: '圆甲', approved: false}]}
 const runReview = {
   run_id: 'run-1', image_sha: SHA, status: 'review', status_label: '需人工审核',
@@ -67,6 +67,17 @@ describe('RecognitionPanel', () => {
     expect(text).toContain('识别资源不可用')
     expect(text).toContain('HTTP 404')
     expect(text).not.toContain('{"detail"')
+  })
+
+  it('explains how to enable writes instead of failing with 403 later', async () => {
+    mockFetch({'/recognition/skill': () => ({...skillOk, writes_enabled: false}),
+      '/recognition/runs': () => ({items: []})})
+    const wrapper = mount(RecognitionPanel, {props: {imageSha: SHA}})
+    await flushPromises()
+    expect(wrapper.text()).toContain('识别写操作未开启')
+    expect(wrapper.text()).toContain('NAIL_MEDIA_ENABLE_WRITES=1')
+    const button = wrapper.find('button')
+    expect(button.attributes('disabled')).toBeDefined()
   })
 
   it('warns when the skill package is unavailable', async () => {

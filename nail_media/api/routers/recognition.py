@@ -2,6 +2,7 @@
 
 只暴露结构化字段与可读标签，不返回原始 JSON 字符串；写入需 Origin + 写开关校验。
 """
+import os
 import sqlite3
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -102,12 +103,14 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.get("/api/recognition/skill")
     def skill_status():
+        writes = os.environ.get("NAIL_MEDIA_ENABLE_WRITES") == "1"
         try:
             skill = skill_loader.load()
         except skill_loader.SkillUnavailableError as exc:
-            return {"ready": False, "code": exc.code, "detail": exc.detail}
+            return {"ready": False, "writes_enabled": writes, "code": exc.code, "detail": exc.detail}
         assets = skill.assets()
-        return {"ready": True, "name": "nail-image-recognition", "version": skill.version,
+        return {"ready": True, "writes_enabled": writes,
+                "name": "nail-image-recognition", "version": skill.version,
                 "hash": skill.hash, "files": len(skill.files),
                 "assets": [{"label": item["label"], "approved": item["approved"]} for item in assets]}
 

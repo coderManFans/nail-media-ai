@@ -45,6 +45,7 @@ def client(tmp_path, monkeypatch):
 
 def test_skill_status_is_structured(client):
     body = client.get("/api/recognition/skill").json()
+    assert body["writes_enabled"] is True
     assert body["ready"] is True
     assert body["version"] == "0.1.0" and len(body["hash"]) == 64
     assert all({"label", "approved"} == set(item) for item in body["assets"])
@@ -116,3 +117,9 @@ def test_openapi_still_contains_previous_paths(tmp_path):
     paths = set(app.openapi()["paths"])
     assert {"/api/recognition/runs", "/api/recognition/skill"} <= paths
     assert {"/api/health", "/api/assets", "/api/search"} <= paths
+
+
+def test_skill_status_reports_writes_disabled(tmp_path, monkeypatch):
+    monkeypatch.delenv("NAIL_MEDIA_ENABLE_WRITES", raising=False)
+    body = TestClient(make_app(tmp_path)).get("/api/recognition/skill").json()
+    assert body["ready"] is True and body["writes_enabled"] is False

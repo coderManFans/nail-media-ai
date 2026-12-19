@@ -13,6 +13,8 @@ const error = ref('')
 const showTechnical = ref('')
 
 const ready = computed(() => !!skill.value?.ready)
+const writesEnabled = computed(() => skill.value?.writes_enabled !== false)
+const canRun = computed(() => !!props.imageSha && ready.value && writesEnabled.value)
 const assetCount = computed(() => skill.value?.assets?.length ?? 0)
 const approvedCount = computed(() => skill.value?.assets?.filter((item) => item.approved).length ?? 0)
 const skillHint = computed(() => {
@@ -83,9 +85,14 @@ defineExpose({run, loadHistory, loadSkill})
       <h3>甲型甲长专项识别</h3>
       <el-tag :type="ready ? 'success' : 'warning'" size="small">{{ ready ? '资源就绪' : '资源不可用' }}</el-tag>
       <span class="muted">{{ skillHint }}</span>
-      <el-button type="primary" size="small" :disabled="!imageSha || !ready" :loading="busy" @click="run">运行识别</el-button>
+      <el-button type="primary" size="small" :disabled="!canRun" :loading="busy" @click="run">运行识别</el-button>
     </div>
     <p class="muted">识别结果仅作候选，需人工确认；本页不展示模型自评置信度，也不代表准确率。</p>
+
+    <el-alert v-if="ready && !writesEnabled" type="warning" show-icon :closable="false"
+              title="识别写操作未开启">
+      <template #default>后端未开启本地写入，运行识别会被拒绝。请以 NAIL_MEDIA_ENABLE_WRITES=1 重启后端服务后刷新本页。</template>
+    </el-alert>
 
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false">
       <template #default>请确认后端已重启到最新版本、本地模型服务可用、素材存在且识别资源包完整。</template>
