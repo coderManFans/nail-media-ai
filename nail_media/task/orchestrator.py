@@ -10,7 +10,7 @@ from nail_media.repository.task_runs import TaskRuns
 from nail_media.common.failure_policy import diagnose, classify
 from nail_media.tool.crawler.icrawler_engine import run_icrawler_task
 from nail_media.tool.crawler.mediacrawler_import import import_batch
-from nail_media.tool.crawler.mediacrawler_runner import collect
+from nail_media.tool.crawler.mediacrawler_runner import collect, search
 from nail_media.service.archive.sync import sync
 from nail_media.tool.tiktok.tiktok_batch import run_batch
 from nail_media.tool.tiktok.tiktok_discovery import discover, ManifestProvider
@@ -39,13 +39,16 @@ def execute(task, root):
     platform = task["platform"]
     if platform == "baidu":
         return run_icrawler_task(task, Catalog(root / "catalog.sqlite3"), root)
-    if platform in {"douyin","xiaohongshu"} and (task.get("mode") == "detail"
-                                                or task.get("specified_ids")):
+    live_mode = ("detail" if task.get("specified_ids") else
+                 "search" if task.get("mode") == "search" or
+                 (task.get("keyword") and not task.get("input")) else None)
+    if platform in {"douyin","xiaohongshu"} and live_mode:
+        # 实时采集（指定内容 / 按关键词发现）都必须先登录
         try:
             sessions.require_login(platform, task.get("project"))
         except PermissionError as exc:
             return {"status":"blocked","errors":["login"],"detail":str(exc)}
-        return collect(task, root)
+        return search(task, root) if live_mode == "search" else collect(task, root)
     source = Path(task["input"])
     if not source.exists():
         return {"status":"unconfigured","errors":["missing_input"]}

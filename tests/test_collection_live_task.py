@@ -94,3 +94,27 @@ def test_execute_blocks_live_task_without_login(tmp_path, monkeypatch):
     report = execute(task, tmp_path / "library")
     assert report["status"] == "blocked" and report["errors"] == ["login"]
     assert "登录" in report["detail"]
+
+
+def test_keyword_discovery_task_is_saved_as_search_mode(client):
+    """按关键词发现：小红书/抖音填关键词即走 MediaCrawler search 模式。"""
+    response = create(client, keyword="美甲", input="", specified_ids=[])
+    assert response.status_code == 200
+    task = read_tasks()[0]
+    assert task["mode"] == "search" and task["keyword"] == "美甲" and "input" not in task or task["input"] == ""
+    assert sessions.task_mode(task) == "search"
+    # search 模式同样需要登录（不是免登录模式）
+    assert "search" not in sessions.LOGIN_FREE_MODES
+
+
+def test_keyword_and_import_directory_are_exclusive(client):
+    response = create(client, keyword="美甲", input="../MediaCrawler/data/xhs")
+    assert response.status_code == 422
+    assert "不能同时填写" in response.json()["detail"]
+
+
+def test_keyword_search_task_requires_login_before_execution(client, monkeypatch):
+    monkeypatch.setattr(sessions, "session_present", lambda platform, project=None: (False, True))
+    task_id = create(client, keyword="美甲", input="", specified_ids=[]).json()[0]["id"]
+    response = client.post("/api/jobs", json={"kind": "collection", "task_id": task_id}, headers=ORIGIN)
+    assert response.status_code == 409 and "登录" in response.json()["detail"]

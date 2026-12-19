@@ -7,6 +7,8 @@ const tasks = [
   {id: 'xhs-1', name: '小红书美甲', platform: 'xiaohongshu', input: '../x', limit: 10, enabled: true, scheduled: false},
   {id: 'xhs-live', name: '小红书实时', platform: 'xiaohongshu', specified_ids: ['68a1b2c3'],
    limit: 10, enabled: true, scheduled: false},
+  {id: 'xhs-search', name: '小红书美甲发现', platform: 'xiaohongshu', keyword: '美甲',
+   mode: 'search', limit: 10, enabled: true, scheduled: false},
 ]
 // 当前配置：小红书走本地导入、TikTok 走链接清单（都无需登录），抖音走实时抓取（需要登录）
 const sessions = {items: [
@@ -55,8 +57,24 @@ describe('Collection live task form', () => {
     const rows = wrapper.findAll('.el-table__row')
     const live = rows.find((row) => row.text().includes('小红书实时'))!
     const imported = rows.find((row) => row.text().includes('小红书美甲'))!
+    const discovered = rows.find((row) => row.text().includes('小红书美甲发现'))!
     expect(live.text()).toContain('实时采集')
     expect(imported.text()).toContain('本地导入')
+    expect(discovered.text()).toContain('关键词发现')
+    wrapper.unmount()
+  })
+
+  it('offers keyword discovery for nail content', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书美甲发现'))!
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    // 关键词发现是默认方式，关键词输入框应该带着已保存的关键词
+    const input = [...document.querySelectorAll('input')]
+      .find((node) => (node as HTMLInputElement).value === '美甲') as HTMLInputElement
+    expect(input).toBeTruthy()
+    const hints = document.body.textContent ?? ''
+    expect(hints).toContain('按关键词搜索并下载匹配内容的图片')
     wrapper.unmount()
   })
 

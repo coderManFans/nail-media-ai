@@ -40,7 +40,9 @@ PLATFORMS = {
 SESSION_COOKIES = {"xiaohongshu": ("web_session",), "douyin": ("sessionid", "sessionid_ss"),
                    "tiktok": ("sessionid", "sessionid_ss")}
 LOGIN_FREE_MODES = {"import", "link_list"}
-MODES = ("live", "import", "link_list")
+# live = 实时抓取（指定内容）；search = 按关键词实时发现（同样需要登录）
+LIVE_MODES = {"live", "search"}
+MODES = ("live", "search", "import", "link_list")
 
 
 def project_dir(project=None):
@@ -134,16 +136,18 @@ def status(platform, project=None, *, mode=None):
 
 
 def task_mode(task):
-    """判断采集任务属于哪种模式：实时抓取 / 本地导入 / 链接清单。"""
+    """判断采集任务属于哪种模式：实时(指定内容) / 关键词发现 / 本地导入 / 链接清单。"""
     if task.get("mode") in MODES:
         return task["mode"]
-    if task.get("specified_ids") or task.get("project"):
+    if task.get("specified_ids"):
         return "live"
     source = str(task.get("input") or "")
     if source.endswith(".json"):
         return "link_list"
     if source:
         return "import"
+    if task.get("keyword") and task.get("platform") in ("xiaohongshu", "douyin"):
+        return "search"
     return "live"
 
 
@@ -155,7 +159,7 @@ def all_status(project=None, tasks=()):
         if platform:
             # 同一平台多个任务时，只要有一个需要登录的模式，就按需要登录提示
             mode = task_mode(task)
-            if modes.get(platform) != "live":
+            if modes.get(platform) not in LIVE_MODES:
                 modes[platform] = mode
     return [status(platform, project, mode=modes.get(platform)) for platform in PLATFORMS]
 

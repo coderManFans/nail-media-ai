@@ -157,16 +157,23 @@ def register(app: FastAPI, ctx) -> None:
         ctx.check_write(request)
         if body.scheduled and not body.enabled:
             body.scheduled = False
-        # 三条完全不同的采集路径，必须显式区分：实时（指定内容）/ 本地导入 / 链接清单
-        live = body.platform in ('xiaohongshu', 'douyin') and bool(body.specified_ids)
-        if body.platform in ('xiaohongshu', 'douyin') and not live and not body.input.strip():
-            raise HTTPException(422, '小红书/抖音需要填写"链接或 ID"（实时采集）或"本地导入目录"')
-        if live and len(body.specified_ids) > body.limit:
+        # 四条采集路径必须能区分：指定内容 / 关键词发现 / 本地导入 / 链接清单
+        social = body.platform in ('xiaohongshu', 'douyin')
+        discover = social and bool(body.specified_ids)
+        keyword_search = social and not discover and bool(body.keyword.strip())
+        if social and not (discover or keyword_search or body.input.strip()):
+            raise HTTPException(422, '小红书/抖音需要选择采集方式：链接或 ID（实时采集）、'
+                                     '关键词（按关键词发现）或本地导入目录')
+        if discover and len(body.specified_ids) > body.limit:
             raise HTTPException(422, '指定的内容条数不能超过单次采集数量')
-        if not body.name.strip() or (body.platform in ('baidu', 'tiktok') and not body.keyword.strip()):
-            raise HTTPException(422, '缺少任务配置')
+        if keyword_search and body.input.strip():
+            raise HTTPException(422, '关键词发现与本地导入目录不能同时填写')
+        if not body.name.strip():
+            raise HTTPException(422, '缺少任务名称')
         if body.platform == 'baidu' and not body.keyword.strip():
             raise HTTPException(422, '百度图片采集需要关键词')
+        if body.platform == 'tiktok' and not body.keyword.strip():
+            raise HTTPException(422, 'TikTok 链接清单需要关键词作为检索主题')
         root.mkdir(parents=True, exist_ok=True)
         try:
             with (root/'production.lock').open('a') as guard:
@@ -181,11 +188,15 @@ def register(app: FastAPI, ctx) -> None:
                     data['mode'] = 'detail'
                     data['input'] = ''
                     data.pop('project', None)      # 路径统一由 sessions.project_dir 解析
+                elif data.get('keyword', '').strip() and not data.get('input', '').strip() \
+                        and data.get('platform') in ('xiaohongshu', 'douyin'):
+                    data['mode'] = 'search'        # 按关键词实时发现
+                    data.pop('project', None)
                 else:
                     data.pop('mode', None)
                     # 实时任务不能被悄悄改成导入任务（那会变成"看起来配好了但采不到"）
-                    if old and old.get('mode') == 'detail':
-                        raise HTTPException(422, '实时采集任务必须保留指定的链接或 ID')
+                    if old and old.get('mode') in ('detail', 'search'):
+                        raise HTTPException(422, '实时采集任务必须保留链接或 ID，或保留关键词')
                 if old:
                     if old['platform'] != body.platform:
                         raise HTTPException(422, 'Platform cannot change')

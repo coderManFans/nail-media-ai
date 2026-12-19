@@ -372,3 +372,24 @@ vitest **25 passed**、`vue-tsc` 无错误、validate errors 0。
 验证：pytest **498 passed**（新增 7 例实时任务：保存/互斥/校验/编辑/未登录拦截/执行入口拦截）、
 vitest **27 passed**（新增 2 例：采集方式列、链接输入保存）、`vue-tsc` 无错误、build 成功、
 validate errors 0。
+
+## 19. 按关键词自动发现（负责人要求："这个是要的"）
+
+之前文档里写着"小红书/抖音关键词搜索未实现"，导致实时采集只能手贴链接，实际不可用。
+本项补齐 search 模式：
+
+| 项 | 结果 |
+|---|---|
+| 采集方式 | 小红书/抖音三选一：关键词发现 / 实时采集（指定内容）/ 本地导入；列表显示"采集方式" |
+| 命令 | `--type search --keywords <kw> --start 1 --crawler_max_notes_count N --get_media true --save_data_option jsonl` |
+| 与 detail 共用 | `_base_command()` / `_import()` 统一构造，避免两份命令漂移 |
+| 登录约束 | `search` 属于 `LIVE_MODES`，未登录 → `blocked` + 诊断 `login`；界面 409 提示 |
+| 校验 | 关键词与本地导入目录互斥（422）；实时/发现任务不能被改成导入任务 |
+| 真实运行 | 关键词"美甲"、limit 3 → 3 post / 6 image / 6 video，95 秒，success，写入 `/tmp/nail-search-sandbox`，真实库未动 |
+| 相关性 | 抓到"复古红""碎钻紫豹纹""水光碎钻"等美甲内容，符合预期 |
+
+限制：小红书按页返回 20 条，实际抓取可能多于导入条数；抖音 search 未做真实运行（登录态已失效）。
+
+验证：pytest **508 passed**（新增 10 例：search 命令构造/平台映射/缺关键词/项目缺失/退出码/provenance/
+execute 分发/关键词任务保存与互斥/未登录拦截）、vitest **28 passed**、`vue-tsc` 无错误、build 成功、
+validate errors 0。

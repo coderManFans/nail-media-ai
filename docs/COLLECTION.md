@@ -50,14 +50,21 @@ A task collects in exactly one of three ways; the mode follows the fields, there
 | Mode | Fields | Login | What it does |
 | --- | --- | --- | --- |
 | `live` (实时采集) | 小红书/抖音: `specified_ids` (links or IDs) → saved as `mode: "detail"` | required | MediaCrawler opens the browser and fetches those notes/videos |
+| `search` (关键词发现) | 小红书/抖音: `keyword` only → saved as `mode: "search"` | required | MediaCrawler searches the keyword, downloads matching media, imports the first `limit` posts |
 | `import` (本地导入) | `input`: directory of already-exported files | not required | imports existing files only |
 | `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list |
 | 百度 | `keyword` | not required | public image search |
+
+`keyword` and `input` are mutually exclusive for 小红书/抖音: a keyword means discovery, a directory
+means import. Xiaohongshu returns a fixed 20-post page, so the upstream count is raised to 20 while the
+imported amount is still capped by `limit`.
 
 A live task never carries `input`, and a detail task cannot be switched back to import from the UI
 (422 "实时采集任务必须保留指定的链接或 ID") - that combination would look configured while
 collecting nothing. `project` is optional: the MediaCrawler directory is resolved by
 `sessions.project_dir()` (task → `NAIL_MEDIA_CRAWLER_PROJECT` → repo sibling directory).
 
-Keyword search for 小红书/抖音 is **not** implemented: live collection requires the exact notes or
-videos. 立即执行 on a live task answers 409 while the platform is not logged in.
+Keyword search (`search` mode) is implemented for 小红书 and 抖音 through MediaCrawler's search mode;
+verified on 2026-12-19 with keyword 美甲: 3 posts, 6 images, 6 videos, 95 s, status success, run into a
+sandbox root instead of the real library. 立即执行 on a live or search task answers 409 while the
+platform is not logged in.
