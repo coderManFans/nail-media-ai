@@ -39,3 +39,4 @@
 - N10：**BLOCKED**（无独立人工真值，D-NR-09）。
 - N07：指标框架完成（13 测试），真实集上输出 NO_TRUTH；真实指标 BLOCKED。
 - N09：识别复核页 + Vitest（5 测试）+ 构建通过；浏览器实机验收未做。
+- 整体验收：`round-acceptance.md`，变更集状态 `verifying`；工程范围门禁全绿，业务准确率 BLOCKED。

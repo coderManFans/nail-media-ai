@@ -120,3 +120,10 @@
   `tests/RecognitionPanel.spec.ts` 5 passed；`npm run build` 成功；`vue-tsc --noEmit` 无错误。
 - UI 验收清单：`n09-ui-checklist.md`（组件、字段映射、空/加载/错误状态、原始格式例外、技术指标隔离）。
 - 浏览器实机验收 **NOT_RUN**（未启动带识别接口的本地服务）。
+
+## 整体验收（2026-12-19）
+- 报告：`round-acceptance.md`（门禁、兼容性、场景矩阵、任务完成度、NOT_RUN/BLOCKED、风险）。
+- 门禁：pytest 412 passed（新增 REC-BR-006 用例）、vitest 5 passed、vue-tsc 无错误、build 成功、validate errors 0。
+- 兼容性：OpenAPI 新增 4 个操作、既有路径与 schema 逐字节一致；V2 识别链路零改动；业务库 integrity ok 且无 `recognition_runs` 表。
+- 生命周期：`change.json` 状态 `implementing` → `verifying`，`verification` 仍为 `NOT_RUN`（未出具业务效果结论）。
+- 待负责人批准："阶段验收通过（工程范围）"；N10 保持 BLOCKED。

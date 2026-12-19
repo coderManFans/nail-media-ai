@@ -129,3 +129,14 @@ def test_unknown_resource_is_reported():
     with pytest.raises(sl.SkillUnavailableError) as exc:
         skill.read_text("references/missing.md")
     assert exc.value.code == "UNKNOWN_RESOURCE"
+
+
+def test_business_tools_work_without_skill(tmp_path, monkeypatch):
+    """REC-BR-006：Skill 资源缺失时，业务工具（契约/校验）仍可独立使用。"""
+    from nail_media.model.recognition_schema import RecognitionOutput
+    from nail_media.tool.vision.recognition_validator import validate
+
+    with pytest.raises(sl.SkillUnavailableError):
+        sl.load(root=tmp_path / "absent")
+    output = RecognitionOutput.model_validate(json.loads((SKILL_DIR / "examples/valid.json").read_text()))
+    assert validate(output) == []
