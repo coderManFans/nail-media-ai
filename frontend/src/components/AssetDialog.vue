@@ -8,9 +8,14 @@ const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected
 
 // 只读/技术字段只在下方信息区展示；值仍保留在 formTags 中，保存时不丢失、不覆盖。
 const READONLY_KEYS = ['confidence', 'inference_confidence', 'inference_evidence',
-  'visual_evidence', 'style_evidence', 'description']
+  'visual_evidence', 'style_evidence', 'description', 'is_nail_art']
 const editableSchema = computed(() =>
   Object.fromEntries(Object.entries(schema.value).filter(([key]) => !READONLY_KEYS.includes(key))))
+
+const nailArtText = computed(() => {
+  const value = formTags.value?.is_nail_art
+  return value === true ? '是' : value === false ? '否' : '—'
+})
 
 const styleEvidenceRows = computed(() => {
   const value = formTags.value?.style_evidence
@@ -42,7 +47,6 @@ async function retag() {
     <template v-if="selected">
       <img class="detail" :src="imageUrl(selected.image_sha)"/>
 
-      <p>人工标签修正（保留原始 AI 结果）</p>
       <div class="tag-form-grid">
         <div v-for="(spec,key) in editableSchema" :key="key" class="tag-form-field">
           <label>{{ zh(String(key)) }}</label>
@@ -56,8 +60,9 @@ async function retag() {
         </div>
       </div>
 
-      <h4 class="section-title">素材描述与识别依据（只读）</h4>
+      <h4 class="section-title">素材信息与识别依据（只读）</h4>
       <el-descriptions class="info-block" :column="1" border size="small">
+        <el-descriptions-item label="是否为美甲内容">{{ nailArtText }}</el-descriptions-item>
         <el-descriptions-item label="素材描述">{{ formTags.description || '—' }}</el-descriptions-item>
         <el-descriptions-item label="视觉判断依据">{{ formTags.visual_evidence || '—' }}</el-descriptions-item>
         <el-descriptions-item label="款式判断依据">
