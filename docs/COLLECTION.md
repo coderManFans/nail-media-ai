@@ -1,5 +1,25 @@
 # Unified collection
 
+## Platform login (required before live collection)
+
+Live collection needs a logged-in platform session, not an "authorization" checkbox.
+The session lives in MediaCrawler's `browser_data/<platform>_user_data_dir`
+(`LOGIN_TYPE=qrcode`). In the app, open 采集任务 → 平台登录 → 去登录: the backend writes a
+login-only script into the MediaCrawler project, runs it with `uv run python`, waits for the
+QR scan, then deletes the script. Nothing is collected by that script.
+
+| Platform | Live collection | Login-free modes |
+| --- | --- | --- |
+| 小红书 | required | local import (`import`) |
+| 抖音 | required | local import (`import`) |
+| TikTok | required for keyword search | link list (`link_list`) |
+| 百度图片 | not required | — |
+
+`GET /api/collection/sessions` reports `requires_login / logged_in / mode / login_running`.
+`POST /api/jobs` (kind=collection) and `POST /api/collection/scheduler/start` answer 409 when a live
+task's platform is not logged in. Only the session directory's existence and mtime are inspected;
+Cookie contents are never read or displayed.
+
 Run existing offline tasks:
 ```bash
 python -m nail_media.task.orchestrator --once --confirm-authorized

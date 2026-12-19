@@ -16,7 +16,9 @@ import os
 import time
 from pathlib import Path
 
-DEFAULT_PROJECT = Path("../../MediaCrawler")
+# 仓库根目录的兄弟目录即 MediaCrawler；用文件位置解析，避免依赖启动时的工作目录。
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_PROJECT = REPO_ROOT.parent / "MediaCrawler"
 PROJECT_ENV = "NAIL_MEDIA_CRAWLER_PROJECT"
 SESSION_DIR_NAME = "%s_user_data_dir"
 
@@ -39,8 +41,10 @@ MODES = ("live", "import", "link_list")
 def project_dir(project=None):
     """MediaCrawler 项目目录：显式参数 > 环境变量 > 默认相对路径。"""
     if project:
-        return Path(project).expanduser()
-    return Path(os.environ.get(PROJECT_ENV) or DEFAULT_PROJECT).expanduser()
+        path = Path(project).expanduser()
+    else:
+        path = Path(os.environ.get(PROJECT_ENV) or DEFAULT_PROJECT).expanduser()
+    return path if path.is_absolute() else (REPO_ROOT / path).resolve()
 
 
 def session_path(platform, project=None):
@@ -75,24 +79,23 @@ def status(platform, project=None, *, mode=None):
                 "requires_login": False, "logged_in": False,
                 "login_required_for_live": False,
                 "hint": "未知平台，未做登录校验。"}
-    if not spec["requires_login"] or (mode in LOGIN_FREE_MODES):
-        hint = spec["hint"] if spec["requires_login"] and mode in LOGIN_FREE_MODES \
-            else spec["hint"]
-        return {"platform": platform, "label": spec["label"], "known": True,
-                "requires_login": False, "logged_in": True, "mode": mode,
-                "login_required_for_live": spec["requires_login"],
-                "checked_at": time.time(), "hint": hint}
     path = session_path(platform, project)
-    state = _dir_state(path)
-    logged_in = state["exists"] and state["entries"] > 0
+    state = _dir_state(path) if path is not None else {"exists": False, "entries": 0,
+                                                     "updated_at": None}
+    # 真实登录态（会话目录里是否有东西）与"当前模式是否必须登录"是两件事
+    session_present = bool(state["exists"] and state["entries"] > 0)
+    required = bool(spec["requires_login"]) and mode not in LOGIN_FREE_MODES
     return {"platform": platform, "label": spec["label"], "known": True,
-            "requires_login": True, "logged_in": logged_in, "mode": mode,
-            "login_required_for_live": True,
+            "requires_login": required, "logged_in": session_present or not required,
+            "session_present": session_present, "mode": mode,
+            "login_required_for_live": bool(spec["requires_login"]),
             "checked_at": time.time(),
-            "session_dir": str(path),
+            "session_dir": str(path) if path is not None else None,
             "last_login": state["updated_at"],
-            "hint": spec["hint"] if not logged_in
-            else "已检测到登录会话；如提示失效请在 MediaCrawler 重新扫码登录。"}
+            "hint": spec["hint"] if required and not session_present
+            else (spec["hint"] if required
+                  else "已检测到登录会话。" if session_present
+                  else "当前模式不需要登录；如需实时采集请先登录。")}
 
 
 def task_mode(task):

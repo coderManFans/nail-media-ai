@@ -11,17 +11,25 @@ const sessions = {items: [
   {platform: 'baidu', label: '百度图片', requires_login: false, logged_in: true,
    login_required_for_live: false, hint: '公开图片检索，无需登录。'},
   {platform: 'xiaohongshu', label: '小红书', requires_login: false, logged_in: true, mode: 'import',
+   session_present: false, login_supported: true,
    login_required_for_live: true, hint: '需要登录：在 MediaCrawler 里扫码登录后再采集。'},
   {platform: 'douyin', label: '抖音', requires_login: true, logged_in: false, mode: 'live',
-   login_required_for_live: true, hint: '需要登录：在 MediaCrawler 里扫码登录后再采集。'},
+   login_required_for_live: true, login_supported: true, session_present: false,
+   hint: '需要登录：在 MediaCrawler 里扫码登录后再采集。'},
   {platform: 'tiktok', label: 'TikTok', requires_login: false, logged_in: true, mode: 'link_list',
    login_required_for_live: true, hint: '关键词搜索需要登录；当前支持的“链接清单”模式不需要。'},
 ]}
 
-function mockFetch() {
-  vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+const calls: {url: string; method: string}[] = []
+
+function mockFetch(overrides: Record<string, unknown> = {}) {
+  calls.length = 0
+  vi.stubGlobal('fetch', vi.fn(async (input: any, init: any = {}) => {
     const url = String(input)
-    const body = url.includes('/api/collection/sessions') ? sessions
+    calls.push({url, method: init.method ?? 'GET'})
+    const override = Object.entries(overrides).find(([key]) => url.includes(key))
+    const body = override ? override[1]
+      : url.includes('/api/collection/sessions') ? sessions
       : url.includes('/api/collection/tasks') ? tasks
       : url.includes('/api/collection/history') ? []
       : url.includes('/api/collection/scheduler') ? {enabled: false, worker_active: false}
@@ -32,14 +40,48 @@ function mockFetch() {
 
 afterEach(() => vi.unstubAllGlobals())
 
-async function mountPage() {
-  mockFetch()
+async function mountPage(overrides: Record<string, unknown> = {}) {
+  mockFetch(overrides)
   const wrapper = mount(Collection)
   await flushPromises()
   return wrapper
 }
 
 describe('Collection login gate', () => {
+  it('offers a real QR login for platforms that need one', async () => {
+    const wrapper = await mountPage()
+    const item = wrapper.findAll('.session-item').find((node) => node.text().includes('抖音'))!
+    const button = item.findAll('button').find((node) => node.text() === '去登录')!
+    await button.trigger('click')
+    await flushPromises()
+    expect(calls.some((call) => call.url.endsWith('/api/collection/sessions/douyin/login')
+      && call.method === 'POST')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('offers login for a login-free task mode because no session exists yet', async () => {
+    const wrapper = await mountPage()
+    const xhs = wrapper.findAll('.session-item').find((node) => node.text().includes('小红书'))!
+    expect(xhs.text()).toContain('本地导入 · 无需登录')
+    expect(xhs.findAll('button').some((node) => node.text() === '去登录')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows the pending login and lets the operator cancel it', async () => {
+    const wrapper = await mountPage({
+      '/api/collection/sessions': {items: sessions.items.map((item) => item.platform === 'douyin'
+        ? {...item, login_running: true} : item)},
+    })
+    const text = wrapper.text()
+    expect(text).toContain('抖音 登录中，等待扫码')
+    const item = wrapper.findAll('.session-item').find((node) => node.text().includes('抖音'))!
+    await item.findAll('button').find((node) => node.text() === '取消登录')!.trigger('click')
+    await flushPromises()
+    expect(calls.some((call) => call.url.endsWith('/api/collection/sessions/douyin/login')
+      && call.method === 'DELETE')).toBe(true)
+    wrapper.unmount()
+  })
+
   it('replaces the authorization checkbox with platform login state', async () => {
     const wrapper = await mountPage()
     const text = wrapper.text()

@@ -5,7 +5,7 @@ import ExecutionReport from '../components/ExecutionReport.vue'
 import {zh,statusType} from '../labels'
 type Task={id?:string;name:string;platform:string;keyword:string;input:string;limit:number;interval_hours:number;enabled:boolean;scheduled:boolean;postprocess:string[];mode?:string;execution?:{status:string;next_at:number;attempts:number}}
 const blank=():Task=>({name:'',platform:'baidu',keyword:'',input:'',limit:10,interval_hours:24,enabled:true,scheduled:false,postprocess:[]})
-type Session={platform:string;label:string;requires_login:boolean;logged_in:boolean;hint:string;mode?:string;last_login?:number|null;login_required_for_live?:boolean}
+type Session={platform:string;label:string;requires_login:boolean;logged_in:boolean;hint:string;mode?:string;last_login?:number|null;login_required_for_live?:boolean;session_present?:boolean;login_supported?:boolean;login_running?:boolean;login_started_at?:number|null}
 const tasks=ref<Task[]>([]),history=ref<any[]>([]),job=ref<any>({}),draft=ref<Task>(blank()),open=ref(false),busy=ref(false),error=ref('')
 const sessions=ref<Session[]>([])
 const sessionOf=(platform:string)=>sessions.value.find(item=>item.platform===platform)
@@ -14,6 +14,7 @@ const needsLogin=(platform:string)=>!!sessionOf(platform)?.requires_login&&!sess
 const loginHint=(platform:string)=>sessionOf(platform)?.hint||''
 const expectedLogin=(item:Session)=>item.requires_login||!!item.login_required_for_live
 const loginStateText=(item:Session)=>{
+  if(item.login_running) return '登录中，等待扫码'
   if(item.requires_login) return item.logged_in?'已登录':'需要登录'
   if(item.login_required_for_live) return (item.mode==='link_list'?'链接清单':'本地导入')+' · 无需登录'
   return '无需登录'
@@ -29,6 +30,15 @@ const scheduler=ref({enabled:false,worker_active:false})
 const blockedTasks=()=>tasks.value.filter(task=>task.enabled&&needsLogin(task.platform))
 async function schedulerAction(start:boolean){await action(async()=>{await req('/collection/scheduler/'+(start?'start':'stop'),'POST');scheduler.value=await req('/collection/scheduler');ElMessage.success(start?'启动请求已受理':'停止请求已受理，当前任务自然结束')})}
 async function reset(t:Task){try{await ElMessageBox.confirm('恢复任务为待执行状态？','确认恢复')}catch{return}await action(async()=>{await req('/collection/tasks/'+encodeURIComponent(t.id!)+'/reset','POST');tasks.value=await req('/collection/tasks');ElMessage.success('已恢复为待执行')})}
+const loginBusy=ref('')
+// 去登录：拉起 MediaCrawler 扫码登录（只登录、不采集），页面每 3 秒自动检测登录结果
+async function startLogin(item:Session){loginBusy.value=item.platform;await action(async()=>{
+  try{await req('/collection/sessions/'+item.platform+'/login','POST');ElMessage.success('已打开浏览器，请用手机 App 扫码登录')}
+  catch(e){ElMessage.warning(String(e).replace(/^Error:\s*\d+\s*:?\s*/,''))}
+  sessions.value=(await req('/collection/sessions')).items})}
+async function cancelLogin(item:Session){loginBusy.value=item.platform;await action(async()=>{
+  await req('/collection/sessions/'+item.platform+'/login','DELETE')
+  sessions.value=(await req('/collection/sessions')).items;ElMessage.success('已取消登录')})}
 async function refresh(){await action(async()=>{tasks.value=await req('/collection/tasks');history.value=await req('/collection/history');job.value=await req('/jobs');scheduler.value=await req('/collection/scheduler');sessions.value=(await req('/collection/sessions')).items})}
 function edit(t?:Task){draft.value=t?{...blank(),...t,name:t.name||t.id||''}:blank();open.value=true}
 async function save(){await action(async()=>{const t=draft.value;tasks.value=await req('/collection/tasks'+(t.id?'/'+encodeURIComponent(t.id):''),t.id?'PUT':'POST',t);open.value=false;ElMessage.success('保存成功')})}
@@ -47,9 +57,11 @@ onUnmounted(()=>clearInterval(timer))
 <p class="muted">百度按关键词采集图片（无需登录）；小红书、抖音需要登录后采集；TikTok 使用视频链接清单（该模式无需登录）。</p>
 <div class="session-bar">
   <span class="muted">平台登录：</span>
-  <el-tag v-for="item in sessions" :key="item.platform" :type="loginStateType(item)" size="small">
-    {{ item.label }} {{ loginStateText(item) }}
-  </el-tag>
+  <span v-for="item in sessions" :key="item.platform" class="session-item">
+    <el-tag :type="loginStateType(item)" size="small">{{ item.label }} {{ loginStateText(item) }}</el-tag>
+    <el-button v-if="item.login_supported&&!item.session_present&&!item.login_running" link type="primary" size="small" :disabled="loginBusy===item.platform" @click="startLogin(item)">去登录</el-button>
+    <el-button v-if="item.login_running" link type="warning" size="small" :disabled="loginBusy===item.platform" @click="cancelLogin(item)">取消登录</el-button>
+  </span>
   <span v-if="blockedTasks().length" class="muted warn">
     未登录：{{ blockedTasks().map(task=>task.name||task.id).join('、') }}——请先在 MediaCrawler 扫码登录后再采集。
   </span>

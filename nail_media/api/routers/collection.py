@@ -13,7 +13,7 @@ from nail_media.repository.collection_provenance import query as provenance_quer
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.repository.task_store import TaskStore
-from nail_media.service.collection import sessions
+from nail_media.service.collection import login_runner, sessions
 from nail_media.task import collection_admin
 
 
@@ -53,12 +53,42 @@ def register(app: FastAPI, ctx) -> None:
         except (OSError, ValueError):
             return []
 
+    def crawler_project():
+        return next((task.get('project') for task in tasks_config() if task.get('project')), None)
+
     @app.get('/api/collection/sessions')
     def platform_sessions():
-        """各平台登录状态；采集前必须先登录（小红书/抖音/TikTok 搜索）。"""
+        """各平台登录状态与扫码登录进程；采集前必须先登录（小红书/抖音/TikTok 搜索）。"""
         tasks = tasks_config()
-        project = next((task.get('project') for task in tasks if task.get('project')), None)
-        return {'items': sessions.all_status(project, tasks)}
+        project = crawler_project()
+        items = sessions.all_status(project, tasks)
+        for item in items:
+            running = login_runner.status(item['platform'])
+            item['login_supported'] = running['supported']
+            item['login_running'] = running['running']
+            item['login_started_at'] = running['started_at'] if running['running'] else None
+        return {'items': items}
+
+    @app.post('/api/collection/sessions/{platform}/login', status_code=202)
+    def platform_login(platform: str, request: Request):
+        """拉起 MediaCrawler 扫码登录（只登录、不采集）。"""
+        ctx.check_write(request)
+        if platform not in sessions.PLATFORMS:
+            raise HTTPException(404, 'Platform not found')
+        try:
+            result = login_runner.start(platform, crawler_project())
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
+        if not result.get('accepted'):
+            raise HTTPException(409, result.get('reason') or '登录未启动')
+        return result
+
+    @app.delete('/api/collection/sessions/{platform}/login')
+    def platform_login_cancel(platform: str, request: Request):
+        ctx.check_write(request)
+        if platform not in sessions.PLATFORMS:
+            raise HTTPException(404, 'Platform not found')
+        return login_runner.cancel(platform, crawler_project())
 
     @app.get('/api/collection/scheduler')
     def scheduler_status():

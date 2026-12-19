@@ -34,6 +34,15 @@ def test_douyin_session_detection(tmp_path):
     assert sessions.status("douyin", project)["logged_in"] is True
 
 
+def test_session_presence_is_reported_even_in_login_free_modes(tmp_path):
+    project = tmp_path / "MediaCrawler"
+    state = sessions.status("xiaohongshu", project, mode="import")
+    assert state["requires_login"] is False and state["session_present"] is False
+    make_session(tmp_path, "xhs_user_data_dir")
+    state = sessions.status("xiaohongshu", project, mode="import")
+    assert state["session_present"] is True and state["last_login"] is not None
+
+
 def test_login_free_modes(tmp_path):
     project = tmp_path / "MediaCrawler"
     assert sessions.status("tiktok", project)["logged_in"] is False              # 实时搜索需登录
@@ -81,5 +90,5 @@ def test_nothing_sensitive_is_exposed(tmp_path):
     """状态里不得包含 Cookie 内容或路径之外的隐私字段。"""
     state = sessions.status("xiaohongshu", tmp_path / "MediaCrawler")
     assert set(state) <= {"platform", "label", "known", "requires_login", "logged_in",
-                          "login_required_for_live", "mode", "checked_at", "session_dir",
-                          "last_login", "hint"}
+                          "session_present", "login_required_for_live", "mode", "checked_at",
+                          "session_dir", "last_login", "hint"}

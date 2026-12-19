@@ -290,3 +290,43 @@
 
 验证：pytest **474 passed**（新增 8 例登录态测试 + 2 例 API 网关测试）、vitest **21 passed**（新增 3 例）、
 `vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
+
+### 17.4 方案 A：真正的"去登录"（负责人选定）
+
+| 位置 | 实现 |
+|---|---|
+| `nail_media/service/collection/login_runner.py` | 生成"只登录不采集"脚本放入 MediaCrawler 工程，用其 `uv run python` 执行；登录成功即关闭浏览器退出；进程结束后删除临时脚本 |
+| `POST /api/collection/sessions/{platform}/login` | 启动扫码登录（写开关 + Origin 校验）；返回 202 + 日志位置 |
+| `DELETE /api/collection/sessions/{platform}/login` | 取消登录（SIGTERM 进程组 + 清理脚本） |
+| `GET /api/collection/sessions` | 增加 `login_supported` / `login_running` / `login_started_at`，界面 3 秒自动检测，扫码成功后标签自动变"已登录" |
+| 前端 | 未登录平台显示"去登录"，登录中显示"取消登录" |
+| HTTP 契约 | 41 个操作（39 + login 启动/取消） |
+
+失败提示已汉化：缺依赖 → 提示 `uv sync`；缺浏览器 → 提示 `playwright install chromium`；
+端口占用 → 提示关闭其它采集进程；超时 → 提示重新登录。原始日志不进入界面。
+
+真实运行验证（2026-12-19）：点击抖音"去登录"后浏览器被拉起，MediaCrawler 日志出现
+`[DouYinLogin.login_by_qrcode] Begin login douyin by qrcode`，`GET /api/collection/sessions`
+回报 `login_running=true`；等待人工扫码。
+
+验证：pytest **485 passed**（新增 9 例登录进程测试 + 2 例接口测试）、vitest **23 passed**、
+`vue-tsc` 无错误、validate errors 0。
+
+### 17.5 真实运行发现并修正的问题
+
+1. **默认路径解析错**：`DEFAULT_PROJECT` 原为相对路径 `../../MediaCrawler`，依赖启动时的
+   工作目录，首次真实点击直接 `FileNotFoundError`。改为按 `sessions.py` 文件位置解析仓库根
+   目录，再取兄弟目录 `../MediaCrawler`，与工作目录无关。
+2. **平台未显式设置 → 登录态写错 profile**：MediaCrawler 的 `USER_DATA_DIR = "%s_user_data_dir"`
+   由 `config.PLATFORM` 决定，而其默认值是 `xhs`。只实例化 `DouYinCrawler` 而不改
+   `config.PLATFORM`，抖音登录态会写进 `xhs_user_data_dir`（已实测复现：17:28 启动抖音登录，
+   生成的却是 `xhs_user_data_dir`）。修正为脚本内显式 `config.PLATFORM = "dy"/"xhs"`，
+   并加测试断言；受污染的目录已删除。
+3. **"有会话目录" ≠ "已登录"**：界面判断登录态只看目录存在会把空 profile 当成已登录。
+   现在区分 `session_present`（真实会话目录是否有内容）与 `requires_login`（当前模式是否必须），
+   "去登录"按钮按 `login_supported && !session_present` 显示。
+
+真实运行结果：点击抖音"去登录"后浏览器拉起，日志出现
+`[DouYinLogin.login_by_qrcode] Begin login douyin by qrcode`，profile 目录只出现
+`dy_user_data_dir`，`GET /api/collection/sessions` 回报 `login_running=true`；人工扫码前
+进程保持等待，"取消登录"可正常 SIGTERM 并清理临时脚本。

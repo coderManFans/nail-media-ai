@@ -7,6 +7,7 @@ from nail_media.repository.task_store import TaskStore
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.common.production_lock import production_lock
 from nail_media.repository.scheduler_control import SchedulerControl
+from nail_media.service.collection import login_runner
 from nail_media.task import collection_admin
 from nail_media.task.local_jobs import Jobs
 from nail_media.task.scheduler_jobs import SchedulerJobs
@@ -119,3 +120,35 @@ def test_resume_contract(client,tmp_path,monkeypatch):
     assert client.post(url,headers=ORIGIN).status_code==202
     assert calls==[("processing_resume",key)]
     assert client.post("/api/collection/runs/missing/resume",headers=ORIGIN).status_code==404
+
+
+def test_platform_login_endpoint_guards(client, monkeypatch, tmp_path):
+    """扫码登录接口：需要本地写开关 + 已知平台；不支持自动登录的平台必须明确拒绝。"""
+    monkeypatch.setenv("NAIL_MEDIA_CRAWLER_PROJECT", str(tmp_path / "MediaCrawler"))
+    (tmp_path / "MediaCrawler").mkdir()
+    assert client.post("/api/collection/sessions/weibo/login", headers=ORIGIN).status_code == 404
+    assert client.post("/api/collection/sessions/baidu/login", headers=ORIGIN).status_code == 409
+    # 缺少 Origin / 未开写开关 → 403，不允许从任意来源拉起浏览器
+    assert client.post("/api/collection/sessions/xiaohongshu/login").status_code == 403
+
+    started = {}
+    monkeypatch.setattr(login_runner, "start",
+                        lambda platform, project=None: started.update(platform=platform) or
+                        {"accepted": True, "pid": 1, "log": "log", "started_at": 1.0})
+    response = client.post("/api/collection/sessions/xiaohongshu/login", headers=ORIGIN)
+    assert response.status_code == 202 and started["platform"] == "xiaohongshu"
+
+    monkeypatch.setattr(login_runner, "cancel", lambda platform, project=None: {"stopped": True})
+    assert client.delete("/api/collection/sessions/xiaohongshu/login", headers=ORIGIN).json()["stopped"] is True
+
+
+def test_platform_sessions_reports_login_runner_state(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("NAIL_MEDIA_CRAWLER_PROJECT", str(tmp_path / "MediaCrawler"))
+    monkeypatch.setattr(collection_admin, "read", lambda: {"tasks": []})
+    monkeypatch.setattr(login_runner, "status",
+                        lambda platform: {"running": platform == "douyin", "supported": platform in ("douyin", "xiaohongshu"),
+                                          "started_at": 1.0, "pid": 2, "platform": platform})
+    items = {item["platform"]: item for item in client.get("/api/collection/sessions").json()["items"]}
+    assert items["douyin"]["login_running"] is True and items["douyin"]["login_supported"] is True
+    assert items["xiaohongshu"]["login_running"] is False
+    assert items["baidu"]["login_supported"] is False
