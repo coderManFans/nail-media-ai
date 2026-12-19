@@ -25,7 +25,7 @@ class JobInput(BaseModel):
 
 
 class SchedulerStart(BaseModel):
-    authorized: bool = False
+    """调度启动不再需要"授权确认"，改为按平台登录态校验（见 collection/sessions.py）。"""
 
 
 class CollectionEdit(BaseModel):

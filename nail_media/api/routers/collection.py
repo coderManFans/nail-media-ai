@@ -13,6 +13,7 @@ from nail_media.repository.collection_provenance import query as provenance_quer
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.repository.task_store import TaskStore
+from nail_media.service.collection import sessions
 from nail_media.task import collection_admin
 
 
@@ -45,19 +46,41 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(409, 'Production job running')
         return {'reset': True}
 
+    def tasks_config():
+        """读取采集任务配置（只读）：用于判断平台与 TikTok 的链接清单模式。"""
+        try:
+            return collection_admin.read().get('tasks', [])
+        except (OSError, ValueError):
+            return []
+
+    @app.get('/api/collection/sessions')
+    def platform_sessions():
+        """各平台登录状态；采集前必须先登录（小红书/抖音/TikTok 搜索）。"""
+        tasks = tasks_config()
+        project = next((task.get('project') for task in tasks if task.get('project')), None)
+        return {'items': sessions.all_status(project, tasks)}
+
     @app.get('/api/collection/scheduler')
     def scheduler_status():
         return ctx.scheduler_status()
 
     @app.post('/api/collection/scheduler/start', status_code=202)
-    def scheduler_start(body: SchedulerStart, request: Request):
+    def scheduler_start(request: Request):
         ctx.check_write(request)
+        tasks = [task for task in tasks_config() if task.get('enabled')]
+        blocked = []
+        for task in tasks:
+            try:
+                sessions.require_login(task.get('platform'), task.get('project'),
+                                       mode=sessions.task_mode(task))
+            except PermissionError as exc:
+                blocked.append(str(exc))
+        if blocked:
+            raise HTTPException(409, '；'.join(dict.fromkeys(blocked)))
         try:
-            return ctx.scheduler_jobs.start(body.authorized)
+            return ctx.scheduler_jobs.start(True)
         except BlockingIOError:
             raise HTTPException(409, 'Scheduler running')
-        except PermissionError:
-            raise HTTPException(403, 'Confirm collection authorization')
         except ValueError as exc:
             raise HTTPException(400, str(exc))
 

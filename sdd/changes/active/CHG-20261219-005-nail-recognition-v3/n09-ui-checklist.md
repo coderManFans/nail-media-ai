@@ -256,3 +256,37 @@
 测试重构：`tests/test_recognition_api.py` 改为直接播种 `recognition_runs`（不再经由试跑接口），
 并新增"试跑接口已不存在""队列去重""写保护三段校验"等 12 例。
 验证：pytest 464 passed、vitest 18 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
+
+## 17. 采集改为"登录认证"（负责人要求，2026-12-19）
+
+负责人：删除「确认已获采集及保存授权」勾选框，改成登录认证；并确认真实平台是否需要登录。
+
+### 17.1 事实核实（2026-12-19）
+
+| 平台 | 实时采集是否需要登录 | 依据 |
+|---|---|---|
+| 小红书 | **需要** | 搜索/详情接口需要登录态；本项目通过 MediaCrawler 扫码登录（`LOGIN_TYPE="qrcode"`） |
+| 抖音 | **需要** | 同上（MediaCrawler `dy` 平台，扫码登录） |
+| TikTok | 关键词搜索**需要** | MediaCrawler 亦需 cookie；本项目当前只用"给定链接清单"，该模式不需要 |
+| 百度图片 | 不需要 | 公开图片检索 |
+
+### 17.2 实现
+
+| 位置 | 变化 |
+|---|---|
+| 前端「采集任务」 | 删除授权勾选框；新增"平台登录"状态条（已登录 / 需要登录 / 本地导入·无需登录 / 链接清单·无需登录）与"重新检测" |
+| `GET /api/collection/sessions` | 新增：返回各平台 `requires_login / logged_in / mode / login_required_for_live / hint` |
+| `POST /api/jobs`（kind=collection） | 采集前校验该任务平台登录态，未登录返回 **409** + 中文原因 |
+| `POST /api/collection/scheduler/start` | 改为校验所有启用任务的登录态；有未登录任务则 409 并列出 |
+| `SchedulerStart` | 删除 `authorized` 字段（授权确认框语义移除） |
+| 检测实现 | `nail_media/service/collection/sessions.py`：只判断 MediaCrawler 会话目录是否存在与更新时间，**不读取/不展示 Cookie 内容** |
+| HTTP 契约 | 39 个操作（38 + sessions 查询） |
+
+### 17.3 模式区分（关键）
+
+`live`（实时抓取，需登录）/ `import`（本地导出导入，无需登录）/ `link_list`（链接清单，无需登录）。
+当前配置：小红书=import、抖音=import、TikTok=link_list、百度=live → 因此界面现在显示"无需登录"；
+一旦切到 `live`（配置 `specified_ids`+`project`），立刻要求登录。
+
+验证：pytest **474 passed**（新增 8 例登录态测试 + 2 例 API 网关测试）、vitest **21 passed**（新增 3 例）、
+`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。

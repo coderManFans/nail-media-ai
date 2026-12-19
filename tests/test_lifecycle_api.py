@@ -19,7 +19,7 @@ def client(tmp_path,monkeypatch):
     return TestClient(create_app(tmp_path))
 
 @pytest.mark.parametrize("path,body",[
-    ("/api/collection/scheduler/start",{"authorized":True}),
+    ("/api/collection/scheduler/start",None),
     ("/api/collection/scheduler/stop",None),
     ("/api/collection/tasks/a/reset",None),
     ("/api/collection/runs/a/resume",None),
@@ -33,8 +33,32 @@ def test_disabled_writes(client,monkeypatch):
     monkeypatch.delenv("NAIL_MEDIA_ENABLE_WRITES")
     assert client.post("/api/collection/scheduler/stop",headers=ORIGIN).status_code==403
 
-def test_scheduler_authorization(client):
-    assert client.post("/api/collection/scheduler/start",json={"authorized":False},headers=ORIGIN).status_code==403
+def test_scheduler_start_requires_platform_login(client,monkeypatch,tmp_path):
+    """启动调度改为校验平台登录态：未登录的采集任务必须被拒绝并给出可读原因。"""
+    tasks = [{"id": "xhs-1", "platform": "xiaohongshu", "enabled": True, "limit": 5}]
+    monkeypatch.setattr(collection_admin, "read", lambda: {"tasks": tasks})
+    monkeypatch.setenv("NAIL_MEDIA_CRAWLER_PROJECT", str(tmp_path / "MediaCrawler"))
+    response = client.post("/api/collection/scheduler/start", headers=ORIGIN)
+    assert response.status_code == 409
+    assert "小红书" in response.json()["detail"] and "登录" in response.json()["detail"]
+
+    session = tmp_path / "MediaCrawler" / "browser_data" / "xhs_user_data_dir"
+    session.mkdir(parents=True)
+    (session / "Cookies").write_bytes(b"x")
+    monkeypatch.setattr(SchedulerJobs, "start", lambda self, authorized: {"accepted": True, "pid": 1})
+    assert client.post("/api/collection/scheduler/start", headers=ORIGIN).status_code == 202
+
+
+def test_platform_sessions_endpoint(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("NAIL_MEDIA_CRAWLER_PROJECT", str(tmp_path / "MediaCrawler"))
+    monkeypatch.setattr(collection_admin, "read", lambda: {"tasks": [
+        {"id": "t", "platform": "tiktok", "enabled": True, "input": "../runtime/links.json"}]})
+    items = client.get("/api/collection/sessions").json()["items"]
+    by_platform = {item["platform"]: item for item in items}
+    assert by_platform["baidu"]["requires_login"] is False
+    assert by_platform["xiaohongshu"]["requires_login"] is True
+    assert by_platform["xiaohongshu"]["logged_in"] is False
+    assert by_platform["tiktok"]["mode"] == "link_list" and by_platform["tiktok"]["logged_in"] is True
 
 def test_scheduler_stop(client,tmp_path):
     control=SchedulerControl(tmp_path)
@@ -43,9 +67,10 @@ def test_scheduler_stop(client,tmp_path):
     assert response.status_code==200
     assert response.json()=={"enabled":False,"worker_active":False}
 
-def test_scheduler_start_accepted(client,monkeypatch):
+def test_scheduler_start_accepted(client,monkeypatch,tmp_path):
+    monkeypatch.setattr(collection_admin, "read", lambda: {"tasks": []})
     monkeypatch.setattr(SchedulerJobs,"start",lambda self,authorized:{"accepted":authorized,"pid":123})
-    response=client.post("/api/collection/scheduler/start",json={"authorized":True},headers=ORIGIN)
+    response=client.post("/api/collection/scheduler/start",headers=ORIGIN)
     assert response.status_code==202
     assert response.json()["accepted"]
 
