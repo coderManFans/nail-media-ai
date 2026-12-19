@@ -62,8 +62,19 @@ describe('Collection login gate', () => {
   it('offers login for a login-free task mode because no session exists yet', async () => {
     const wrapper = await mountPage()
     const xhs = wrapper.findAll('.session-item').find((node) => node.text().includes('小红书'))!
-    expect(xhs.text()).toContain('本地导入 · 无需登录')
+    expect(xhs.text()).toContain('本地导入 · 未登录')
     expect(xhs.findAll('button').some((node) => node.text() === '去登录')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows 已登录 once a real session exists, whatever the task mode is', async () => {
+    const wrapper = await mountPage({
+      '/api/collection/sessions': {items: sessions.items.map((item) => item.platform === 'xiaohongshu'
+        ? {...item, session_present: true, logged_in: true} : item)},
+    })
+    const item = wrapper.findAll('.session-item').find((node) => node.text().includes('小红书'))!
+    expect(item.text()).toContain('小红书 已登录')
+    expect(item.findAll('button').some((node) => node.text() === '去登录')).toBe(false)
     wrapper.unmount()
   })
 
@@ -88,8 +99,8 @@ describe('Collection login gate', () => {
     expect(text).not.toContain('确认已获采集及保存授权')
     expect(text).toContain('平台登录')
     expect(text).toContain('抖音 需要登录')
-    expect(text).toContain('小红书 本地导入 · 无需登录')
-    expect(text).toContain('TikTok 链接清单 · 无需登录')
+    expect(text).toContain('小红书 本地导入 · 未登录')
+    expect(text).toContain('TikTok 链接清单 · 未登录')
     expect(text).toContain('百度图片 无需登录')
     expect(text).toContain('请先在 MediaCrawler 扫码登录')
     wrapper.unmount()

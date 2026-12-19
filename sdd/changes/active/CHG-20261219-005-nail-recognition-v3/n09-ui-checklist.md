@@ -330,3 +330,21 @@
 `[DouYinLogin.login_by_qrcode] Begin login douyin by qrcode`，profile 目录只出现
 `dy_user_data_dir`，`GET /api/collection/sessions` 回报 `login_running=true`；人工扫码前
 进程保持等待，"取消登录"可正常 SIGTERM 并清理临时脚本。
+
+### 17.6 负责人用手机号+验证码登录小红书后暴露的两个问题
+
+1. **僵尸进程导致"永远登录中"**：`subprocess.Popen` 起了子进程但从未 `poll()`/`wait()`，
+   子进程退出后变成 `<defunct>`，`os.kill(pid, 0)` 仍成功，界面持续显示"登录中，等待扫码"。
+   现在跟踪 `Popen` 并 `poll()` 回收，同时 `_alive()` 用 `ps -o stat=` 识别僵尸（`Z`），
+   进程结束即清理状态文件与临时脚本。实测：20:03:05 登录成功 → 修复后接口立刻回到
+   `login_running=false`。
+2. **profile 目录 ≠ 已登录**：原判定是"会话目录有条目就算登录"，而浏览器一启动就会建目录、
+   写一堆无关 cookie，导致**没扫码的抖音被显示成"已登录"**。实测证据：抖音 profile 有 37 条
+   cookie，但 `sessionid/sessionid_ss` 不存在；小红书 18 条 cookie 中 `web_session` 加密值长度 83。
+   现改为**只看平台会话 cookie 是否存在**（`length(encrypted_value) > 0`），不读取任何值，
+   并新增 `session_verified` 表示"能否判定"（cookie 库损坏时为 false，界面如实提示而不是假装未登录）。
+3. 界面文案同步：真实登录过 → "已登录"（与任务模式无关）；未登录且当前模式免登录 →
+   "本地导入 · 未登录"，并照样显示"去登录"。
+
+验证：pytest **491 passed**（新增僵尸进程、空 cookie、无会话 cookie、cookie 库不可读等 5 例）、
+vitest **25 passed**、`vue-tsc` 无错误、validate errors 0。

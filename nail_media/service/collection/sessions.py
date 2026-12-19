@@ -7,8 +7,10 @@
   因此在该模式下不要求登录（登录态缺失只影响搜索模式）；
 - 百度图片：公开检索，不需要登录。
 
-本模块只做**只读检测**：不发起登录、不读取、不打印任何 Cookie 内容，
-只判断会话目录是否存在及最后更新时间，用于前端提示与采集前拦截。
+本模块只做**只读检测**：不发起登录、不读取、不打印任何 Cookie 内容。
+判断"是否已登录"用的是平台**会话 cookie 是否存在**（只看加密值长度是否大于 0），
+从不查询 `value` / `encrypted_value` 本身，也不把 cookie 名称列表写进日志或接口。
+仅凭"profile 目录存在"会误判：浏览器启动过就会留下目录（抖音未扫码登录时实测如此）。
 """
 from __future__ import annotations
 
@@ -34,6 +36,9 @@ PLATFORMS = {
 }
 # 不需要登录的采集模式：本地导出导入、给定链接清单。
 # `live` = 通过 MediaCrawler 实时抓取（关键词/指定内容），必须先登录。
+# 各平台表示"已登录"的会话 cookie 名称（只判断存在与否）
+SESSION_COOKIES = {"xiaohongshu": ("web_session",), "douyin": ("sessionid", "sessionid_ss"),
+                   "tiktok": ("sessionid", "sessionid_ss")}
 LOGIN_FREE_MODES = {"import", "link_list"}
 MODES = ("live", "import", "link_list")
 
@@ -71,6 +76,36 @@ def _dir_state(path):
     return {"exists": True, "entries": len(entries), "updated_at": updated}
 
 
+def _cookies_db(platform, project=None):
+    path = session_path(platform, project)
+    return None if path is None else path / "Default" / "Cookies"
+
+
+def session_present(platform, project=None):
+    """登录态是否真实存在：只看平台会话 cookie 的加密值长度，不取值。
+
+    返回 (present, checked)：checked 为 False 表示无法判定（文件缺失/被占用/无可读表）。
+    """
+    names = SESSION_COOKIES.get(platform)
+    path = _cookies_db(platform, project)
+    if not names or path is None or not path.exists():
+        return False, True
+    import sqlite3
+    marks = ",".join("?" * len(names))
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+        try:
+            rows = con.execute(
+                f"SELECT name FROM cookies WHERE name IN ({marks}) "
+                "AND COALESCE(length(encrypted_value), 0) + COALESCE(length(value), 0) > 0",
+                names).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False, False
+    return bool(rows), True
+
+
 def status(platform, project=None, *, mode=None):
     """单个平台的登录状态（只读）。"""
     spec = PLATFORMS.get(platform)
@@ -82,19 +117,19 @@ def status(platform, project=None, *, mode=None):
     path = session_path(platform, project)
     state = _dir_state(path) if path is not None else {"exists": False, "entries": 0,
                                                      "updated_at": None}
-    # 真实登录态（会话目录里是否有东西）与"当前模式是否必须登录"是两件事
-    session_present = bool(state["exists"] and state["entries"] > 0)
+    # 真实登录态（有平台会话 cookie）与"当前模式是否必须登录"是两件事
+    present, verified = session_present(platform, project)
     required = bool(spec["requires_login"]) and mode not in LOGIN_FREE_MODES
     return {"platform": platform, "label": spec["label"], "known": True,
-            "requires_login": required, "logged_in": session_present or not required,
-            "session_present": session_present, "mode": mode,
+            "requires_login": required, "logged_in": present or not required,
+            "session_present": present, "session_verified": verified, "mode": mode,
             "login_required_for_live": bool(spec["requires_login"]),
             "checked_at": time.time(),
             "session_dir": str(path) if path is not None else None,
             "last_login": state["updated_at"],
-            "hint": spec["hint"] if required and not session_present
-            else (spec["hint"] if required
-                  else "已检测到登录会话。" if session_present
+            "hint": "已检测到登录会话。" if present
+            else (spec["hint"] if not verified else
+                  spec["hint"] if required
                   else "当前模式不需要登录；如需实时采集请先登录。")}
 
 

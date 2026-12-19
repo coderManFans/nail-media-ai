@@ -106,14 +106,25 @@ def state_file(platform: str) -> Path:
     return STATE_DIR / f"login-{platform}.json"
 
 
+# 本进程启动过的 Popen：用它 poll() 回收子进程，否则子进程退出后会变成僵尸进程，
+# os.kill(pid, 0) 仍然成功，界面就会一直显示"登录中"。
+_PROCESSES: dict[str, subprocess.Popen] = {}
+
+
 def _alive(pid: int) -> bool:
+    """进程是否真的还在跑。僵尸进程（已退出未回收）不算在跑。"""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
     except PermissionError:
         return True
-    return True
+    try:
+        stat = subprocess.run(["ps", "-p", str(pid), "-o", "stat="],
+                              capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return bool(stat) and not stat.startswith("Z")
 
 
 def _read_state(platform: str) -> dict:
@@ -133,6 +144,9 @@ def _write_state(platform: str, state: dict) -> None:
 
 def status(platform: str) -> dict:
     """正在登录？返回进程号与日志位置，供界面提示与取消。"""
+    process = _PROCESSES.get(platform)
+    if process is not None and process.poll() is not None:
+        _PROCESSES.pop(platform, None)      # 回收子进程，避免僵尸进程被当成"仍在运行"
     state = _read_state(platform)
     pid = int(state.get("pid") or 0)
     running = bool(pid) and _alive(pid)
@@ -153,7 +167,7 @@ def start(platform: str, project=None, *, wait: float = 0.6) -> dict:
     current = status(platform)
     if current["running"]:
         return {"accepted": False, "reason": "登录流程已在运行", **current}
-    if sessions.status(platform, project)["logged_in"]:
+    if sessions.session_present(platform, project)[0]:
         return {"accepted": False, "reason": "该平台已是登录状态", **current}
 
     root = Path(project) if project else sessions.project_dir()
@@ -176,6 +190,7 @@ def start(platform: str, project=None, *, wait: float = 0.6) -> dict:
             handle.close()
         except Exception:
             pass
+    _PROCESSES[platform] = process
     _write_state(platform, {"pid": process.pid, "started_at": time.time(), "log": str(log)})
     if wait:
         time.sleep(wait)
@@ -196,6 +211,7 @@ def cancel(platform: str, project=None) -> dict:
             stopped = True
         except (ProcessLookupError, PermissionError):
             pass
+    _PROCESSES.pop(platform, None)
     _write_state(platform, {})
     _cleanup_scripts(platform, project)
     return {"stopped": stopped, **status(platform)}

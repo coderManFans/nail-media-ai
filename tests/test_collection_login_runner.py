@@ -13,6 +13,19 @@ def isolated_state(tmp_path, monkeypatch):
     return tmp_path
 
 
+def write_cookies(profile_dir, names, *, with_value=True):
+    """构造一个最小 Chrome Cookies 库：只有会话 cookie 才带加密值。"""
+    import sqlite3
+    (profile_dir / "Default").mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(profile_dir / "Default" / "Cookies")
+    con.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB)")
+    for name in names:
+        blob = b"encrypted" if with_value else b""
+        con.execute("INSERT INTO cookies VALUES (?,?,?,?)", (".xiaohongshu.com", name, "", blob))
+    con.commit()
+    con.close()
+
+
 def fake_project(tmp_path):
     project = tmp_path / "MediaCrawler"
     (project / "libs").mkdir(parents=True)
@@ -76,8 +89,7 @@ def test_start_is_idempotent_while_running(tmp_path, monkeypatch):
 
 def test_start_skips_when_already_logged_in(tmp_path):
     project = fake_project(tmp_path)
-    (project / "browser_data" / "xhs_user_data_dir").mkdir(parents=True)
-    (project / "browser_data" / "xhs_user_data_dir" / "Cookies").write_bytes(b"x")
+    write_cookies(project / "browser_data" / "xhs_user_data_dir", ["web_session"])
     result = login_runner.start("xiaohongshu", project, wait=0)
     assert result["accepted"] is False and "已是登录状态" in result["reason"]
     assert not login_runner.script_path(project, "xiaohongshu").exists()
@@ -149,3 +161,34 @@ def test_failure_reason_translates_known_errors(tmp_path):
     ):
         log.write_text(snippet, encoding="utf-8")
         assert expected in login_runner._failure_reason(log)
+
+
+def test_zombie_process_is_not_reported_as_running(tmp_path, monkeypatch):
+    """子进程退出但未回收（僵尸进程）时，不能继续显示"登录中"。"""
+    import subprocess
+    proc = subprocess.Popen(["true"])
+    try:
+        assert login_runner._alive(proc.pid) in (True, False)  # 可能在退出前仍 RUNNING
+        proc.wait()
+        assert login_runner._alive(proc.pid) is False
+    finally:
+        proc.wait()
+
+
+def test_status_reaps_tracked_process(tmp_path, monkeypatch):
+    class Dead:
+        pid = 999
+        reaped = False
+
+        def poll(self):
+            Dead.reaped = True
+            return 0
+
+    monkeypatch.setattr(login_runner, "_PROCESSES", {"xiaohongshu": Dead()})
+    login_runner.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    login_runner.state_file("xiaohongshu").write_text(json.dumps({"pid": 999}), encoding="utf-8")
+    monkeypatch.setattr(login_runner, "_alive", lambda pid: False)
+    monkeypatch.setattr(login_runner, "_cleanup_scripts", lambda platform, project=None: None)
+    state = login_runner.status("xiaohongshu")
+    assert Dead.reaped is True and state["running"] is False
+    assert login_runner._PROCESSES.get("xiaohongshu") is None

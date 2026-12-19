@@ -15,10 +15,16 @@ QR scan, then deletes the script. Nothing is collected by that script.
 | TikTok | required for keyword search | link list (`link_list`) |
 | 百度图片 | not required | — |
 
-`GET /api/collection/sessions` reports `requires_login / logged_in / mode / login_running`.
+`GET /api/collection/sessions` reports `requires_login / logged_in / session_present / mode / login_running`.
 `POST /api/jobs` (kind=collection) and `POST /api/collection/scheduler/start` answer 409 when a live
-task's platform is not logged in. Only the session directory's existence and mtime are inspected;
-Cookie contents are never read or displayed.
+task's platform is not logged in.
+
+Login state is decided by the presence of the platform's session cookie in the Chrome profile
+(`web_session` for 小红书, `sessionid`/`sessionid_ss` for 抖音 and TikTok), testing only whether the
+stored value is non-empty. Cookie values are never read, logged or returned — and an existing profile
+directory alone is not treated as a login, because launching the browser once already creates one.
+`POST /api/collection/sessions/{platform}/login` starts the QR login and
+`DELETE` on the same path cancels it.
 
 Run existing offline tasks:
 ```bash

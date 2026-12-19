@@ -2,11 +2,17 @@
 from nail_media.service.collection import sessions
 
 
-def make_session(tmp_path, platform_dir, *, files=("Cookies",), project="MediaCrawler"):
+def make_session(tmp_path, platform_dir, *, cookies=("web_session",), project="MediaCrawler"):
+    """建一个带平台会话 cookie 的 profile（只写加密值，不写明文）。"""
+    import sqlite3
     root = tmp_path / project / "browser_data" / platform_dir
-    root.mkdir(parents=True, exist_ok=True)
-    for name in files:
-        (root / name).write_bytes(b"placeholder")
+    (root / "Default").mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(root / "Default" / "Cookies")
+    con.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB)")
+    for name in cookies:
+        con.execute("INSERT INTO cookies VALUES (?,?,?,?)", (".example.com", name, "", b"enc"))
+    con.commit()
+    con.close()
     return root
 
 
@@ -19,18 +25,19 @@ def test_xiaohongshu_requires_a_session_dir(tmp_path):
     project = tmp_path / "MediaCrawler"
     missing = sessions.status("xiaohongshu", project)
     assert missing["requires_login"] is True and missing["logged_in"] is False
+    assert missing["session_present"] is False
     assert "登录" in missing["hint"]
 
     make_session(tmp_path, "xhs_user_data_dir")
     logged_in = sessions.status("xiaohongshu", project)
-    assert logged_in["logged_in"] is True
+    assert logged_in["logged_in"] is True and logged_in["session_present"] is True
     assert logged_in["last_login"] is not None
 
 
 def test_douyin_session_detection(tmp_path):
     project = tmp_path / "MediaCrawler"
     assert sessions.status("douyin", project)["logged_in"] is False
-    make_session(tmp_path, "dy_user_data_dir")
+    make_session(tmp_path, "dy_user_data_dir", cookies=("sessionid",))
     assert sessions.status("douyin", project)["logged_in"] is True
 
 
@@ -41,6 +48,35 @@ def test_session_presence_is_reported_even_in_login_free_modes(tmp_path):
     make_session(tmp_path, "xhs_user_data_dir")
     state = sessions.status("xiaohongshu", project, mode="import")
     assert state["session_present"] is True and state["last_login"] is not None
+
+
+def test_profile_directory_alone_is_not_a_login(tmp_path):
+    """浏览器跑过一次就会留下 profile 目录和一堆无关 cookie，不能当成已登录。"""
+    project = tmp_path / "MediaCrawler"
+    make_session(tmp_path, "dy_user_data_dir", cookies=("__ac_nonce", "UIFID_TEMP"))
+    state = sessions.status("douyin", project)
+    assert state["session_present"] is False and state["logged_in"] is False
+    assert state["session_verified"] is True
+
+
+def test_empty_session_cookie_is_not_a_login(tmp_path):
+    import sqlite3
+    project = tmp_path / "MediaCrawler"
+    root = make_session(tmp_path, "dy_user_data_dir", cookies=())
+    con = sqlite3.connect(root / "Default" / "Cookies")
+    con.execute("INSERT INTO cookies VALUES (?,?,?,?)", (".douyin.com", "sessionid", "", b""))
+    con.commit()
+    con.close()
+    assert sessions.status("douyin", project)["session_present"] is False
+
+
+def test_unreadable_cookie_db_is_reported_as_unverified(tmp_path):
+    project = tmp_path / "MediaCrawler"
+    root = tmp_path / "MediaCrawler" / "browser_data" / "xhs_user_data_dir" / "Default"
+    root.mkdir(parents=True)
+    (root / "Cookies").write_bytes(b"not a database")
+    state = sessions.status("xiaohongshu", project)
+    assert state["session_present"] is False and state["session_verified"] is False
 
 
 def test_login_free_modes(tmp_path):
@@ -90,5 +126,6 @@ def test_nothing_sensitive_is_exposed(tmp_path):
     """状态里不得包含 Cookie 内容或路径之外的隐私字段。"""
     state = sessions.status("xiaohongshu", tmp_path / "MediaCrawler")
     assert set(state) <= {"platform", "label", "known", "requires_login", "logged_in",
-                          "session_present", "login_required_for_live", "mode", "checked_at",
+                          "session_present", "session_verified", "login_required_for_live",
+                          "mode", "checked_at",
                           "session_dir", "last_login", "hint"}

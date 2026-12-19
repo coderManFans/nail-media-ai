@@ -12,17 +12,17 @@ const sessionOf=(platform:string)=>sessions.value.find(item=>item.platform===pla
 // 采集前必须先登录对应平台；"确认授权"勾选框已按负责人要求移除
 const needsLogin=(platform:string)=>!!sessionOf(platform)?.requires_login&&!sessionOf(platform)?.logged_in
 const loginHint=(platform:string)=>sessionOf(platform)?.hint||''
-const expectedLogin=(item:Session)=>item.requires_login||!!item.login_required_for_live
 const loginStateText=(item:Session)=>{
   if(item.login_running) return '登录中，等待扫码'
-  if(item.requires_login) return item.logged_in?'已登录':'需要登录'
-  if(item.login_required_for_live) return (item.mode==='link_list'?'链接清单':'本地导入')+' · 无需登录'
+  if(item.session_present) return '已登录'          // 真的登录过就显示已登录，不看任务模式
+  if(item.requires_login) return '需要登录'
+  if(item.login_required_for_live) return (item.mode==='link_list'?'链接清单':'本地导入')+' · 未登录'
   return '无需登录'
 }
 const loginStateType=(item:Session):'success'|'danger'|'info'=>{
-  if(item.requires_login) return item.logged_in?'success':'danger'
-  if(item.login_required_for_live) return 'info'
-  return 'success'
+  if(item.session_present && !item.login_running) return 'success'
+  if(item.requires_login) return 'danger'
+  return 'info'
 }
 async function req(path:string,method='GET',body?:unknown){const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error(await r.text());return r.json()}
 async function action(fn:()=>Promise<void>){busy.value=true;error.value='';try{await fn()}catch(e){error.value=String(e)}finally{busy.value=false}}

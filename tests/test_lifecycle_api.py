@@ -43,9 +43,14 @@ def test_scheduler_start_requires_platform_login(client,monkeypatch,tmp_path):
     assert response.status_code == 409
     assert "小红书" in response.json()["detail"] and "登录" in response.json()["detail"]
 
-    session = tmp_path / "MediaCrawler" / "browser_data" / "xhs_user_data_dir"
+    session = tmp_path / "MediaCrawler" / "browser_data" / "xhs_user_data_dir" / "Default"
     session.mkdir(parents=True)
-    (session / "Cookies").write_bytes(b"x")
+    import sqlite3
+    con = sqlite3.connect(session / "Cookies")
+    con.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB)")
+    con.execute("INSERT INTO cookies VALUES (?,?,?,?)", (".xiaohongshu.com", "web_session", "", b"enc"))
+    con.commit()
+    con.close()
     monkeypatch.setattr(SchedulerJobs, "start", lambda self, authorized: {"accepted": True, "pid": 1})
     assert client.post("/api/collection/scheduler/start", headers=ORIGIN).status_code == 202
 

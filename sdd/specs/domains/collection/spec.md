@@ -10,4 +10,9 @@
   - TikTok 关键词搜索需要登录态，当前支持的"链接清单"模式不需要；
   - 百度图片为公开检索，不需要登录；
   - 未登录时 `POST /api/jobs`（kind=collection）与 `POST /api/collection/scheduler/start` 必须返回 409 并给出中文可读原因与操作建议；
-  - 登录态检测只判断会话目录是否存在与更新时间，**不得读取、记录或展示任何 Cookie 内容**（`nail_media/service/collection/sessions.py`）。
+  - 登录态判定以**平台会话 cookie 是否存在**为准（小红书 `web_session`、抖音 `sessionid/sessionid_ss`、TikTok 同抖音），
+    只做 `length(encrypted_value) > 0` 的存在性判断；**不得读取、记录或展示任何 Cookie 值**，也不得把 cookie 名称清单写入日志或接口
+    （`nail_media/service/collection/sessions.py`）。仅有 profile 目录**不等于**已登录（浏览器启动过就会留下目录）。
+  - 登录可由界面直接拉起：`POST /api/collection/sessions/{platform}/login` 生成"只登录不采集"脚本交给 MediaCrawler
+    的 `uv run python` 执行，脚本内必须显式设置 `config.PLATFORM`（其默认值为 `xhs`，漏设会把登录态写进错误 profile）；
+    `DELETE` 同路径取消；进程结束后回收子进程并删除临时脚本（避免僵尸进程导致"永远显示登录中"）。
