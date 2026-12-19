@@ -46,6 +46,14 @@ PENDING_WHERE = """
 """
 
 
+# 每个素材只取最近一次识别（created 相同则用 rowid 兜底，保证结果确定）。
+LATEST_RUN = """
+    SELECT r.* FROM recognition_runs r
+    WHERE r.rowid = (SELECT x.rowid FROM recognition_runs x
+                     WHERE x.image_sha = r.image_sha
+                     ORDER BY x.created DESC, x.rowid DESC LIMIT 1)
+"""
+
 # 进程级建表标记：同一个库只跑一次 DDL，后续只做一次存在性探测。
 _READY: set = set()
 
@@ -135,12 +143,20 @@ class RecognitionRuns:
         return [dict(row) for row in rows]
 
     def pending(self, limit=20, offset=0):
-        """待复核队列：失败/待审核/结果为未知，且尚未被复核。"""
+        """待复核队列：每个素材只看最近一次识别，避免同一张图反复进队列。
+
+        规则（防止重复复核）：
+        - 同一素材多次识别只保留最新一条（更新的一律视为最新结论）；
+        - 最新一条若已复核，该素材整体离开队列，旧结果不会被重新翻出来；
+        - 最新一条若是失败/待审核/结果为未知，才进队列。
+        """
         with self.connect() as db:
-            total = db.execute("SELECT COUNT(*) FROM recognition_runs r WHERE (" + PENDING_WHERE +
+            total = db.execute("WITH latest AS (" + LATEST_RUN + ") "
+                               "SELECT COUNT(*) FROM latest r WHERE (" + PENDING_WHERE +
                                ") AND NOT EXISTS (SELECT 1 FROM recognition_reviews v WHERE v.run_id=r.run_id)"
                                ).fetchone()[0]
-            rows = db.execute("SELECT r.* FROM recognition_runs r WHERE (" + PENDING_WHERE +
+            rows = db.execute("WITH latest AS (" + LATEST_RUN + ") "
+                              "SELECT r.* FROM latest r WHERE (" + PENDING_WHERE +
                               ") AND NOT EXISTS (SELECT 1 FROM recognition_reviews v WHERE v.run_id=r.run_id)"
                               " ORDER BY r.created ASC LIMIT ? OFFSET ?",
                               (int(limit), int(offset))).fetchall()

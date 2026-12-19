@@ -1,5 +1,6 @@
 """N08 迁移测试：可重复执行、回滚干净、既有业务数据不变。"""
 import hashlib
+import json
 import sqlite3
 from pathlib import Path
 
@@ -152,3 +153,56 @@ def test_reviews_migration_is_idempotent_and_rolls_back(tmp_path):
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "recognition_reviews" not in tables and "recognition_runs" not in tables
     assert counts(db) == before
+
+
+def _record(runs, sha, run_id, shape="未知", created=None):
+    record = {"run_id": run_id, "image_sha": sha, "model": "m", "strategy_version": "v3:x",
+              "skill_hash": "h", "status": "success",
+              "output": {"nail_shape": shape, "nail_length": shape, "shape_evidence": "",
+                         "length_evidence": "", "ratio": None, "visible_nails": 2,
+                         "measurement_status": "unavailable", "review_reasons": []},
+              "issues": [], "error": None}
+    with runs.connect() as db:
+        db.execute("INSERT INTO recognition_runs(run_id,image_sha,model,strategy_version,skill_hash,status,"
+                   "output,issues,error,created) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                   (record["run_id"], record["image_sha"], record["model"], record["strategy_version"],
+                    record["skill_hash"], record["status"], json.dumps(record["output"]), "[]", None,
+                    created if created is not None else 1.0))
+    return record
+
+
+def test_queue_keeps_only_the_latest_run_per_image(tmp_path):
+    from nail_media.repository.recognition_runs import RecognitionRuns
+
+    runs = RecognitionRuns(tmp_path / "catalog.sqlite3")
+    runs.ensure()
+    _record(runs, "a" * 64, "old", created=1.0)
+    _record(runs, "a" * 64, "new", created=5.0)
+    _record(runs, "b" * 64, "other", created=3.0)
+    queue = runs.pending(limit=20)
+    assert queue["total"] == 2
+    assert {item["run_id"] for item in queue["items"]} == {"new", "other"}
+
+
+def test_reviewed_latest_run_keeps_the_image_out_of_the_queue(tmp_path):
+    """复核过最新结论后，旧结果不得被重新翻出来（避免重复复核）。"""
+    from nail_media.repository.recognition_runs import RecognitionRuns
+
+    runs = RecognitionRuns(tmp_path / "catalog.sqlite3")
+    runs.ensure()
+    _record(runs, "a" * 64, "old", created=1.0)
+    _record(runs, "a" * 64, "new", created=5.0)
+    assert runs.pending()["total"] == 1
+    runs.record_review({"review_id": "r1", "run_id": "new", "decision": "rejected"})
+    assert runs.pending()["total"] == 0
+
+
+def test_older_unreviewed_run_resurfaces_after_a_new_success(tmp_path):
+    """最新一次识别判成功时，该素材离开队列（旧的不确定结果不再打扰）。"""
+    from nail_media.repository.recognition_runs import RecognitionRuns
+
+    runs = RecognitionRuns(tmp_path / "catalog.sqlite3")
+    runs.ensure()
+    _record(runs, "a" * 64, "old", created=1.0)
+    _record(runs, "a" * 64, "new", shape="方圆甲", created=5.0)
+    assert runs.pending()["total"] == 0

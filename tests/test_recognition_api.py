@@ -179,9 +179,27 @@ def test_review_missing_run_is_404(client):
                        headers=ORIGIN).status_code == 404
 
 
-def test_queue_pagination_and_labels(client):
-    for _ in range(3):
-        _run_once(client, UNKNOWN)
+def test_queue_pagination_and_labels(tmp_path, monkeypatch):
+    """翻页按素材计；同一素材重复识别不会重复进队列。"""
+    monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
+    app = make_app(tmp_path)
+    client = TestClient(app)
+    with sqlite3.connect(tmp_path / "library" / "catalog.sqlite3") as db:
+        for index in range(3):
+            sha = f"{index:064x}"
+            image = tmp_path / f"{index}.jpg"
+            image.write_bytes(b"fake")
+            db.execute("INSERT INTO crawler_assets VALUES (?,?,?)",
+                       (sha, "p", json.dumps({"path": str(image)})))
+    app.state.ctx.recognition_analyzer = lambda *a, **k: UNKNOWN
+    for index in range(3):
+        assert client.post("/api/recognition/runs", json={"image_sha": f"{index:064x}"},
+                           headers=ORIGIN).status_code == 200
+    # 同一张图再跑两次，不应产生新的队列条目
+    for _ in range(2):
+        client.post("/api/recognition/runs", json={"image_sha": f"{0:064x}"}, headers=ORIGIN)
     first = client.get("/api/recognition/queue", params={"limit": 2}).json()
     assert first["total"] == 3 and len(first["items"]) == 2
     assert all(item["status_label"] for item in first["items"])
+    second = client.get("/api/recognition/queue", params={"limit": 2, "offset": 2}).json()
+    assert second["total"] == 3 and len(second["items"]) == 1

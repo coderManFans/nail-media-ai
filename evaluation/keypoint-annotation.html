@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>甲型/甲长关键点标注</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #f5f6f8; color: #25232f; }
+  header { display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: #fff;
+           border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; }
+  .muted { color: #81798f; }
+  main { padding: 16px 20px 60px; }
+  .stage { position: relative; display: inline-block; background: #fff; border-radius: 10px;
+            border: 1px solid #e5e7eb; overflow: hidden; cursor: crosshair; }
+  .stage img { display: block; max-width: min(1100px, 92vw); max-height: 68vh; }
+  .dot { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%);
+          border: 2px solid #fff; box-shadow: 0 0 0 1px #00000055; pointer-events: none; }
+  .dot.cuticle { background: #2563eb; }
+  .dot.smile { background: #f59e0b; }
+  .dot.tip { background: #059669; }
+  .line { position: absolute; height: 2px; background: #00000033; transform-origin: 0 50%; pointer-events: none; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #d6d3dd; background: #fff; cursor: pointer; }
+  button.primary { background: #514057; color: #fff; border-color: #514057; }
+  button:disabled { opacity: .5; cursor: default; }
+  .legend { display: flex; gap: 16px; margin: 12px 0; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+                          margin-right: 6px; vertical-align: middle; }
+  .legend .c::before { background: #2563eb; }
+  .legend .s::before { background: #f59e0b; }
+  .legend .t::before { background: #059669; }
+  .ratio { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>甲型/甲长关键点标注</h1>
+  <span class="muted">依次点击：<b>甲根</b> → <b>微笑线</b> → <b>前缘</b>；点错了按「重标本张」。</span>
+  <span id="progress" class="muted"></span>
+  <button id="prev">上一张</button>
+  <button id="next">下一张</button>
+  <button id="reset">重标本张</button>
+  <button id="export" class="primary">导出 JSONL</button>
+</header>
+<main>
+  <div class="legend">
+    <span class="c">甲根（甲小皮一侧中点）</span>
+    <span class="s">微笑线（甲床与游离缘交界）</span>
+    <span class="t">前缘（指尖侧中点）</span>
+    <span id="ratio" class="muted ratio"></span>
+  </div>
+  <div id="stage" class="stage"><img id="photo" alt="待标注素材"/></div>
+  <p class="muted">看不清就跳过（不要猜）：甲根或微笑线不可辨时按「跳过」。</p>
+  <button id="skip">跳过本张</button>
+</main>
+<script>
+const ITEMS = ["067255cf0355a5710a9c1cd54e27d68674d2c24ad8483a4e29cad6488e961c0b", "06ef7152e049a7539bb5e71c5915aeb483973113a35341f95d808a8e5a3bbffd", "0764f2d0328ff8bb37b2960de47cb31628c9b53aacf3f8d7da0f39615c62dcb4", "07b6417e390f4ab91f03c3f8efdb47d18c74a1236819d8dbd0ddc20cb1c5aa52", "0b4adfe1928b68f0579022c0993fa11186fb9ce0c15f4c5e7259570c5516c115", "0c2a73b8f8666888990da13750969537649358ff033fc8db3ac4a7c0108b1ea7", "0dd3850c3bab3c42260885404619f4eb377783aaa088b27767aeb06ceecc3361", "0e1ea46d8e1ef1c6768c0a25a0efe0bd012fd8f9d126c6dcd3001f49f071b3c9", "1010c7c92d773d6c8f121fee75d60f29979dcb317227ab011bc4f783c74e679d", "10e314941e18d1628932d80d5a07756ad610fd3cb51d1872b38e02c461ccb5c8", "13176f1db91d52367dfa0d0b707e2ab23d04bc9568d427a1806f9d6021738236", "1621471318fbf6708f1520ad8190d71eb60f11ecfe2cc71b834697b1eafd8005", "1806a552d20ef0334c112ff2d96160aef735787737f1efa8380b5befdb30d57f", "187afa13ef096955393f3df1e8126f2e376d11eacbf941a7528c940a9be5e56c", "192166d3b2b7ad2a0c2c23edcef60de4d1f5f4a50696dd25743152d4e998a00e", "19d7d17bee5373d5ea39b2f2f76cc0b00fd213dfdfb20583770c917b9e638412", "1a3dcb53795739c6ac9bd41891243bd6eebeb69cde14517ede730ae6fa8c11d0", "1ad86601b2f36062ad1bccbc03764458ed8ddf2a33e2643e243a84cba41276d4", "1bfbfab291c3f13fa364bd23eaedfa85938297266a322eb9bfef3647e221c963", "1c7b3f2082ab42eff47bd0c55a66ea569a6456111faf17df1ebbbb1343c95369", "1f696ea986c49b503f059d51a750eb0f556f79b80ef33ba1c5cbefcaf0d5c8e0", "1fb0fe206514aeacd60319c24a53ddd3d932b2a5a64fb1f1428415f43e5f59a0", "21bc9b86776ab8d5741406e9e79ebbfde388e5e9a2b24abe8c53129cff080ffe", "2878ec4c5a4a58585996a5e0b22dabd55d9379d82ca77e1689c1646970cfd662", "2b611ea5c52e8d0441045190b3ee32853de60571b4db2e546538e0db67cb93cd", "2f3c920a234af436d4cc717f231867100f1115d77c358d454a7703feeacc962f", "3350ba30dd1743d861bfe285d9010fe170fd279c91581fe18c68e27c867b63c5", "35f778333baa1dbfacd7816702ed240574d6801dfdbe931a17e5d06d45e6caa1", "374d1210bed3a69ec0b4e05fafe1b1e251855bbea04dcfe75b0e871cefc5d6c3", "382170535b8bf16a38c2d2368273d000226090df2d0572d1b65314be87b8253d", "3ab613e86733a3926ad4a9b75f344b7ff7d342878348916bee11a6f3fa4dc61a", "3b0aeb7fb91a1812a5b4f7d3933aaa701e872d190f1d5a8d6793c3cae2322538", "3bcc99d90234936b41b215846c047eff04781fc9ca6ccf73e74083eec60073c9", "3d76df393991f4308a56c3f377d2122d9783e29d5d8e177238394317a002d84e", "3d77f8387f9b84cd5aaa02243ef817f1223e04504bfc689e869681bafb52bb8d", "472b804535c9b70258bb2a3a182ce5237f2b87654e7e39cd2605606dace272bf", "4905e394a7378dd7c0bf3917ba7a8bd1f2f10bf6613fdaeadc652b1a9e406f0d", "4bb823e561a09833730f3f0273e732002bee3e4e6a3eb4816648eb4af835a35d", "4d50118624254676b5b5ac260251dcbe83bfc2bd6b32fec95f2a46f4880fa73f", "4dcae9003b5aae9a53822e1a293f2feee235defb05d929ba1ec87d2fca323787"];
+const STORE = 'nail-keypoint-annotations-v1';
+const state = JSON.parse(localStorage.getItem(STORE) || '{}');
+let index = 0;
+const SIZES = {"067255cf0355a5710a9c1cd54e27d68674d2c24ad8483a4e29cad6488e961c0b": [1080, 1080], "06ef7152e049a7539bb5e71c5915aeb483973113a35341f95d808a8e5a3bbffd": [1080, 1920], "0764f2d0328ff8bb37b2960de47cb31628c9b53aacf3f8d7da0f39615c62dcb4": [1080, 1920], "07b6417e390f4ab91f03c3f8efdb47d18c74a1236819d8dbd0ddc20cb1c5aa52": [1080, 1920], "0b4adfe1928b68f0579022c0993fa11186fb9ce0c15f4c5e7259570c5516c115": [1080, 1920], "0c2a73b8f8666888990da13750969537649358ff033fc8db3ac4a7c0108b1ea7": [1215, 1621], "0dd3850c3bab3c42260885404619f4eb377783aaa088b27767aeb06ceecc3361": [1080, 1920], "0e1ea46d8e1ef1c6768c0a25a0efe0bd012fd8f9d126c6dcd3001f49f071b3c9": [1080, 1920], "1010c7c92d773d6c8f121fee75d60f29979dcb317227ab011bc4f783c74e679d": [1080, 1920], "10e314941e18d1628932d80d5a07756ad610fd3cb51d1872b38e02c461ccb5c8": [1080, 1080], "13176f1db91d52367dfa0d0b707e2ab23d04bc9568d427a1806f9d6021738236": [1080, 1920], "1621471318fbf6708f1520ad8190d71eb60f11ecfe2cc71b834697b1eafd8005": [1080, 1920], "1806a552d20ef0334c112ff2d96160aef735787737f1efa8380b5befdb30d57f": [1080, 1920], "187afa13ef096955393f3df1e8126f2e376d11eacbf941a7528c940a9be5e56c": [1080, 1920], "192166d3b2b7ad2a0c2c23edcef60de4d1f5f4a50696dd25743152d4e998a00e": [1080, 1920], "19d7d17bee5373d5ea39b2f2f76cc0b00fd213dfdfb20583770c917b9e638412": [1080, 1920], "1a3dcb53795739c6ac9bd41891243bd6eebeb69cde14517ede730ae6fa8c11d0": [1080, 1920], "1ad86601b2f36062ad1bccbc03764458ed8ddf2a33e2643e243a84cba41276d4": [1080, 1920], "1bfbfab291c3f13fa364bd23eaedfa85938297266a322eb9bfef3647e221c963": [1078, 1078], "1c7b3f2082ab42eff47bd0c55a66ea569a6456111faf17df1ebbbb1343c95369": [1080, 1237], "1f696ea986c49b503f059d51a750eb0f556f79b80ef33ba1c5cbefcaf0d5c8e0": [1024, 1024], "1fb0fe206514aeacd60319c24a53ddd3d932b2a5a64fb1f1428415f43e5f59a0": [1080, 1920], "21bc9b86776ab8d5741406e9e79ebbfde388e5e9a2b24abe8c53129cff080ffe": [1080, 1920], "2878ec4c5a4a58585996a5e0b22dabd55d9379d82ca77e1689c1646970cfd662": [1080, 1920], "2b611ea5c52e8d0441045190b3ee32853de60571b4db2e546538e0db67cb93cd": [1179, 1556], "2f3c920a234af436d4cc717f231867100f1115d77c358d454a7703feeacc962f": [1080, 2130], "3350ba30dd1743d861bfe285d9010fe170fd279c91581fe18c68e27c867b63c5": [1080, 1920], "35f778333baa1dbfacd7816702ed240574d6801dfdbe931a17e5d06d45e6caa1": [1080, 1920], "374d1210bed3a69ec0b4e05fafe1b1e251855bbea04dcfe75b0e871cefc5d6c3": [1080, 1080], "382170535b8bf16a38c2d2368273d000226090df2d0572d1b65314be87b8253d": [1080, 1920], "3ab613e86733a3926ad4a9b75f344b7ff7d342878348916bee11a6f3fa4dc61a": [1080, 1080], "3b0aeb7fb91a1812a5b4f7d3933aaa701e872d190f1d5a8d6793c3cae2322538": [1080, 1920], "3bcc99d90234936b41b215846c047eff04781fc9ca6ccf73e74083eec60073c9": [1080, 1920], "3d76df393991f4308a56c3f377d2122d9783e29d5d8e177238394317a002d84e": [744, 992], "3d77f8387f9b84cd5aaa02243ef817f1223e04504bfc689e869681bafb52bb8d": [1080, 1920], "472b804535c9b70258bb2a3a182ce5237f2b87654e7e39cd2605606dace272bf": [1080, 1920], "4905e394a7378dd7c0bf3917ba7a8bd1f2f10bf6613fdaeadc652b1a9e406f0d": [744, 992], "4bb823e561a09833730f3f0273e732002bee3e4e6a3eb4816648eb4af835a35d": [1080, 1920], "4d50118624254676b5b5ac260251dcbe83bfc2bd6b32fec95f2a46f4880fa73f": [1080, 1920], "4dcae9003b5aae9a53822e1a293f2feee235defb05d929ba1ec87d2fca323787": [1920, 1080]};
+index = 0;
+
+const ORDER = ['cuticle', 'smile', 'tip'];
+const LABEL = {cuticle: '甲根', smile: '微笑线', tip: '前缘'};
+const photo = document.getElementById('photo');
+const stage = document.getElementById('stage');
+
+function current() { return ITEMS[index % ITEMS.length]; }
+function draft() {
+  const sha = current();
+  state[sha] = state[sha] || {image_sha: sha, points: [], skipped: false};
+  return state[sha];
+}
+function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+
+function render() {
+  const item = current();
+  photo.src = '/api/images/' + item;
+  photo.onload = draw;
+  document.getElementById('progress').textContent =
+    (index + 1) + ' / ' + ITEMS.length + ' · 已完成 ' +
+    Object.values(state).filter(v => v.points.length === 3 || v.skipped).length + ' 张';
+  draw();
+}
+
+function draw() {
+  stage.querySelectorAll('.dot,.line').forEach(node => node.remove());
+  const item = draft();
+  const scale = photo.clientWidth / photo.naturalWidth;
+  const ratio = document.getElementById('ratio');
+  item.points.forEach((point, order) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot ' + ORDER[order];
+    dot.style.left = (point[0] * scale) + 'px';
+    dot.style.top = (point[1] * scale) + 'px';
+    stage.appendChild(dot);
+  });
+  if (item.points.length === 3) {
+    const [a, b, c] = item.points;
+    const bed = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const free = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const value = bed > 0 ? free / bed : 0;
+    const band = value <= 0.2 ? '短甲' : (value <= 0.5 ? '中长甲' : '长甲');
+    ratio.textContent = 'ratio=' + value.toFixed(3) + ' → ' + band;
+  } else {
+    ratio.textContent = item.points.length === 0 ? '' : '下一个点：' + LABEL[ORDER[item.points.length]];
+  }
+}
+
+stage.addEventListener('click', (event) => {
+  if (photo.naturalWidth === 0) return;
+  const box = photo.getBoundingClientRect();
+  const item = draft();
+  if (item.points.length >= 3) return;
+  const scale = photo.naturalWidth / photo.clientWidth;
+  item.points.push([
+    Math.round((event.clientX - box.left) * scale * 100) / 100,
+    Math.round((event.clientY - box.top) * scale * 100) / 100
+  ]);
+  save();
+  draw();
+  if (item.points.length === 3) save();
+});
+
+document.getElementById('reset').onclick = () => {
+  const sha = current();
+  state[sha] = {image_sha: sha, points: [], skipped: false};
+  save(); draw();
+};
+document.getElementById('skip').onclick = () => {
+  const item = draft(); item.points = []; item.skipped = true;
+  save(); next();
+};
+document.getElementById('prev').onclick = () => { index = Math.max(0, index - 1); render(); };
+document.getElementById('next').onclick = next;
+document.getElementById('export').onclick = () => {
+  const lines = Object.values(state)
+    .filter(item => item.points.length === 3)
+    .map(item => JSON.stringify({
+      version: 1, image_sha: item.image_sha,
+      image_size: [SIZES[item.image_sha][0], SIZES[item.image_sha][1]],
+      cuticle: item.points[0], smile: item.points[1], tip: item.points[2],
+      annotator: '', note: ''
+    }));
+  const blob = new Blob([lines.join('\n') + '\n'], {type: 'application/jsonl'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'keypoint-annotations.jsonl';
+  link.click();
+};
+function next() { index = (index + 1) % ITEMS.length; render(); }
+render();
+</script>
+</body>
+</html>
