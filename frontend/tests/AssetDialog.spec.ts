@@ -79,6 +79,19 @@ describe('AssetDialog evidence section', () => {
     expect(viewer.props('zIndex')).toBe(3000)
   })
 
+  it('shows the status and collection time that the list card no longer shows', async () => {
+    seed({collected_at: 1766000000})
+    useWorkspace().selected.value = {image_sha: 'a'.repeat(64), status: 'manual',
+      collected_at: 1766000000, tags: {...TAGS}} as any
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('识别状态')
+    expect(text).toContain('最近采集')
+    expect(text).toContain('人工已修正')   // manual 的中文标签，不出现原始值
+    expect(text).not.toContain('manual')
+  })
+
   it('removes the explanatory paragraph', async () => {
     const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
     await flushPromises()

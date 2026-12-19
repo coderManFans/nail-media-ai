@@ -12,6 +12,15 @@ const READONLY_KEYS = ['confidence', 'inference_confidence', 'inference_evidence
 const editableSchema = computed(() =>
   Object.fromEntries(Object.entries(schema.value).filter(([key]) => !READONLY_KEYS.includes(key))))
 
+// 列表卡片不再展示这些字段，统一在这里呈现（UI-001：结构化展示，不显示原始值）
+const statusText = computed(() => zh(selected.value?.status) || '—')
+const collectedText = computed(() => {
+  const value = selected.value?.collected_at
+  if (!value) return '—'
+  const date = new Date(value > 1e12 ? value : value * 1000)
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('zh-CN', {hour12: false})
+})
+
 const nailArtText = computed(() => {
   const value = formTags.value?.is_nail_art
   return value === true ? '是' : value === false ? '否' : '—'
@@ -51,6 +60,8 @@ const styleEvidenceRows = computed(() => {
 
       <h4 class="section-title">素材信息与识别依据（只读）</h4>
       <el-descriptions class="info-block" :column="1" border size="small">
+        <el-descriptions-item label="识别状态">{{ statusText }}</el-descriptions-item>
+        <el-descriptions-item label="最近采集">{{ collectedText }}</el-descriptions-item>
         <el-descriptions-item label="是否为美甲内容">{{ nailArtText }}</el-descriptions-item>
         <el-descriptions-item label="素材描述">{{ formTags.description || '—' }}</el-descriptions-item>
         <el-descriptions-item label="视觉判断依据">{{ formTags.visual_evidence || '—' }}</el-descriptions-item>
