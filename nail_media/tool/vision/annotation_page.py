@@ -76,6 +76,7 @@ TEMPLATE = """<!doctype html>
   <button id="skip">跳过本张</button>
 </main>
 <script>
+const API = 'http://127.0.0.1:8000';
 const ITEMS = {items};
 const STORE = 'nail-keypoint-annotations-v1';
 const state = JSON.parse(localStorage.getItem(STORE) || '{{}}');
@@ -97,7 +98,7 @@ function save() {{ localStorage.setItem(STORE, JSON.stringify(state)); }}
 
 function render() {{
   const item = current();
-  photo.src = '/api/images/' + item;
+  photo.src = API + '/api/images/' + item;
   photo.onload = draw;
   document.getElementById('progress').textContent =
     (index + 1) + ' / ' + ITEMS.length + ' · 已完成 ' +

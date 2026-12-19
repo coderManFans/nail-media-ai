@@ -40,7 +40,8 @@ def test_page_is_self_contained_and_exportable(tmp_path):
     items, sizes = page.build(root, limit=5)
     out = page.write_page(items, sizes, tmp_path / "page.html")
     html = out.read_text(encoding="utf-8")
-    assert "http" not in html.replace("/api/images/", "")  # 不依赖任何外部资源
+    # 只允许指向本地后端的绝对地址，不得引用任何外网资源
+    assert html.count("http") == html.count("http://127.0.0.1:8000")
     assert json.dumps(shas[0]) in html
     assert "导出 JSONL" in html and "keypoint" in html
     assert "{{" not in html and "}}" not in html  # 模板占位符已全部替换
