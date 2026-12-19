@@ -134,6 +134,22 @@ describe('Collection live task form', () => {
   })
 })
 
+describe('Collection history detail', () => {
+  it('shows the platform search url that was accessed', async () => {
+    const history = [{id: 'dy-xmas', platform: 'douyin', status: 'success', posts: 3,
+      access_url: 'https://www.douyin.com/search/%E5%9C%A3%E8%AF%9E%E7%BE%8E%E7%94%B2',
+      diagnostics: [], processing: []}]
+    const wrapper = await mountPage({'/api/collection/history': history})
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('dy-xmas'))!
+    await row.findAll('button').find((node) => node.text() === '查看详情')!.trigger('click')
+    await flushPromises()
+    const link = document.querySelector('a[href^="https://www.douyin.com/search/"]')!
+    expect(link.textContent).toContain('douyin.com/search')
+    expect(link.getAttribute('target')).toBe('_blank')
+    wrapper.unmount()
+  })
+})
+
 describe('Collection cooldown gate', () => {
   it('greys out 立即执行 while cooling down and says why', async () => {
     // 小红书冷却中：按钮显示"冷却中"，点击也不会发请求

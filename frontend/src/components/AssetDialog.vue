@@ -7,8 +7,9 @@ const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected
 const viewerUrl = ref('')
 
 // 只读/技术字段只在下方信息区展示；值仍保留在 formTags 中，保存时不丢失、不覆盖。
+// text（图片文字）是只读产物：由打标模型抄写，不允许人工编辑，也不参与标签保存
 const READONLY_KEYS = ['confidence', 'inference_confidence', 'inference_evidence',
-  'visual_evidence', 'style_evidence', 'description', 'is_nail_art']
+  'visual_evidence', 'style_evidence', 'description', 'is_nail_art', 'text']
 const editableSchema = computed(() =>
   Object.fromEntries(Object.entries(schema.value).filter(([key]) => !READONLY_KEYS.includes(key))))
 
@@ -24,6 +25,23 @@ const collectedText = computed(() => {
 const nailArtText = computed(() => {
   const value = formTags.value?.is_nail_art
   return value === true ? '是' : value === false ? '否' : '—'
+})
+
+// 图片里没有文字是常见情况，不能显示成空、null 或原始 JSON
+const imageText = computed(() => {
+  const text = String(formTags.value?.text ?? '').trim()
+  if (text) return text
+  // OCR 没跑到 ≠ 这张图没有文字，两种状态必须分开说
+  return formTags.value?.text_source === 'unavailable' ? '本机未启用文字识别' : '无可见文字'
+})
+const sourceUrl = computed(() => String(selected.value?.source_url ?? '').trim())
+const sourceLabel = computed(() => {
+  if (!sourceUrl.value) return '—'
+  try {
+    const url = new URL(sourceUrl.value)
+    return url.hostname === 'www.xiaohongshu.com' || url.hostname === 'xiaohongshu.com'
+      ? '小红书原帖' : '抖音原帖'
+  } catch { return '原始链接' }
 })
 
 const styleEvidenceRows = computed(() => {
@@ -63,6 +81,11 @@ const styleEvidenceRows = computed(() => {
         <el-descriptions-item label="识别状态">{{ statusText }}</el-descriptions-item>
         <el-descriptions-item label="最近采集">{{ collectedText }}</el-descriptions-item>
         <el-descriptions-item label="是否为美甲内容">{{ nailArtText }}</el-descriptions-item>
+        <el-descriptions-item label="图片文字"><span class="image-text">{{ imageText }}</span></el-descriptions-item>
+        <el-descriptions-item label="来源链接">
+          <a v-if="sourceUrl" :href="sourceUrl" target="_blank" rel="noopener noreferrer">{{ sourceLabel }}</a>
+          <span v-else>—</span>
+        </el-descriptions-item>
         <el-descriptions-item label="素材描述">{{ formTags.description || '—' }}</el-descriptions-item>
         <el-descriptions-item label="视觉判断依据">{{ formTags.visual_evidence || '—' }}</el-descriptions-item>
         <el-descriptions-item label="款式判断依据">
@@ -97,4 +120,5 @@ const styleEvidenceRows = computed(() => {
 <style scoped>
 .section-title { margin: 20px 0 8px; font-size: 14px; color: #625a6b; }
 .info-block { margin-bottom: 8px; }
+.image-text { white-space: pre-wrap; word-break: break-word; }
 </style>

@@ -150,3 +150,56 @@ describe('AssetDialog evidence section', () => {
     expect(text).toContain('款式可见程度')
   })
 })
+
+describe('AssetDialog image text and source link', () => {
+  it('shows recognised text from the image', async () => {
+    seed({text: '新年美甲 #圣诞'})
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    expect(wrapper.text()).toContain('图片文字')
+    expect(wrapper.text()).toContain('新年美甲 #圣诞')
+    wrapper.unmount()
+  })
+
+  it('says 无可见文字 instead of leaving it blank', async () => {
+    seed({text: ''})
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    expect(wrapper.text()).toContain('无可见文字')
+    wrapper.unmount()
+  })
+
+  it('distinguishes "no text" from "ocr not available"', async () => {
+    seed({text: '', text_source: 'unavailable'})
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    expect(wrapper.text()).toContain('本机未启用文字识别')
+    wrapper.unmount()
+  })
+
+  it('links to the original post when a source url exists', async () => {
+    const workspace = seed({text: ''})
+    workspace.selected.value = {
+      image_sha: 'b'.repeat(64), status: 'success', tags: {...TAGS, text: ''},
+      source_url: 'https://www.douyin.com/video/7712345678901234567',
+    } as any
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    const link = wrapper.find('a[href^="https://www.douyin.com/video/"]')
+    expect(link.exists()).toBe(true)
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toContain('noopener')
+    expect(link.text()).toBe('抖音原帖')
+    wrapper.unmount()
+  })
+
+  it('shows a dash when there is no source url', async () => {
+    const workspace = seed({text: ''})
+    workspace.selected.value = {image_sha: 'c'.repeat(64), status: 'success', tags: {...TAGS}} as any
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    expect(wrapper.text()).toContain('来源链接')
+    expect(wrapper.find('a').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

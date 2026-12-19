@@ -67,17 +67,31 @@ def register(app: FastAPI, ctx) -> None:
                     return {"total": 0, "items": []}
                 clauses.append("EXISTS (SELECT 1 FROM collection_asset_events e WHERE e.asset_sha=a.sha256 AND " + " AND ".join(filters) + ")")
             latest = "(SELECT MAX(e.collected_at) FROM collection_asset_events e WHERE e.asset_sha=a.sha256)" if "collection_asset_events" in tables else "NULL"
+            # 来源链接：优先采集时记下的访问链接，回落到导入数据里的帖子地址
+            source_parts = []
+            if "collection_asset_events" in tables:
+                columns = {r[1] for r in conn.execute("PRAGMA table_info(collection_asset_events)")}
+                if "source_url" in columns:
+                    source_parts.append("(SELECT e.source_url FROM collection_asset_events e "
+                                        "WHERE e.asset_sha=a.sha256 AND e.source_url IS NOT NULL "
+                                        "ORDER BY e.collected_at DESC LIMIT 1)")
+            if {"imported_post_assets", "imported_posts"} <= tables:
+                source_parts.append("(SELECT json_extract(p.payload,'$.source_url') "
+                                    "FROM imported_post_assets x JOIN imported_posts p "
+                                    "ON p.platform_id=x.platform_id WHERE x.sha256=a.sha256 LIMIT 1)")
+            source_url = ("COALESCE(" + ",".join(source_parts) + ")" if len(source_parts) > 1
+                          else (source_parts[0] if source_parts else "NULL"))
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
             base = " FROM crawler_assets a" + join + where
             total = conn.execute("SELECT COUNT(*)" + base, args).fetchone()[0]
-            rows = conn.execute("SELECT a.sha256,a.payload," + (effective_status + "," + effective_tags if join else "NULL,NULL") + "," + latest + " AS latest_collection" + base + " ORDER BY latest_collection DESC,a.sha256 LIMIT ? OFFSET ?", (*args, limit, offset))
+            rows = conn.execute("SELECT a.sha256,a.payload," + (effective_status + "," + effective_tags if join else "NULL,NULL") + "," + latest + " AS latest_collection," + source_url + " AS source_url" + base + " ORDER BY latest_collection DESC,a.sha256 LIMIT ? OFFSET ?", (*args, limit, offset))
             items = []
-            for sha, raw, status_value, tags, collected_at in rows:
+            for sha, raw, status_value, tags, collected_at, source in rows:
                 asset = json.loads(raw)
                 manual = conn.execute("SELECT payload FROM manual_tags WHERE image_sha=?", (sha,)).fetchone() if "manual_tags" in tables else None
                 if manual:
                     tags = manual[0]
-                items.append({"image_sha": sha, "collected_at": collected_at, "width": asset.get("width"), "height": asset.get("height"), "status": "manual" if manual else (status_value or "pending"), "tags": json.loads(tags) if tags else {}})
+                items.append({"image_sha": sha, "collected_at": collected_at, "width": asset.get("width"), "height": asset.get("height"), "status": "manual" if manual else (status_value or "pending"), "tags": json.loads(tags) if tags else {}, "source_url": source})
             return {"total": total, "items": items}
 
     @app.get("/api/pipeline")

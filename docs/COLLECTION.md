@@ -83,6 +83,11 @@ Verified on 2026-12-19 against sandbox roots: 小红书 keyword 美甲 → 3 pos
 95 s; 抖音 keyword 美甲 → 3 posts / 13 images / 2 videos in 54 s, then frames 15→26 images and tagging
 drained to zero pending.
 
+Every imported asset records the post it came from (`collection_asset_events.source_url`, falling back to
+`imported_posts.payload.source_url`), and each collection event records the address that was actually
+visited (`access_url`: the platform search URL for keyword runs, the post links for detail runs).
+`/api/assets` returns `source_url` and the asset dialog links to it.
+
 Anti-risk controls for real platform runs:
 
 - **Pacing**: tasks carry `sleep_seconds` (1–60, default 6) which sets MediaCrawler's

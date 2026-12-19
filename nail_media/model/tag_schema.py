@@ -64,14 +64,36 @@ class Tags(BaseModel):
         return data
 
 
+TEXT_LIMIT = 300
+
+
+def normalize_text(value):
+    """图片文字的规范化：只保留可读字符，合并空白，限制长度。
+
+    没有文字是合法结果（空串），不返回 null，避免界面出现 "None"。
+    """
+    if value is None:
+        return ""
+    text = str(value)
+    # 控制字符（换行、制表符保留为空格）与零宽字符都去掉
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text)
+    text = text.replace("\u200b", "").replace("\ufeff", "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:TEXT_LIMIT]
+
+
 class TagsV2(Tags):
     content_type: Literal["finished","process","product","unrelated","unknown"]
     nail_part: Literal["hand","foot","both","unknown"]
     design_visibility: Literal["clear","partial","none","unknown"]
     style_evidence: dict[str, str] = Field(max_length=6)
+    # 图片里真实可见的文字（水印、店名、款式名、话题）；没有文字就是空串。
+    # 默认空串是为了兼容历史 payload，不重跑老数据也不会解析失败。
+    text: str = ""
 
     def result(self):
         data = super().result()
+        data["text"] = normalize_text(data.get("text"))
         issues = []
         if self.content_type in ('finished','process'):
             evidence = self.description + ' ' + self.visual_evidence

@@ -104,7 +104,8 @@ def import_batch(source, root, limit=100, platform="douyin", *, task=None):
                                 with sqlite3.connect(db_path) as db:
                                     inserted = db.execute("INSERT OR IGNORE INTO imported_post_assets VALUES (?,?,?)",(post_key,sha,kind)).rowcount
                                     if task:
-                                        record(db,task,sha,sha,"original" if inserted else "exact",urlsplit(url).hostname,kind)
+                                        record(db,task,sha,sha,"original" if inserted else "exact",
+                                               urlsplit(url).hostname,kind,source_url=url)
                                 report[kind+"s" if inserted else "duplicates"] += 1
                             except Exception as exc:
                                 report["errors"].append({"id":pid,"file":path.name,"error":type(exc).__name__})

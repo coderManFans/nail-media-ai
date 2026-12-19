@@ -34,3 +34,9 @@
     最多 6 次真实采集（可配置），超限返回 `blocked/daily_cap`。
   - 实时采集失败不得自动重试（自动重试等于连环请求），重试只能由人在冷却结束后发起。
   - 冷却状态必须在执行前暴露给界面（`cooldown_seconds`/`cooldown_strikes`），界面据此禁用"立即执行"。
+
+- COL-BR-005 采集必须记录访问链接：
+  - 小红书/抖音导入的每个素材都要记录其来源帖子链接（写入 `collection_asset_events.source_url`，
+    与 `imported_posts.payload.source_url` 一致）。
+  - 采集历史事件记录本次访问地址 `access_url`：关键词任务为平台搜索页，指定内容任务为帖子链接列表。
+  - `/api/assets` 必须返回 `source_url`，界面可点击打开原帖；没有链接时不得展示伪造或空壳链接。

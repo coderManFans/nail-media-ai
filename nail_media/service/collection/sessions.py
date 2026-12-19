@@ -151,6 +151,33 @@ def task_mode(task):
     return "live"
 
 
+SEARCH_URLS = {
+    "douyin": "https://www.douyin.com/search/{keyword}",
+    "xiaohongshu": "https://www.xiaohongshu.com/search_result?keyword={keyword}",
+}
+
+
+def access_url(task):
+    """本次采集"访问过"的地址：关键词任务记录平台搜索页，指定内容记录帖子链接。"""
+    from urllib.parse import quote
+
+    platform = str(task.get("platform") or "")
+    mode = task_mode(task)
+    if mode == "search" and platform in SEARCH_URLS:
+        keyword = str(task.get("keyword") or "").strip()
+        if not keyword:
+            return None
+        return SEARCH_URLS[platform].format(keyword=quote(keyword))
+    if mode == "live" and platform in ("douyin", "xiaohongshu"):
+        ids = [str(item).strip() for item in (task.get("specified_ids") or []) if str(item).strip()]
+        if not ids:
+            return None
+        template = "https://www.douyin.com/video/{id}" if platform == "douyin" \
+            else "https://www.xiaohongshu.com/explore/{id}"
+        return "\n".join(template.format(id=item) for item in ids[:20])
+    return None
+
+
 def all_status(project=None, tasks=()):
     """全部平台状态；`tasks` 决定每个平台实际使用的采集模式。"""
     modes = {}

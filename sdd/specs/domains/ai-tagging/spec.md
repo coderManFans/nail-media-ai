@@ -11,3 +11,14 @@
   禁止仅凭甲型、颜色、款式、装饰或常见习惯默认 foot。
   当结论与自身视觉证据矛盾（例：证据写"两只手"但结论为 foot）时，按解剖证据纠正并记录 `nail_part_original` 与
   `nail_part_source=evidence_correction`，同时保留 `nail_part_evidence_conflict` 复核原因，不得静默改数据。
+
+- TAG-BR-003 图片文字（打标时同步识别）：
+  - 打标流程必须为每张图片产出 `text` 字段，内容是图片中**真实可见**的文字（水印、店名/账号、
+    教程字幕、款式名、话题标签、价格等），并记录 `text_source`。
+  - 识别必须使用本地 OCR（macOS Vision），**不得**让视觉大模型"顺便猜字"：实测 7B 模型对教程字幕
+    漏抄约 40% 且可能补全不存在的文字。`text_source` 只能是 `vision` 或 `unavailable`。
+  - "没有文字"与"没识别"必须区分：OCR 不可用时必须是 `text_source=unavailable` + `text=""`，
+    界面显示"本机未启用文字识别"，不能显示"无可见文字"。
+  - 文字只做记录与检索，**不得参与**颜色/款式/部位判定，也不影响复核规则与推荐资格。
+  - 规范化：控制字符与零宽字符清除，空白合并为单空格，长度上限 300 字；OCR 异常不得中断打标。
+  - 历史素材可通过 `nail_media.service.tagging.ocr_backfill` 补文字，只写 `text`/`text_source`，不改其他字段。

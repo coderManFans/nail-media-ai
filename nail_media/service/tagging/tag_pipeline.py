@@ -8,11 +8,14 @@ from nail_media.model.tag_schema import TagsV2 as Tags
 from pydantic import ValidationError
 
 from nail_media.service.tagging.tag_router import route
+from nail_media.tool.vision import ocr as ocr_tool
 import time
 
 VERSION = "v2"
 
-def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None, representatives_only=False, force=False, strategy="v2", recognition_service=None):
+def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None,
+        representatives_only=False, force=False, strategy="v2", recognition_service=None,
+        ocr_recognizer=ocr_tool.recognize):
     """打标主链路。
 
     `strategy`：
@@ -61,6 +64,7 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                     result = analyzer(image,model)
                     result = Tags.model_validate({k:v for k,v in result.items() if k!="need_review"}).result()
                     status = "review" if result["need_review"] else "success"
+                _attach_text(result, image, ocr_recognizer, report)
             except Exception as exc:
                 status = "failed"
                 result = {"error":type(exc).__name__}
@@ -76,6 +80,25 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                 _refine(recognition_service, path, root, sha, image, model, result, status, report)
     report["elapsed_seconds"] = round(time.monotonic()-started,3)
     return report
+
+def _attach_text(result, image, recognizer, report):
+    """图片文字：本地 OCR 兜底，失败不影响标签。
+
+    `text_source` 明确标注来源，避免"没识别"被误读成"这张图没有文字"。
+    """
+    if not isinstance(result, dict):
+        return
+    try:
+        outcome = recognizer(image) or {}
+    except Exception as exc:
+        report.setdefault("ocr_errors", []).append({"error": type(exc).__name__})
+        result["text"], result["text_source"] = "", "unavailable"
+        return
+    result["text"] = str(outcome.get("text") or "")[:300]
+    result["text_source"] = outcome.get("backend") or "unavailable"
+    if result["text_source"] not in ("vision", "tesseract"):
+        result["text_source"] = "unavailable"
+
 
 def _refine(recognition_service, db_path, root, sha, image, model, tags, status, report):
     """V3 附加步骤：失败不影响 V2 结果，只记录原因。"""

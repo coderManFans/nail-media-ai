@@ -7,7 +7,7 @@ from nail_media.task.orchestrator import load_config, execute
 from nail_media.repository.task_store import TaskStore
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.common.failure_policy import classify, diagnose
-from nail_media.service.collection import pacing
+from nail_media.service.collection import pacing, sessions
 
 CONFIG = Path("config/collection.json")
 
@@ -68,7 +68,9 @@ def _run_locked(task_id, root):
             result["processing"] = process(task, configured_root, run_id=run_id)
         if not retry:
             pacing.record_outcome(configured_root, task["platform"], result.get("status"))
+        access = sessions.access_url(task)
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
+                 **({"access_url": access} if access else {}),
                  "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
                  "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}
         runs.attempt(run_id, attempt, attempt_started, event)
