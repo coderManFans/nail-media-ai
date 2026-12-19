@@ -127,3 +127,13 @@
 - 兼容性：OpenAPI 新增 4 个操作、既有路径与 schema 逐字节一致；V2 识别链路零改动；业务库 integrity ok 且无 `recognition_runs` 表。
 - 生命周期：`change.json` 状态 `implementing` → `verifying`，`verification` 仍为 `NOT_RUN`（未出具业务效果结论）。
 - 待负责人批准："阶段验收通过（工程范围）"；N10 保持 BLOCKED。
+
+## 建表去重（2026-12-19）
+- 问题：`recognition_runs` / `recognition_reviews` 的 DDL 过去在每次读写时都执行一遍（每个请求 4 条 CREATE）。
+- 修复：`RecognitionRuns` 增加进程级 `_READY` 缓存；首次建表后只做一次 `sqlite_master` 存在性探测，
+  库文件被删除时自动失效重建。
+- 迁移脚本补齐 `002_recognition_reviews.sql` + 回滚；新增测试断言迁移脚本与代码内 `SCHEMA`
+  **逐字等价**（唯一 DDL 来源是代码），以及迁移/回滚可重复执行且既有表数据不变。
+- 测试：`test_schema_is_created_once_per_process`（DDL 仅首次执行 2 表 2 索引）、
+  `test_migration_scripts_mirror_repository_schema`、`test_reviews_migration_is_idempotent_and_rolls_back`。
+- 累计：pytest 422 passed；vitest 22 passed；validate errors 0。

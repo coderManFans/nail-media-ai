@@ -46,6 +46,10 @@ PENDING_WHERE = """
 """
 
 
+# 进程级建表标记：同一个库只跑一次 DDL，后续只做一次存在性探测。
+_READY: set = set()
+
+
 class RunExistsError(RuntimeError):
     """run_id 已存在：append-only 表拒绝覆盖。"""
 
@@ -57,16 +61,29 @@ class RecognitionRuns:
     def connect(self):
         db = sqlite3.connect(self.path, timeout=30)
         db.row_factory = sqlite3.Row
+        self._ensure_schema(db)
         return db
+
+    def _ensure_schema(self, db):
+        """首次使用才建表；已建过则只做一次轻量存在性检查。"""
+        key = str(self.path.resolve())
+        if key in _READY:
+            found = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name IN "
+                "('recognition_runs','recognition_reviews') LIMIT 1").fetchone()
+            if found:
+                return
+            _READY.discard(key)
+        db.executescript(SCHEMA)
+        _READY.add(key)
 
     def ensure(self):
         with self.connect() as db:
-            db.executescript(SCHEMA)
+            pass
 
     def record(self, record):
         """写入一条运行记录；同 run_id 重复写入视为错误，绝不覆盖。"""
         with self.connect() as db:
-            db.executescript(SCHEMA)
             try:
                 db.execute(
                     "INSERT INTO recognition_runs"
@@ -83,13 +100,11 @@ class RecognitionRuns:
 
     def get(self, run_id):
         with self.connect() as db:
-            self._ensure_table(db)
             row = db.execute("SELECT * FROM recognition_runs WHERE run_id=?", (run_id,)).fetchone()
         return self._decode(row) if row else None
 
     def history(self, image_sha, limit=20):
         with self.connect() as db:
-            self._ensure_table(db)
             rows = db.execute("SELECT * FROM recognition_runs WHERE image_sha=? ORDER BY created DESC LIMIT ?",
                               (image_sha, int(limit))).fetchall()
         return [self._decode(row) for row in rows]
@@ -99,7 +114,6 @@ class RecognitionRuns:
         if review["decision"] not in DECISIONS:
             raise ValueError("非法复核结论：" + str(review["decision"]))
         with self.connect() as db:
-            db.executescript(SCHEMA)
             db.execute("INSERT INTO recognition_reviews"
                        "(review_id,run_id,decision,nail_shape,nail_length,note,reviewer,created)"
                        " VALUES (?,?,?,?,?,?,?,?)",
@@ -110,14 +124,12 @@ class RecognitionRuns:
 
     def latest_review(self, run_id):
         with self.connect() as db:
-            db.executescript(SCHEMA)
             row = db.execute("SELECT * FROM recognition_reviews WHERE run_id=? "
                              "ORDER BY created DESC, review_id DESC LIMIT 1", (run_id,)).fetchone()
         return dict(row) if row else None
 
     def reviews(self, run_id):
         with self.connect() as db:
-            db.executescript(SCHEMA)
             rows = db.execute("SELECT * FROM recognition_reviews WHERE run_id=? "
                               "ORDER BY created DESC, review_id DESC", (run_id,)).fetchall()
         return [dict(row) for row in rows]
@@ -125,7 +137,6 @@ class RecognitionRuns:
     def pending(self, limit=20, offset=0):
         """待复核队列：失败/待审核/结果为未知，且尚未被复核。"""
         with self.connect() as db:
-            db.executescript(SCHEMA)
             total = db.execute("SELECT COUNT(*) FROM recognition_runs r WHERE (" + PENDING_WHERE +
                                ") AND NOT EXISTS (SELECT 1 FROM recognition_reviews v WHERE v.run_id=r.run_id)"
                                ).fetchone()[0]
@@ -134,10 +145,6 @@ class RecognitionRuns:
                               " ORDER BY r.created ASC LIMIT ? OFFSET ?",
                               (int(limit), int(offset))).fetchall()
         return {"total": total, "items": [self._decode(row) for row in rows]}
-
-    @staticmethod
-    def _ensure_table(db):
-        db.executescript(SCHEMA)
 
     @staticmethod
     def _decode(row):
