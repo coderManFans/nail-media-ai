@@ -13,7 +13,7 @@ from nail_media.repository.collection_provenance import query as provenance_quer
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.repository.task_store import TaskStore
-from nail_media.service.collection import login_runner, sessions
+from nail_media.service.collection import login_runner, pacing, sessions
 from nail_media.task import collection_admin
 
 
@@ -67,6 +67,9 @@ def register(app: FastAPI, ctx) -> None:
             item['login_supported'] = running['supported']
             item['login_running'] = running['running']
             item['login_started_at'] = running['started_at'] if running['running'] else None
+            # 冷却状态提前告诉界面：让"立即执行"按钮自己变灰，而不是点了才被拒
+            item['cooldown_seconds'] = int(pacing.wait_remaining(root, item['platform']))
+            item['cooldown_strikes'] = pacing.strikes(root, item['platform'])
         return {'items': items}
 
     @app.post('/api/collection/sessions/{platform}/login', status_code=202)

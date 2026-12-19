@@ -56,12 +56,18 @@ def _run_locked(task_id, root):
             result = {"status":"failed","errors":[classify(exc)]}
         ok = result["status"] in ("success","empty_or_filtered")
         diagnostics = [] if ok else diagnose(result)
-        retry = bool(diagnostics) and all(d["retryable"] for d in diagnostics) and attempt < 3
+        # 实时采集（链接/关键词）绝不自动重试：失败后再点一次正是封控的高发动作，
+        # 交给冷却闸门 + 人工判断。本地导入/链接清单不访问平台，重试无害。
+        live = task.get("mode") in ("detail", "search")
+        retry = (not live) and bool(diagnostics) and \
+            all(d["retryable"] for d in diagnostics) and attempt < 3
         # 部分成功（例如个别素材 403）同样要加工：否则新素材永远没有标签，
         # 只能靠用户手动点"补打标签"。只要有新增素材就跑。
         if ok or result.get("images") or result.get("videos"):
             from nail_media.task.postprocess import run as process
             result["processing"] = process(task, configured_root, run_id=run_id)
+        if not retry:
+            pacing.record_outcome(configured_root, task["platform"], result.get("status"))
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),
                  "run_id":run_id,"attempt":attempt,"started":started,"diagnostics":diagnostics,
                  "retry_scheduled":retry,"retry_after_seconds":30*2**(attempt-1) if retry else 0}

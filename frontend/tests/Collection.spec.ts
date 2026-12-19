@@ -24,6 +24,7 @@ const sessions = {items: [
   {platform: 'douyin', label: '抖音', requires_login: true, logged_in: false, mode: 'live',
    login_required_for_live: true, login_supported: true, session_present: false,
    hint: '需要登录：在 MediaCrawler 里扫码登录后再采集。'},
+
   {platform: 'tiktok', label: 'TikTok', requires_login: false, logged_in: true, mode: 'link_list',
    login_required_for_live: true, hint: '关键词搜索需要登录；当前支持的“链接清单”模式不需要。'},
 ]}
@@ -129,6 +130,26 @@ describe('Collection live task form', () => {
     await flushPromises()
     const put = calls.find((call) => call.method === 'PUT')
     expect(put?.url).toContain('/api/collection/tasks/')
+    wrapper.unmount()
+  })
+})
+
+describe('Collection cooldown gate', () => {
+  it('greys out 立即执行 while cooling down and says why', async () => {
+    // 小红书冷却中：按钮显示"冷却中"，点击也不会发请求
+    const cooling = {items: sessions.items.map((item) =>
+      item.platform === 'xiaohongshu'
+        ? {...item, cooldown_seconds: 900, cooldown_strikes: 2} : item)}
+    const wrapper = await mountPage({'/api/collection/sessions': cooling})
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('小红书美甲发现'))!
+    const button = row.findAll('button').find((node) => node.text() === '冷却中')
+    expect(button).toBeTruthy()
+    expect(button!.attributes('disabled')).toBeDefined()
+    const before = (fetch as any).mock.calls.filter((call: any) => (call[1]?.method ?? '') === 'POST').length
+    button!.trigger('click')
+    await flushPromises()
+    const after = (fetch as any).mock.calls.filter((call: any) => (call[1]?.method ?? '') === 'POST').length
+    expect(after).toBe(before)
     wrapper.unmount()
   })
 })

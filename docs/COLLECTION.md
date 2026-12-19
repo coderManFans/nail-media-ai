@@ -92,6 +92,16 @@ Anti-risk controls for real platform runs:
 - **Cooldown**: `pacing.py` records when a platform was last actually contacted and blocks a second run
   inside the window (task field `cooldown_minutes`, default 15, `0` waives it). The gate runs before the
   task is claimed, so a blocked attempt never leaves the task "running".
+- **Jitter and a randomised start**: the paced entry script waits a random 0–12 s before starting and
+  scales every page sleep by 0.8–1.8×, so runs do not look like a fixed 8 s metronome.
+- **Escalating cooldown**: consecutive empty/failed runs double the window (15 → 30 → 60 → 120, capped at
+  240 min); one success resets it. Empty results usually mean the platform is already throttling.
+- **Daily cap**: at most 6 real runs per platform per rolling 24 h (`NAIL_MEDIA_COLLECTION_DAILY_CAP`).
+- **No auto-retry for platform tasks**: live/search runs are attempted once. Re-clicking is the behaviour
+  that gets accounts flagged, so retries are left to a human after the cooldown expires.
+- **Cooldown is visible up front**: `GET /api/collection/sessions` exposes `cooldown_seconds` /
+  `cooldown_strikes`, and the UI greys 立即执行 out to "冷却中" with the reason, instead of letting the
+  user click into a rejection.
 - **Visible browser by default** on social platforms: MediaCrawler's own config states that CDP with the
   local Chrome has "大幅降低被风控检测的风险" and that some anti-detection features do not work headless.
 
