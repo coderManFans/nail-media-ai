@@ -55,10 +55,15 @@ A task collects in exactly one of three ways; the mode follows the fields, there
 | `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list |
 | 百度 | `keyword` | not required | public image search |
 
-After a collection run the 加工 stage tags at most `min(20, limit)` images and only cluster
-representatives, so untagged images accumulate. 素材管理 shows "待打标签 N 张" with a 补打标签 button
-(`POST /api/jobs {"kind":"tags","limit":N}`); duplicates inherit their cluster representative's tags
-(`status=inherited`) instead of looking untagged.
+After a collection run the 加工 stage **drains the backlog**: it clusters first (`cluster` is added
+automatically when only `primary_tags` is selected) and then tags every untagged representative, up to
+`TAG_DRAIN_CAP` (400) images per run, retrying previously failed images. Partial collections
+(`partial`, e.g. some 403s) still run the processing stages as long as something was collected, so new
+assets never sit untagged. New tasks default to `postprocess: ["cluster", "primary_tags"]`.
+
+素材管理 still shows "还有 N 张未打标签（下次采集后会自动补齐）" with a 现在补打 button
+(`POST /api/jobs {"kind":"tags","limit":N}`) for the rare case a run was interrupted. Duplicates
+inherit their cluster representative's tags (`status=inherited`) instead of looking untagged.
 
 Runs are headless by default: no browser window appears. Tick the task's 运行时显示浏览器
 (`show_browser`) only when a captcha or risk check needs a human, which passes `--headless false`.

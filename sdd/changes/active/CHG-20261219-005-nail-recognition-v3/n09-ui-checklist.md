@@ -441,3 +441,34 @@ success 174 / review 57 / inherited 1 / manual 24 / pending 0，`integrity_check
 
 验证：pytest **517 passed**（新增 3 例：重复图继承、pending 归零、review 计数）、vitest **29 passed**、
 `vue-tsc` 无错误、build 成功、validate errors 0。
+
+## 23. 打标"一次做完"，不再让用户反复点补打
+
+负责人要求：可以慢，但要尽力自己打完，不要让用户重复操作。
+
+查到的根因（不只是"打标 20 张上限"）：
+
+1. **partial 采集完全不加工**：`collection_admin` / `orchestrator` 只在
+   `status in ('success','empty_or_filtered')` 时跑 postprocess。真实库里 `baidu-cat-eye`
+   最近一次就是 `partial`（个别 403）→ `processing: []` → 新增素材一张都没打标。
+2. **打标上限 min(20, limit)** 且只跑聚类代表图 → 欠账累积。
+3. **17 张素材根本没进聚类**：没进聚类的图被代表图过滤排除，永远打不到标签
+   （重跑 `cluster_pipeline` 后 273/273 全部入簇，0 报错）。
+
+修复：
+
+| 项 | 变化 |
+|---|---|
+| 打标目标 | `drain_limit()`：至少保留原行为，同时把当前**全部**待打标量做完，上限 `TAG_DRAIN_CAP=400` |
+| 失败重试 | 加工阶段固定 `retry_failed=True`，偶发 `json_invalid` 自愈 |
+| 聚类前置 | `with_prerequisites()`：只勾 AI 标签时自动补 `cluster`，避免代表图过滤空转 |
+| partial 也加工 | 只要有新增素材（images/videos > 0）就跑加工，不再要求完全成功 |
+| 新任务默认 | `postprocess = ['cluster','primary_tags']`，新建任务即自动打标 |
+| 报表口径 | `pending_tag_count()` 统计全部未打标资产（含未入簇的），不再漏报 |
+
+真实执行：重跑聚类（273/273 入簇，0 错误）→ `POST /api/jobs kind=tags` 跑完 18 张，
+待打标签 18→0；273 张素材现在 pending 0 / review 60 / inherited 1 / manual 24，
+`integrity_check=ok`，人工标签 24 条未变。
+
+验证：pytest **525 passed**（新增 8 例：排空上限、聚类前置、partial 仍加工、报表口径）、
+vitest **29 passed**、`vue-tsc` 无错误、build 成功、validate errors 0。

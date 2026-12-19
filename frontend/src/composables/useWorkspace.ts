@@ -28,7 +28,7 @@ async function backfillTags(){
   try{
     const limit=Math.min(100,pendingTags.value)
     await request('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'tags',limit})})
-    ElMessage.success('已开始为 '+limit+' 张素材补打标签，完成后刷新即可')
+    ElMessage.success('已开始为 '+limit+' 张素材补打标签，跑完刷新即可')
     await loadPendingTags()
   }catch(e){ElMessage.error('补打标签未能启动：'+String(e).slice(0,120))}
   finally{tagBusy.value=false}

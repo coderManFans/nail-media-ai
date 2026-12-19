@@ -83,7 +83,8 @@ def run_cycle(tasks, root, store, *, executor=execute, scheduled=False):
         state = report["status"]
         if report.get("diagnostics") and not all(d["retryable"] for d in report["diagnostics"]):
             state = "blocked"
-        if state in ('success','empty_or_filtered'):
+        # 部分成功也要加工（理由同 collection_admin）：新素材不能因为个别失败就放着不打标
+        if state in ('success','empty_or_filtered') or report.get("images") or report.get("videos"):
             from nail_media.task.postprocess import run
             report['processing'] = run(task, root, run_id=run_id)
         store.finish(task["id"], state, task.get("interval_hours",24))

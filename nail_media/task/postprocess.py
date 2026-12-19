@@ -1,9 +1,51 @@
-"""Process library backlog after collection, without repeating network collection."""
+"""Process library backlog after collection, without repeating network collection.
+
+打标阶段刻意"尽量做完"：每次采集后把库里所有还没标签的素材排空（受单次上限保护），
+而不是只处理 min(20, 采集数量)。理由：自动化要尽可能一次做完，不能让用户反复点"补打标签"。
+"""
+import sqlite3
 import time
 import json
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.repository.task_runs import TaskRuns
 from nail_media.common.production_lock import production_lock
+
+TAG_DRAIN_CAP = 400
+
+
+def pending_tag_count(root):
+    """还有多少张素材没有 v2 标签。
+
+    数全部素材（不只看聚类代表图）：没进聚类的图打标链路会跳过它们，
+    但它们在界面上同样是"没标签"，报表必须如实反映。
+    """
+    path = f"{root}/catalog.sqlite3"
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return 0
+    try:
+        tables = {r[0] for r in con.execute("select name from sqlite_master where type='table'")}
+        if "crawler_assets" not in tables:
+            return 0
+        if "image_tags" not in tables:
+            # 还没打过任何标签：全部素材都算待打标
+            return int(con.execute("SELECT COUNT(*) FROM crawler_assets").fetchone()[0])
+        rows = con.execute(
+            "SELECT COUNT(*) FROM crawler_assets a WHERE NOT EXISTS ("
+            "SELECT 1 FROM image_tags t WHERE t.image_sha=a.sha256 "
+            "AND t.model='qwen2.5vl:7b' AND t.version='v2')").fetchone()[0]
+        return int(rows)
+    except sqlite3.Error:
+        return 0
+    finally:
+        con.close()
+
+
+def drain_limit(root, limit):
+    """打标目标数量：至少保留原有行为，并把当前待打标量一起做完（有上限保护）。"""
+    return min(TAG_DRAIN_CAP, max(min(20, limit), pending_tag_count(root)))
+
 
 def stages(root, limit):
     from nail_media.tool.media import video_frames
@@ -14,13 +56,28 @@ def stages(root, limit):
     return [
         ("frames", lambda: video_frames.process(root, limit=limit)),
         ("cluster", lambda: cluster_pipeline.run(root)),
-        ("primary_tags", lambda: tag_pipeline.run(root, limit=limit, representatives_only=True)),
+        ("primary_tags", lambda: tag_pipeline.run(root, limit=drain_limit(root, limit),
+                                                  representatives_only=True, retry_failed=True)),
         ("recommendation", lambda: recommendation.run(root)),
-        ("index", lambda: visual_search.index(root, visual_search.Encoder(), limit=limit)),
+        ("index", lambda: visual_search.index(root, visual_search.Encoder(),
+                                              limit=drain_limit(root, limit))),
     ]
 
+# 打标只处理聚类代表图，所以聚类是它的前置步骤：勾了打标就必须有聚类
+PREREQUISITES = {"primary_tags": "cluster"}
+
+
+def with_prerequisites(selected):
+    """补上被勾选阶段的前置阶段，避免"看着跑了其实一张没打"。"""
+    result = list(selected)
+    for stage, required in PREREQUISITES.items():
+        if stage in result and required not in result:
+            result.insert(result.index(stage), required)
+    return result
+
+
 def run(task, root, *, factory=stages, run_id=None):
-    selected = task.get("postprocess", [])
+    selected = with_prerequisites(task.get("postprocess", []))
     if not selected:
         return []
     steps = [(name,fn) for name,fn in factory(root,min(20,task["limit"])) if name in selected]

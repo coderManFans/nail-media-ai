@@ -52,7 +52,9 @@ def _run_locked(task_id, root):
         ok = result["status"] in ("success","empty_or_filtered")
         diagnostics = [] if ok else diagnose(result)
         retry = bool(diagnostics) and all(d["retryable"] for d in diagnostics) and attempt < 3
-        if ok:
+        # 部分成功（例如个别素材 403）同样要加工：否则新素材永远没有标签，
+        # 只能靠用户手动点"补打标签"。只要有新增素材就跑。
+        if ok or result.get("images") or result.get("videos"):
             from nail_media.task.postprocess import run as process
             result["processing"] = process(task, configured_root, run_id=run_id)
         event = {**result,"id":task_id,"platform":task["platform"],"timestamp":time.time(),

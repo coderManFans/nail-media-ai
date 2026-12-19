@@ -48,4 +48,6 @@ class CollectionTask(BaseModel):
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True
     scheduled: bool = False
-    postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(default_factory=list, max_length=5)
+    # 默认勾选"聚类 + AI 标签"：采集完自动打标，不需要用户再点补打
+    postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(
+        default_factory=lambda: ['cluster', 'primary_tags'], max_length=5)
