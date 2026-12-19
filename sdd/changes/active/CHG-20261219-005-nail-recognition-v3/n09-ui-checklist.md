@@ -100,3 +100,25 @@
 全部断言页面**不含** `success` 原始码与 64 位编号。
 
 验证：vitest 10 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+## 10. 素材详情弹窗调整（负责人要求，2026-12-19）
+
+**问题**：弹窗把「推断依据」（`inference_evidence`）渲染成可编辑输入框，"视觉判断依据""款式判断依据"混在可编辑表单里。
+
+调整（`frontend/src/components/AssetDialog.vue`）：
+
+| 字段 | 处理 |
+|---|---|
+| 推断依据 `inference_evidence` | **不展示**；仍保留在提交数据中，保存不丢失、不覆盖（UI-012） |
+| 视觉判断依据 `visual_evidence` | 只读，移到表单最后的"识别依据（只读）"分组 |
+| 款式判断依据 `style_evidence` | 只读，按款式逐行显示（`渐变：…`），空值显示 `—` |
+| 其余业务字段 | 保持可编辑 |
+
+实现要点：可编辑区用 `READONLY_KEYS` 过滤（`confidence`、`inference_confidence`、`inference_evidence`、
+`visual_evidence`、`style_evidence`），只读区用 `el-descriptions` 渲染；隐藏字段不做任何删除，
+`formTags` 原值随保存提交。
+
+测试：`tests/AssetDialog.spec.ts` 5 例——不含"推断依据"、保存载荷仍带 `inference_evidence`、
+只读区无输入框、只读区位于所有可编辑字段之后、业务字段仍可编辑。
+
+验证：vitest 15 passed、`vue-tsc` 无错误、`npm run build` 成功。
