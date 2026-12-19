@@ -115,7 +115,7 @@ def test_job_status_recovers_after_backend_restart(tmp_path, monkeypatch):
     jobs = Jobs(root)
     monkeypatch.setattr(Jobs, "pid_alive", staticmethod(lambda pid: False))
 
-    assert jobs.status()["state"] == "finished"          # 还没有历史 → 不猜成功
+    assert jobs.status()["state"] == "ended"             # 还没有历史 → 不猜成功
 
     (root / "collection-history.jsonl").write_text("\n".join(json.dumps(event) for event in (
         {"id": "xhs", "status": "success", "started": 990.0},       # 上一次运行，忽略

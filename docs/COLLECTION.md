@@ -55,6 +55,11 @@ A task collects in exactly one of three ways; the mode follows the fields, there
 | `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list |
 | 百度 | `keyword` | not required | public image search |
 
+After a collection run the 加工 stage tags at most `min(20, limit)` images and only cluster
+representatives, so untagged images accumulate. 素材管理 shows "待打标签 N 张" with a 补打标签 button
+(`POST /api/jobs {"kind":"tags","limit":N}`); duplicates inherit their cluster representative's tags
+(`status=inherited`) instead of looking untagged.
+
 Runs are headless by default: no browser window appears. Tick the task's 运行时显示浏览器
 (`show_browser`) only when a captcha or risk check needs a human, which passes `--headless false`.
 The QR login path always shows the browser on purpose.

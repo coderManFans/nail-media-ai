@@ -23,7 +23,8 @@ class Jobs:
             raise ValueError("Invalid limit")
         args={
             "index":["nail_media.service.search.visual_search","--root",str(self.root),"--index","--limit",str(limit)],
-            "tags":["nail_media.service.tagging.tag_pipeline","--root",str(self.root),"--representatives-only","--limit",str(limit)],
+            "tags":["nail_media.service.tagging.tag_pipeline","--root",str(self.root),"--representatives-only","--limit",str(limit)]
+                   + (["--retry-failed"] if retry_failed else []),
             "nail_part_review":["nail_media.service.part_review","--root",str(self.root),"--limit",str(limit)],
             "review":["nail_media.service.tagging.tag_review","--root",str(self.root),"--limit",str(limit)],
             "recommend":["nail_media.service.search.recommendation","--root",str(self.root)],
@@ -130,7 +131,7 @@ class Jobs:
         if self.pid_alive(int(record.get("pid") or 0)):
             return "running"
         state = self.history_state(record)
-        return state or "finished"
+        return state or "ended"
 
     def history_state(self, record):
         if record.get("kind") != "collection" or not record.get("task_id"):

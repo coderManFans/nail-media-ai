@@ -422,3 +422,22 @@ validate errors 0。
 
 验证：pytest **514 passed**（新增 3 例：重启后按历史恢复、进程存活、僵尸不算存活）、
 vitest **29 passed**、validate errors 0。
+
+## 22. 素材卡片"暂无标签"（负责人截图）
+
+结论：不是打标全失败，是三类原因混在一个文案里。
+
+1. **自动打标只处理少量图**：采集后 `primary_tags` 用 `limit=min(20, 任务 limit)`，且只跑聚类代表图。
+2. **重复图没有自己的标签行**：`representatives_only` 设计使然，但卡片按自身行显示 → 永远"待打标签"。
+   现改为：自身无标签行时回退到同簇代表图的 v2 标签（`status=inherited`，界面"沿用同图标签"）。
+3. **review 状态 payload 颜色/款式为空**：模型自己要求人工复核（款式证据不足、内容类型冲突等），
+   卡片现在显示"待人工复核"而不是"暂无标签"。
+
+新增"待打标签 N 张 + 补打标签"入口（`POST /api/jobs kind=tags`），并把 `retry_failed` 真正传给打标链路
+（此前被忽略）。`finished` 状态与标签字典"美甲成品"撞名，任务状态改用 `ended`。
+
+真实执行：补打 55 张（约 9 分钟）→ 待打标签 55→1→0；最终 256 张素材
+success 174 / review 57 / inherited 1 / manual 24 / pending 0，`integrity_check=ok`，人工标签 24 条未动。
+
+验证：pytest **517 passed**（新增 3 例：重复图继承、pending 归零、review 计数）、vitest **29 passed**、
+`vue-tsc` 无错误、build 成功、validate errors 0。

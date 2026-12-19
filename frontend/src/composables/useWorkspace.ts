@@ -17,6 +17,22 @@ async function saveCollection(){await action(async()=>{collection.value=await re
 const job=ref<any>({}),kind=ref('index'),jobLimit=ref(10),draft=ref('')
 async function refreshJob(){await action(async()=>{job.value=await request('/jobs')})}
 async function startJob(){await action(async()=>{job.value=await request('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind.value,limit:jobLimit.value,authorized:authorized.value})})})}
+// 待打标签的素材数：采集后自动打标只处理少量图片，剩下的需要显式补打
+const pendingTags=ref(0),tagBusy=ref(false)
+async function loadPendingTags(){
+  try{const result=await request('/assets?state=pending&limit=1');pendingTags.value=result.total||0}
+  catch{pendingTags.value=0}
+}
+async function backfillTags(){
+  tagBusy.value=true
+  try{
+    const limit=Math.min(100,pendingTags.value)
+    await request('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'tags',limit})})
+    ElMessage.success('已开始为 '+limit+' 张素材补打标签，完成后刷新即可')
+    await loadPendingTags()
+  }catch(e){ElMessage.error('补打标签未能启动：'+String(e).slice(0,120))}
+  finally{tagBusy.value=false}
+}
 const provenance=ref<any[]>([]),provenanceTotal=ref(0)
 async function openItem(item:Item){provenance.value=[];provenanceTotal.value=0;selected.value=item;const tags={...item.tags};for(const key of ['need_review','review_reasons','recommendation_eligible'])delete tags[key];draft.value=JSON.stringify(tags,null,2);formTags.value=tags;advanced.value=false;await action(async()=>{schema.value=(await request('/tag-schema')).properties;const result=await request('/assets/'+item.image_sha+'/provenance');provenance.value=result.items;provenanceTotal.value=result.total})}
 async function saveReview(){if(!selected.value)return;await action(async()=>{const tags=await request('/assets/'+selected.value!.image_sha+'/review',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(advanced.value?JSON.parse(draft.value):formTags.value)});selected.value!.tags=tags;selected.value!.status='manual';selected.value=null})}
@@ -38,6 +54,7 @@ async function action(fn:()=>Promise<void>){
 }
 async function load(){
  await action(async()=>{
+   void loadPendingTags()
  if(page.value==='标签管理') dictionary.value=await request('/tag-dictionary')
  else if(page.value==='采集配置') collection.value=await request('/collection')
  else if(page.value==='数据总览') stats.value=await request('/statistics')
@@ -56,4 +73,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags}}

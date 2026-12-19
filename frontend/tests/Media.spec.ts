@@ -33,10 +33,20 @@ describe('Media gallery cards', () => {
     expect(text).not.toContain('成功')
   })
 
-  it('falls back to a quiet placeholder instead of dumping the raw sha', () => {
+  it('explains why a card has no tags instead of a generic placeholder', () => {
     seed({tags: {}})
+    expect(mount(Media).text()).toContain('无颜色/款式信息')
+
+    seed({tags: {}, status: 'pending'})
+    expect(mount(Media).text()).toContain('待打标签')
+
+    seed({tags: {}, status: 'review'})
+    expect(mount(Media).text()).toContain('待人工复核')
+
+    seed({tags: {}, status: 'failed'})
+    expect(mount(Media).text()).toContain('打标失败')
+
     const text = mount(Media).text()
-    expect(text).toContain('暂无标签')
     expect(text).not.toContain(SHA.slice(0, 12))
   })
 })

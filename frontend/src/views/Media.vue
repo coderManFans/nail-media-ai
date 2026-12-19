@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import {useWorkspace} from '../composables/useWorkspace'
 import {zh,stageLabel} from '../labels'
-const {assetFilters,page,items,openItem,total,current,state,q,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload}=useWorkspace()
+const {assetFilters,page,items,openItem,total,current,state,q,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags}=useWorkspace()
 
 // 卡片只保留"看图 + 颜色/款式"；采集时间、描述、状态统一放在素材详情里
 const cardTags = (item: any) => [...(item.tags?.colors || []), ...(item.tags?.styles || [])]
+// 没有颜色/款式时别一律显示"暂无标签"：要区分"还没打标"和"打了但需要人工复核"
+const emptyLabel = (item: any) => {
+  if (item.status === 'pending') return '待打标签'
+  if (item.status === 'review') return '待人工复核'
+  if (item.status === 'failed') return '打标失败'
+  return '无颜色/款式信息'
+}
+const emptyTone = (item: any) => (item.status === 'review' ? 'warning' : 'info')
 </script>
 <template>
 <div class="view-content">
- <div class="panel toolbar" v-if="page==='素材管理'"><el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span></div>
+ <div class="panel toolbar" v-if="page==='素材管理'"><el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span><template v-if="pendingTags"><span class="muted">待打标签 {{pendingTags}} 张</span><el-button :type="'primary'" plain :loading="tagBusy" @click="backfillTags">补打标签</el-button></template></div>
  <div class="panel toolbar" v-else><el-input v-model="q" placeholder="输入中英文描述，例如 裸粉色猫眼美甲" @keyup.enter="search"/><el-select v-model="color" placeholder="颜色" clearable><el-option v-for="x in colors" :key="x" :value="x"/></el-select><el-select v-model="style" placeholder="款式" clearable><el-option v-for="x in styles" :key="x" :value="x"/></el-select><el-select v-model="shape" placeholder="甲型" clearable><el-option v-for="x in shapes" :key="x" :value="x"/></el-select><el-checkbox v-model="include">包含未审核</el-checkbox><el-button type="primary" @click="search">搜索</el-button><label class="upload">上传图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="upload"/></label></div>
  <div class="gallery">
   <article v-for="item in items" :key="item.image_sha" @click="openItem(item)">
@@ -16,7 +24,7 @@ const cardTags = (item: any) => [...(item.tags?.colors || []), ...(item.tags?.st
     <div class="meta">
       <small v-if="item.score!==undefined" class="score">得分 {{item.score.toFixed(3)}}</small>
       <el-tag v-for="tag in cardTags(item)" :key="tag" size="small" effect="plain">{{tag}}</el-tag>
-      <p v-if="!cardTags(item).length" class="muted">暂无标签</p>
+      <el-tag v-if="!cardTags(item).length" size="small" :type="emptyTone(item)" effect="plain">{{emptyLabel(item)}}</el-tag>
     </div>
   </article>
 </div>

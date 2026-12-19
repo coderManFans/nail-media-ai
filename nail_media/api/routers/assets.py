@@ -38,10 +38,21 @@ def register(app: FastAPI, ctx) -> None:
             if "crawler_assets" not in tables:
                 return {"total": 0, "items": []}
             join = " LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model='qwen2.5vl:7b' AND t.version='v2'" if "image_tags" in tables else ""
+            # 打标只跑"聚类代表图"：重复图自身没有标签行，就用同一聚类代表图的标签，
+            # 否则这些图会永远显示"待打标签"，而实际上它们和代表图是同一张设计。
+            if join and {"image_cluster_members", "image_clusters"} <= tables:
+                join += "".join((
+                    " LEFT JOIN image_cluster_members m ON m.image_sha=a.sha256",
+                    " LEFT JOIN image_clusters c ON c.cluster_id=m.cluster_id",
+                    " LEFT JOIN image_tags rep ON rep.image_sha=c.representative_sha",
+                    " AND rep.model='qwen2.5vl:7b' AND rep.version='v2'",
+                ))
+            effective_tags = "COALESCE(t.payload, rep.payload)" if "rep" in join else "t.payload"
+            effective_status = "COALESCE(t.status, CASE WHEN rep.payload IS NULL THEN NULL ELSE 'inherited' END)" if "rep" in join else "t.status"
             clauses = []
             args = []
             if state:
-                status_expr = "COALESCE(t.status,'pending')" if join else "'pending'"
+                status_expr = "COALESCE(" + effective_status + ",'pending')" if join else "'pending'"
                 if "manual_tags" in tables:
                     status_expr = "CASE WHEN EXISTS (SELECT 1 FROM manual_tags m WHERE m.image_sha=a.sha256) THEN 'manual' ELSE " + status_expr + " END"
                 clauses.append("(" + status_expr + ")=?")
@@ -59,7 +70,7 @@ def register(app: FastAPI, ctx) -> None:
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
             base = " FROM crawler_assets a" + join + where
             total = conn.execute("SELECT COUNT(*)" + base, args).fetchone()[0]
-            rows = conn.execute("SELECT a.sha256,a.payload," + ("t.status,t.payload" if join else "NULL,NULL") + "," + latest + " AS latest_collection" + base + " ORDER BY latest_collection DESC,a.sha256 LIMIT ? OFFSET ?", (*args, limit, offset))
+            rows = conn.execute("SELECT a.sha256,a.payload," + (effective_status + "," + effective_tags if join else "NULL,NULL") + "," + latest + " AS latest_collection" + base + " ORDER BY latest_collection DESC,a.sha256 LIMIT ? OFFSET ?", (*args, limit, offset))
             items = []
             for sha, raw, status_value, tags, collected_at in rows:
                 asset = json.loads(raw)
