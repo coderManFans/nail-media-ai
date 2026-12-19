@@ -86,3 +86,20 @@
 - 端到端真实推理 3 张 finished：3/3 判为 `review`，未自动采纳；证据 `evidence/n05-n06-geometry-and-service.md`。
 - 累计：`pytest -q` → 384 passed；`validate.py --collected` → errors 0。
 - 未执行：关键点检测、ROI 二次推理、N08 接口、N09 前端、N10 真实指标（BLOCKED）。
+
+## N08 接口契约（2026-12-19）
+- 新增 `nail_media/api/routers/recognition.py`，注册 4 个操作（HTTP 契约 35 → 39）：
+  `GET /api/recognition/skill`、`POST /api/recognition/runs`、`GET /api/recognition/runs`、`GET /api/recognition/runs/{run_id}`。
+- 写入受 `NAIL_MEDIA_ENABLE_WRITES` + Origin 白名单校验；读库用只读连接，写库仅 append `recognition_runs`。
+- 返回结构化字段 + 中文标签（原因码/问题码/状态），不返回 `payload`/`output` 原始 JSON 字符串。
+- 分层修正：`service.recognition.default_analyzer()` 延迟导入 tool 层，去掉 api→tool 越层依赖；
+  `tests/test_package_layout.py` 同步登记新路由与 39 个操作（精确计数，不是放宽）。
+- 测试：`tests/test_recognition_api.py` 10 passed（含 403 写保护、404/422、历史、Skill 不可用 503、OpenAPI 保留既有路径）。
+- 累计：`pytest -q` → 394 passed。
+
+## N08 迁移与人工标签优先（2026-12-19）
+- 新增 `migration/001_recognition_runs.sql`（IF NOT EXISTS，可重复执行）与 `001_recognition_runs.rollback.sql`（仅删 V3 表/索引）。
+- `tests/test_recognition_store.py` 4 passed：重复执行计数不变、回滚后既有表完好、人工标签内容不变、
+  迁移 DDL 与 `repository/recognition_runs.SCHEMA` 列集合一致。
+- 说明：N06 计划中的"`tag_pipeline --strategy v3`"与 "`ollama_client.infer()` 抽取"**未做**，
+  因为会改动生产识别链路（本轮约束：不改默认策略）。

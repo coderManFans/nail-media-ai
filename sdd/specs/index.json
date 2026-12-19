@@ -133,7 +133,8 @@
         "nail_media/tool/vision/geometry.py",
         "nail_media/tool/llm/recognition_client.py",
         "nail_media/repository/recognition_runs.py",
-        "nail_media/service/recognition/service.py"
+        "nail_media/service/recognition/service.py",
+        "nail_media/api/routers/recognition.py"
       ],
       "test_paths": [
         "tests/test_vision_dataset_export.py",
@@ -142,7 +143,9 @@
         "tests/test_recognition_output.py",
         "tests/test_skill_loader.py",
         "tests/test_vision_geometry.py",
-        "tests/test_recognition_service.py"
+        "tests/test_recognition_service.py",
+        "tests/test_recognition_api.py",
+        "tests/test_recognition_store.py"
       ]
     }
   }

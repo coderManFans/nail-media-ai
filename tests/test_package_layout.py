@@ -139,12 +139,13 @@ def test_key_modules_live_in_expected_packages():
 def test_api_routes_are_split_into_router_modules():
     """api 层按域拆分为 routers/*，且 HTTP 契约操作数不变（R01 基线 35 个操作）。"""
     from nail_media.api.application import create_app
-    from nail_media.api.routers import assets, collection, dictionary, jobs, review, search
+    from nail_media.api.routers import assets, collection, dictionary, jobs, recognition, review, search
 
-    for module in (jobs, review, collection, dictionary, assets, search):
+    for module in (jobs, review, collection, dictionary, assets, search, recognition):
         assert callable(getattr(module, "register", None)), f"{module.__name__} 缺少 register"
 
     operations = [(method.upper(), path)
                   for path, item in create_app().openapi()["paths"].items()
                   for method in item if method in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 35, f"HTTP 契约操作数变化：{len(operations)}"
+    # R01 基线 35 个操作；CHG-20261219-005 新增 V3 识别 4 个操作（skill/runs ×2/runs/{id}）
+    assert len(operations) == 39, f"HTTP 契约操作数变化：{len(operations)}"

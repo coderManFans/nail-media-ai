@@ -3,7 +3,8 @@
     "REC-BR-001": {
       "status": "partial",
       "tests": [
-        "tests/test_recognition_output.py::test_non_finished_cannot_carry_class"
+        "tests/test_recognition_output.py::test_non_finished_cannot_carry_class",
+        "tests/test_recognition_api.py::test_review_run_exposes_readable_reasons"
       ]
     },
     "REC-BR-002": {
@@ -52,7 +53,8 @@
       "status": "partial",
       "tests": [
         "tests/test_vision_dataset_export.py::test_export_writes_blank_labels_and_separate_predictions",
-        "tests/test_vision_annotation_stats.py::test_preview_file_is_blind"
+        "tests/test_vision_annotation_stats.py::test_preview_file_is_blind",
+        "tests/test_recognition_service.py::test_service_never_writes_image_tags"
       ]
     }
   }

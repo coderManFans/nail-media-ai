@@ -41,3 +41,5 @@
 | 2026-12-19 05:40 | V3 N02 确认 | 1c3b382 | C1-C8 全部确认；标准升 v0.2；补 Kappa 工具与枚举一致性测试 | 330 passed；validator errors 0；preview-40 生成 | CHG-20261219-005 | 人工标注与真实推理仍 NOT_RUN |
 | 2026-12-19 06:05 | V3 N04 | a29c69e | 新增 RecognitionOutput/RecognitionRun 契约与 14 码校验器 | 343 passed；validator errors 0 | CHG-20261219-005 | 真实推理未执行；N03/N05-N10 未开始 |
 | 2026-12-19 07:10 | V3 N05+N06 | 27ca1f4 | 几何测量/ROI、append-only recognition_runs、服务编排、Ollama 多图适配器 | 384 passed；validator errors 0；真实推理 3/3 进 review | CHG-20261219-005 | 关键点未实现；准确率 BLOCKED |
+| 2026-12-19 07:40 | V3 N08 | fb7b136 | 新增识别路由 4 个操作与中文标签映射；修正 api→tool 越层依赖 | 394 passed；契约 39 ops | CHG-20261219-005 | 前端 N09 未做 |
+| 2026-12-19 08:00 | V3 N08 | fb7b136 | 迁移 SQL + 回滚脚本 + 迁移测试；人工标签优先校验 | 398 passed；validator errors 0 | CHG-20261219-005 | N09 前端未做；v3 生产策略未接 |

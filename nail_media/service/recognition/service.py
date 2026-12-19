@@ -39,10 +39,18 @@ class RunResult:
     skill_hash: str
 
 
+def default_analyzer():
+    """默认分析器（本地 Ollama）；延迟导入，避免 api 层直接依赖 tool 层。"""
+    from nail_media.tool.llm import recognition_client
+    return recognition_client.analyze
+
+
 class RecognitionService:
-    def __init__(self, analyzer, runs, *, skill_root=skill_loader.DEFAULT_ROOT,
+    def __init__(self, analyzer=None, runs=None, *, skill_root=skill_loader.DEFAULT_ROOT,
                  model=DEFAULT_MODEL, skill_version=None):
         self.analyzer = analyzer
+        if runs is None:
+            raise ValueError("RecognitionService 需要 runs 存储")
         self.runs = runs if isinstance(runs, RecognitionRuns) else RecognitionRuns(runs)
         self.skill_root = skill_root
         self.model = model
@@ -66,10 +74,11 @@ class RecognitionService:
         prompt = skill.prompt(SKILL_PROMPT)
         schema = skill.output_schema()
 
+        analyzer = self.analyzer or default_analyzer()
         record = {"run_id": run_id, "image_sha": image_sha, "model": model,
                   "strategy_version": strategy, "skill_hash": skill.hash}
         try:
-            payload = self.analyzer(image_path, prompt=prompt, schema=schema, model=model)
+            payload = analyzer(image_path, prompt=prompt, schema=schema, model=model)
         except Exception as exc:  # 模型/IO 失败必须留痕，不能静默
             record.update(status="failed", output=None, issues=[], error=f"{type(exc).__name__}: {exc}")
             self.runs.record(record)

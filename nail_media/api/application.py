@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from nail_media.api.context import ApiContext
-from nail_media.api.routers import assets, collection, dictionary, jobs, review, search
+from nail_media.api.routers import assets, collection, dictionary, jobs, recognition, review, search
 from nail_media.api.schemas import (  # noqa: F401  (对外导出，测试与前端契约共用)
     CollectionEdit,
     CollectionTask,
@@ -18,7 +18,7 @@ from nail_media.api.schemas import (  # noqa: F401  (对外导出，测试与前
     SchedulerStart,
 )
 
-ROUTERS = (jobs, review, collection, dictionary, assets, search)
+ROUTERS = (jobs, review, collection, dictionary, assets, search, recognition)
 
 
 def create_app(root=None):
