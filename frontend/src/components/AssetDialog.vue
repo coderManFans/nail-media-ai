@@ -29,7 +29,10 @@ const styleEvidenceRows = computed(() => {
   <el-dialog append-to-body class="workspace-dialog asset-dialog" :model-value="!!selected" title="素材详情"
              width="min(720px,90vw)" @close="selected=null">
     <template v-if="selected">
-      <img class="detail" :src="imageUrl(selected.image_sha)"/>
+      <el-image class="detail" :src="imageUrl(selected.image_sha)" fit="contain"
+                :preview-src-list="[imageUrl(selected.image_sha)]" :initial-index="0"
+                :z-index="3000" preview-teleported hide-on-click-modal
+                alt="美甲素材，点击放大"/>
 
       <div class="tag-form-grid">
         <div v-for="(spec,key) in editableSchema" :key="key" class="tag-form-field">

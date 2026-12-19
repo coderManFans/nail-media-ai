@@ -64,6 +64,16 @@ describe('AssetDialog evidence section', () => {
     expect(body.inference_evidence).toBe(TAGS.inference_evidence)
   })
 
+  it('lets the owner click the image to enlarge it', async () => {
+    const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
+    await flushPromises()
+    const image = wrapper.findComponent({name: 'ElImage'})
+    expect(image.exists()).toBe(true)
+    expect(image.props('previewSrcList')).toEqual(['/api/images/' + 'a'.repeat(64)])
+    expect(image.props('previewTeleported')).toBe(true)
+    expect(image.props('zIndex')).toBe(3000)
+  })
+
   it('removes the explanatory paragraph', async () => {
     const wrapper = mount(AssetDialog, MOUNT_OPTIONS)
     await flushPromises()
