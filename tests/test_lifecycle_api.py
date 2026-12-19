@@ -1,13 +1,13 @@
 """Offline HTTP contract tests; no external collection or model calls."""
 import pytest
 from fastapi.testclient import TestClient
-from nail_media.api import create_app
-from nail_media.task_runs import TaskRuns
-from nail_media.task_store import TaskStore
-from nail_media.processing_runs import ProcessingRuns
-from nail_media.production_lock import production_lock
-from nail_media.scheduler_control import SchedulerControl
-from nail_media import api
+from nail_media.api.application import create_app
+from nail_media.repository.task_runs import TaskRuns
+from nail_media.repository.task_store import TaskStore
+from nail_media.repository.processing_runs import ProcessingRuns
+from nail_media.common.production_lock import production_lock
+from nail_media.repository.scheduler_control import SchedulerControl
+import nail_media.api.application as api
 
 ORIGIN={"Origin":"http://localhost:5173"}
 

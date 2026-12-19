@@ -1,7 +1,7 @@
 import sqlite3
 from PIL import Image
-from nail_media.catalog import Catalog
-from nail_media.icrawler_engine import run_icrawler_task
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.crawler.icrawler_engine import run_icrawler_task
 
 def test_ingestion(tmp_path):
     def crawl(keyword,limit,directory):

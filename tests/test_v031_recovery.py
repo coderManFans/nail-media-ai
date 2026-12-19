@@ -2,7 +2,7 @@ import hashlib
 import json
 import sqlite3
 import pytest
-from nail_media.nail_part_review import run
+from nail_media.service.part_review import run
 from test_nail_part_consistency import sample
 
 @pytest.fixture

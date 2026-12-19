@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from nail_media.batch import build_batch
-from nail_media.task_store import TaskStore
+from nail_media.service.collection.batch import build_batch
+from nail_media.repository.task_store import TaskStore
 
 
 def test_batch(tmp_path):
@@ -31,7 +31,7 @@ def test_stale_running_task_recovers(tmp_path):
     assert store.recover(stale_after=60, now=159) == 0
     assert store.recover(stale_after=60, now=160) == 0
     assert not TaskStore(db).claim("a", now=160)
-    from nail_media.production_lock import production_lock
+    from nail_media.common.production_lock import production_lock
     with production_lock(tmp_path):
         assert store.recover_exclusive() == 1
         assert not store.claim("a", now=160)

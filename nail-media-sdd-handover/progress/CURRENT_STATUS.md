@@ -12,3 +12,9 @@
 - 已推送：`origin/release/r01-v031-acceptance`（fb425a3）；本地门禁全绿，**远端 CI 结果未确认（NOT_RUN）**；PR 未创建。
 - 下一步：开 PR 并确认远端 CI → 评审合并；R02 启动前先出治理 1.1.0 升级与 `QUAL-CQ-00x` 注册方案，并纳入 DEF-01、锁文件入库、Node 版本固定。
 - 未随本批准变更：`baseline-001` 仍为 draft；真实采集、生产数据迁移仍未授权。
+
+## 追加：包结构重组（用户优先事项，暂缓 R02 工具链计划）
+- 分支 `refactor/package-layout`，变更集 `CHG-20261216-003-package-layout`。
+- 63 个模块迁入 7 个职责包，纯结构调整；292 用例通过，OpenAPI 逐字节一致。
+- `sdd/specs/index.json` 中 25 条源码路径已同步；新增 `tests/test_package_layout.py` 冻结分层与依赖白名单。
+- R02 治理/工具链方案（`releases/R02-governance-toolchain/03-plan/IMPLEMENTATION_PLAN.md`）保留待评审，未实施。

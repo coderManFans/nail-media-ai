@@ -1,7 +1,7 @@
 import json
 import time
-from nail_media.scheduler_jobs import SchedulerJobs
-from nail_media.scheduler_control import SchedulerControl
+from nail_media.task.scheduler_jobs import SchedulerJobs
+from nail_media.repository.scheduler_control import SchedulerControl
 
 def test_scheduler_real_process_start_stop(tmp_path):
     root=tmp_path/"library"

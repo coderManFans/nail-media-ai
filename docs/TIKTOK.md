@@ -14,14 +14,14 @@ python -m pytest tests/test_tiktok_video.py -v
 ## 先解析，不下载
 
 ```bash
-python -m nail_media.tiktok_video \
+python -m nail_media.tool.tiktok.tiktok_video \
   'https://www.tiktok.com/@_/video/7363977699095891205'
 ```
 
 ## 下载有权保留的公开视频
 
 ```bash
-python -m nail_media.tiktok_video \
+python -m nail_media.tool.tiktok.tiktok_video \
   'https://www.tiktok.com/@_/video/7363977699095891205' \
   --download \
   --root runtime/tiktok-smoke \

@@ -3,10 +3,10 @@
     "collection": {
       "spec": "sdd/specs/domains/collection/spec.md",
       "source_paths": [
-        "nail_media/orchestrator.py",
-        "nail_media/icrawler_engine.py",
-        "nail_media/mediacrawler_import.py",
-        "nail_media/tiktok_batch.py"
+        "nail_media/task/orchestrator.py",
+        "nail_media/tool/crawler/icrawler_engine.py",
+        "nail_media/tool/crawler/mediacrawler_import.py",
+        "nail_media/tool/tiktok/tiktok_batch.py"
       ],
       "test_paths": [
         "tests/test_collection_e2e.py",
@@ -17,12 +17,12 @@
     "task-management": {
       "spec": "sdd/specs/domains/task-management/spec.md",
       "source_paths": [
-        "nail_media/task_store.py",
-        "nail_media/collection_admin.py",
-        "nail_media/collection_scheduler.py",
-        "nail_media/local_jobs.py",
-        "nail_media/failure_policy.py",
-        "nail_media/postprocess.py"
+        "nail_media/repository/task_store.py",
+        "nail_media/task/collection_admin.py",
+        "nail_media/task/collection_scheduler.py",
+        "nail_media/task/local_jobs.py",
+        "nail_media/common/failure_policy.py",
+        "nail_media/task/postprocess.py"
       ],
       "test_paths": [
         "tests/test_collection_lifecycle.py",
@@ -34,8 +34,8 @@
     "asset-management": {
       "spec": "sdd/specs/domains/asset-management/spec.md",
       "source_paths": [
-        "nail_media/catalog.py",
-        "nail_media/video_assets.py"
+        "nail_media/repository/catalog.py",
+        "nail_media/model/video_assets.py"
       ],
       "test_paths": [
         "tests/test_catalog.py",
@@ -45,8 +45,8 @@
     "image-processing": {
       "spec": "sdd/specs/domains/image-processing/spec.md",
       "source_paths": [
-        "nail_media/image_processing.py",
-        "nail_media/cluster_pipeline.py"
+        "nail_media/tool/media/image_processing.py",
+        "nail_media/service/analysis/cluster_pipeline.py"
       ],
       "test_paths": [
         "tests/test_image_processing.py",
@@ -56,8 +56,8 @@
     "video-processing": {
       "spec": "sdd/specs/domains/video-processing/spec.md",
       "source_paths": [
-        "nail_media/video_assets.py",
-        "nail_media/video_frames.py"
+        "nail_media/model/video_assets.py",
+        "nail_media/tool/media/video_frames.py"
       ],
       "test_paths": [
         "tests/test_video_assets.py",
@@ -67,9 +67,9 @@
     "ai-tagging": {
       "spec": "sdd/specs/domains/ai-tagging/spec.md",
       "source_paths": [
-        "nail_media/tag_schema.py",
-        "nail_media/tag_pipeline.py",
-        "nail_media/ollama_client.py"
+        "nail_media/model/tag_schema.py",
+        "nail_media/service/tagging/tag_pipeline.py",
+        "nail_media/tool/llm/ollama_client.py"
       ],
       "test_paths": [
         "tests/test_tag_pipeline.py"
@@ -78,8 +78,8 @@
     "manual-review": {
       "spec": "sdd/specs/domains/manual-review/spec.md",
       "source_paths": [
-        "nail_media/tag_review.py",
-        "nail_media/api.py"
+        "nail_media/service/tagging/tag_review.py",
+        "nail_media/api/application.py"
       ],
       "test_paths": [
         "tests/test_review_recommendation.py"
@@ -88,7 +88,7 @@
     "recommendation": {
       "spec": "sdd/specs/domains/recommendation/spec.md",
       "source_paths": [
-        "nail_media/recommendation.py"
+        "nail_media/service/search/recommendation.py"
       ],
       "test_paths": [
         "tests/test_review_recommendation.py"
@@ -97,7 +97,7 @@
     "visual-search": {
       "spec": "sdd/specs/domains/visual-search/spec.md",
       "source_paths": [
-        "nail_media/visual_search.py"
+        "nail_media/service/search/visual_search.py"
       ],
       "test_paths": [
         "tests/test_visual_search.py"
@@ -106,8 +106,8 @@
     "archive": {
       "spec": "sdd/specs/domains/archive/spec.md",
       "source_paths": [
-        "nail_media/archive.py",
-        "nail_media/sync.py"
+        "nail_media/service/archive/archive.py",
+        "nail_media/service/archive/sync.py"
       ],
       "test_paths": [
         "tests/test_archive_merge.py",

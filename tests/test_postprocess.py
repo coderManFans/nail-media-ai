@@ -1,4 +1,4 @@
-from nail_media.postprocess import run
+from nail_media.task.postprocess import run
 
 def test_disabled(tmp_path):
     assert run({"limit": 3}, tmp_path, factory=lambda *_: 1/0) == []

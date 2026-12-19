@@ -1,5 +1,5 @@
-from nail_media.orchestrator import run_cycle
-from nail_media.task_store import TaskStore
+from nail_media.task.orchestrator import run_cycle
+from nail_media.repository.task_store import TaskStore
 
 
 def test_four_platforms_and_failure_isolation(tmp_path):

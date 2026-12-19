@@ -1,4 +1,4 @@
-from nail_media.archive import merge_records
+from nail_media.service.archive.archive import merge_records
 
 
 def asset(sha, word):

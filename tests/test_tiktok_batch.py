@@ -2,8 +2,8 @@ import json
 import sqlite3
 import subprocess
 
-from nail_media.tiktok_batch import run_batch, task_status
-from nail_media.video_assets import ingest_video
+from nail_media.tool.tiktok.tiktok_batch import run_batch, task_status
+from nail_media.model.video_assets import ingest_video
 
 
 def task(pid, keyword="cat eye nails"):
@@ -45,7 +45,7 @@ def test_batch_idempotency_and_keywords(tmp_path):
         assert db.execute("SELECT COUNT(*) FROM video_keywords").fetchone()[0] == 3
         assert db.execute("SELECT COUNT(*) FROM video_sources").fetchone()[0] == 2
     assert [r["state"] for r in task_status(tmp_path)] == ["success", "success"]
-    from nail_media.catalog import Catalog
+    from nail_media.repository.catalog import Catalog
     export = tmp_path / "catalog.jsonl"
     Catalog(tmp_path / "catalog.sqlite3").export(export)
     entries = [json.loads(line) for line in export.read_text().splitlines()]

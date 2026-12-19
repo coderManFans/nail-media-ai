@@ -1,7 +1,7 @@
 import json
 import sqlite3
 import hashlib
-from nail_media.nail_part_review import run
+from nail_media.service.part_review import run
 from test_nail_part_consistency import sample
 
 def test_targeted_review_preserves_original_and_manual(tmp_path):

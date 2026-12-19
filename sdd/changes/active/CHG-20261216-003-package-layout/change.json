@@ -1,0 +1,11 @@
+{
+  "id": "CHG-20261216-003-package-layout",
+  "title": "nail_media 按职责与领域重组包结构（行为不变）",
+  "status": "implementing",
+  "base_commit": "aa5d1d3f9e4bf4d019faa75fc06bee10e471fd12",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": ["collection", "task-management", "asset-management", "image-processing", "video-processing", "ai-tagging", "manual-review", "recommendation", "visual-search", "archive"],
+  "affected_rules": [],
+  "verification": "NOT_RUN"
+}

@@ -1,4 +1,4 @@
-from nail_media.production_pipeline import execute,status
+from nail_media.service.production.production_pipeline import execute,status
 
 def test_resume(tmp_path):
     calls=[]

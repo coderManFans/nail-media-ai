@@ -1,7 +1,7 @@
 import json
 import sqlite3
 from PIL import Image
-from nail_media.mediacrawler_import import import_batch
+from nail_media.tool.crawler.mediacrawler_import import import_batch
 
 
 def test_offline_image_import(tmp_path):

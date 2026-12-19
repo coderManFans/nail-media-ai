@@ -32,3 +32,4 @@
 | 2026-12-16 09:05 | R01 收尾决定 | 6955cce | 用户决定：不创建 PR；远端无 CI | 已记录；R02 门禁改按本地单一入口设计 | RELEASE/CURRENT_STATUS | 无 |
 | 2026-12-16 09:15 | R02 方案 | cedf1e6 | 编写 R02 治理与工具链实施计划（规则注册批次、domain、治理文件落位、版本连锁、无 CI 门禁设计） | 完成，待评审 | `releases/R02-governance-toolchain/03-plan/IMPLEMENTATION_PLAN.md` | D-R02-06 待确认 |
 | 2026-12-16 09:15 | 本地修复 | cedf1e6 | `scripts/icrawler_smoke.py` 误改 `valid=01` 回退为 `valid=0`；语法检查 + 全量 pytest | 286 passed | 本次提交 | 该脚本无自动化测试覆盖，仅语法与全量回归 |
+| 2026-12-16 10:10 | 包结构重组 | aa5d1d3 | 63 个模块按职责迁入 api/task/service/repository/tool/model/common（CHG-20261216-003） | 292 passed；OpenAPI 一致；validator errors 0 | 见 sdd/changes/active/CHG-20261216-003-package-layout/ | 远端无 CI；前端未改动；D-R02 计划暂缓 |

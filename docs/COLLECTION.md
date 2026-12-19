@@ -2,12 +2,12 @@
 
 Run existing offline tasks:
 ```bash
-python -m nail_media.orchestrator --once --confirm-authorized
+python -m nail_media.task.orchestrator --once --confirm-authorized
 ```
 
 Optional hourly metadata synchronization:
 ```bash
-python -m nail_media.orchestrator --confirm-authorized --sync-checkout ../nail-media-data --confirm-authorized-private
+python -m nail_media.task.orchestrator --confirm-authorized --sync-checkout ../nail-media-data --confirm-authorized-private
 ```
 
 For authorized MediaCrawler detail collection, add a task to a local copy of config/collection.json (keep it in config/ so relative paths work):

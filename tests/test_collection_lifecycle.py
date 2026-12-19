@@ -2,9 +2,10 @@ import json
 import fcntl
 from unittest.mock import Mock
 import pytest
-from nail_media import collection_admin as admin, collection_scheduler as scheduler
-from nail_media.task_store import TaskStore
-from nail_media.local_jobs import Jobs
+from nail_media.task import collection_admin as admin
+from nail_media.task import collection_scheduler as scheduler
+from nail_media.repository.task_store import TaskStore
+from nail_media.task.local_jobs import Jobs
 
 @pytest.fixture
 def task(tmp_path, monkeypatch):
@@ -49,7 +50,7 @@ def test_retry_exhaustion(tmp_path,task,monkeypatch):
     assert not history(tmp_path)[-1]["retry_scheduled"]
 
 def test_processing_failure_does_not_recollect(tmp_path,task,monkeypatch):
-    from nail_media import postprocess
+    from nail_media.task import postprocess
     execute=Mock(return_value={"status":"success"})
     monkeypatch.setattr(admin,"execute",execute)
     monkeypatch.setattr(postprocess,"run",lambda *_, **kwargs:[{"stage":"index","status":"failed"}])
@@ -78,7 +79,7 @@ def test_scheduler_recovers_and_filters(tmp_path,task,monkeypatch):
     assert scheduler.tick("unused",cycle=cycle)["interrupted"]==1
 
 def test_cancel_never_uses_historical_pid(tmp_path,monkeypatch):
-    from nail_media import local_jobs
+    from nail_media.task import local_jobs
     kill=Mock()
     monkeypatch.setattr(local_jobs.os,"killpg",kill)
     (tmp_path/"local-job.json").write_text(json.dumps({"pid":123}))
@@ -87,7 +88,7 @@ def test_cancel_never_uses_historical_pid(tmp_path,monkeypatch):
     kill.assert_not_called()
 
 def test_cancel_owned_process(tmp_path,monkeypatch):
-    from nail_media import local_jobs
+    from nail_media.task import local_jobs
     kill=Mock()
     monkeypatch.setattr(local_jobs.os,"killpg",kill)
     jobs=Jobs(tmp_path)

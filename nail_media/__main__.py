@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
-from .catalog import Catalog
-from .collectors import ManifestCollector, HtmlCollector
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.collectors.base import ManifestCollector, HtmlCollector
 
 def main():
     p = argparse.ArgumentParser()

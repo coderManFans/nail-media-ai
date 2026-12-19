@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from nail_media.mediacrawler_runner import collect
+from nail_media.tool.crawler.mediacrawler_runner import collect
 
 
 def test_detail_adapter(tmp_path):

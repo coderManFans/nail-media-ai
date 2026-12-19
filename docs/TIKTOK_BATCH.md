@@ -32,7 +32,7 @@ JSON
 如果需要经 DiscoveryProvider 检查 URL 并去重：
 
 ```bash
-python -m nail_media.tiktok_discovery \
+python -m nail_media.tool.tiktok.tiktok_discovery \
   --input runtime/tiktok-links.json \
   --keyword "nail art" \
   --limit 5 \
@@ -46,7 +46,7 @@ python -m nail_media.tiktok_discovery \
 如果之前已经下载了示例 MP4，先把它导入抖音、小红书共用的素材库，无须重新访问 TikTok：
 
 ```bash
-python -m nail_media.video_import \
+python -m nail_media.tool.media.video_import \
   runtime/tiktok-smoke/7363977699095891205.mp4 \
   --source-url 'https://www.tiktok.com/@_/video/7363977699095891205' \
   --platform tiktok --platform-id 7363977699095891205 \
@@ -60,7 +60,7 @@ python -m nail_media.video_import \
 ## 3. 批量处理
 
 ```bash
-python -m nail_media.tiktok_batch \
+python -m nail_media.tool.tiktok.tiktok_batch \
   --input runtime/tiktok-tasks.json \
   --root runtime/media-library \
   --max-items 5 \
@@ -77,9 +77,9 @@ python -m nail_media.tiktok_batch \
 ## 4. 查询状态与重试
 
 ```bash
-python -m nail_media.tiktok_batch --root runtime/media-library --status
+python -m nail_media.tool.tiktok.tiktok_batch --root runtime/media-library --status
 
-python -m nail_media.tiktok_batch \
+python -m nail_media.tool.tiktok.tiktok_batch \
   --input runtime/tiktok-tasks.json \
   --root runtime/media-library \
   --retry-failed \
@@ -99,7 +99,7 @@ python -m nail_media.tiktok_batch \
 先检查报告、来源和权限，确认可存储元数据后再执行已有的同步工具：
 
 ```bash
-python -m nail_media.sync \
+python -m nail_media.service.archive.sync \
   --db runtime/media-library/catalog.sqlite3 \
   --checkout ../nail-media-data \
   --confirm-authorized-private

@@ -1,5 +1,5 @@
 import httpx
-from nail_media.commons import CommonsCollector
+from nail_media.tool.collectors.commons import CommonsCollector
 
 def test_search():
     def handler(request):

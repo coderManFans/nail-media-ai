@@ -1,5 +1,5 @@
 import json
-from nail_media.tiktok_discovery import ManifestProvider, discover
+from nail_media.tool.tiktok.tiktok_discovery import ManifestProvider, discover
 
 
 def test_manifest_keyword_and_dedup(tmp_path):
