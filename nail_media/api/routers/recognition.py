@@ -1,9 +1,10 @@
-"""V3 专项识别路由：Skill 状态、运行、历史。
+"""V3 专项识别路由：Skill 状态、复核队列、复核提交。
 
+识别运行由打标主链路（`tag_pipeline --strategy v3`）产生，界面不提供"单张试跑"入口，
+因此这里只保留复核所需的读接口与一个写接口。
 只暴露结构化字段与可读标签，不返回原始 JSON 字符串；写入需 Origin + 写开关校验。
 """
 import os
-import sqlite3
 import uuid
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -12,11 +13,6 @@ from pydantic import BaseModel, Field
 from nail_media.model.recognition_schema import LENGTHS, SHAPES
 from nail_media.repository.recognition_runs import DECISIONS, RecognitionRuns
 from nail_media.service.recognition import skill_loader
-from nail_media.service.recognition.service import (
-    DEFAULT_MODEL,
-    RecognitionService,
-    RecognitionUnavailable,
-)
 
 REASON_LABELS = {
     "SINGLE_NAIL": "仅见单指，需人工确认",
@@ -52,25 +48,11 @@ def issue_label(code):
     return ISSUE_LABELS.get(code) or REASON_LABELS.get(code) or code
 
 
-class RunRequest(BaseModel):
-    image_sha: str = Field(pattern=r"^[a-f0-9]{64}$")
-    content_type: str | None = None
-    design_visibility: str | None = None
-
-
 class ReviewRequest(BaseModel):
     decision: str
     nail_shape: str | None = None
     nail_length: str | None = None
     note: str | None = Field(default=None, max_length=300)
-
-
-def _asset_path(conn, sha):
-    row = conn.execute("SELECT payload FROM crawler_assets WHERE sha256=?", (sha,)).fetchone()
-    if not row:
-        raise HTTPException(404, "Asset not found")
-    import json
-    return json.loads(row[0])["path"]
 
 
 def _present(record):
@@ -103,13 +85,6 @@ def register(app: FastAPI, ctx) -> None:
     def runs_store():
         return RecognitionRuns(root / "catalog.sqlite3")
 
-    def analyzer():
-        return getattr(ctx, "recognition_analyzer", None)
-
-    def service():
-        return RecognitionService(analyzer(), runs_store(),
-                                  model=getattr(ctx, "recognition_model", DEFAULT_MODEL))
-
     @app.get("/api/recognition/skill")
     def skill_status():
         writes = os.environ.get("NAIL_MEDIA_ENABLE_WRITES") == "1"
@@ -122,28 +97,6 @@ def register(app: FastAPI, ctx) -> None:
                 "name": "nail-image-recognition", "version": skill.version,
                 "hash": skill.hash, "files": len(skill.files),
                 "assets": [{"label": item["label"], "approved": item["approved"]} for item in assets]}
-
-    @app.post("/api/recognition/runs")
-    def create_run(payload: RunRequest, request: Request):
-        ctx.check_write(request)
-        if not (root / "catalog.sqlite3").is_file():
-            raise HTTPException(503, "Catalog not initialized")
-        with ctx.db() as conn:
-            image_path = _asset_path(conn, payload.image_sha)
-        try:
-            result = service().run(payload.image_sha, image_path,
-                                   content_type=payload.content_type,
-                                   design_visibility=payload.design_visibility)
-        except RecognitionUnavailable as exc:
-            raise HTTPException(503, {"code": exc.code, "detail": exc.detail})
-        record = runs_store().get(result.run_id)
-        return _present(record)
-
-    @app.get("/api/recognition/runs")
-    def list_runs(image_sha: str = Query(pattern=r"^[a-f0-9]{64}$"), limit: int = Query(10, ge=1, le=50)):
-        if not (root / "catalog.sqlite3").is_file():
-            raise HTTPException(503, "Catalog not initialized")
-        return {"items": [_present(record) for record in runs_store().history(image_sha, limit)]}
 
     @app.get("/api/recognition/queue")
     def review_queue(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
@@ -176,12 +129,3 @@ def register(app: FastAPI, ctx) -> None:
                              "reviewer": request.headers.get("x-reviewer", "local")})
         return {"run_id": run_id, "decision": payload.decision,
                 "shape": shape, "length": length}
-
-    @app.get("/api/recognition/runs/{run_id}")
-    def get_run(run_id: str):
-        if not (root / "catalog.sqlite3").is_file():
-            raise HTTPException(503, "Catalog not initialized")
-        record = runs_store().get(run_id)
-        if record is None:
-            raise HTTPException(404, "Run not found")
-        return _present(record)

@@ -239,3 +239,20 @@
 测试：新增 `tests/Media.spec.ts`（2 例：卡片不含采集时间/描述/状态；无标签时不显示原始编号）、
 `tests/AssetDialog.spec.ts` 新增 1 例（详情里能看到状态与采集时间且无原始枚举）。
 验证：vitest 18 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+### 15.3 删除单张试跑的接口与客户端封装（负责人要求，2026-12-19）
+
+界面上的「单张试用」页签在 §15.2 已删除，本轮把**残留功能**一并清掉：
+
+| 位置 | 变化 |
+|---|---|
+| `POST /api/recognition/runs` | 删除（创建试跑） |
+| `GET /api/recognition/runs` | 删除（按素材列历史） |
+| `GET /api/recognition/runs/{run_id}` | 删除（单条运行详情） |
+| `frontend/src/api/recognition.ts` | 删除 `runRecognition` / `fetchRuns`；只保留 skill / queue / review |
+| HTTP 契约 | 41 → **38** 个操作（R01 基线 35 + V3 剩余的 skill、queue、review），`tests/test_package_layout.py` 同步 |
+| 识别记录来源 | 仅由打标主链路 `tag_pipeline --strategy v3` 产生；复核队列与复核提交保持不变 |
+
+测试重构：`tests/test_recognition_api.py` 改为直接播种 `recognition_runs`（不再经由试跑接口），
+并新增"试跑接口已不存在""队列去重""写保护三段校验"等 12 例。
+验证：pytest 464 passed、vitest 18 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。

@@ -4,7 +4,7 @@
       "status": "partial",
       "tests": [
         "tests/test_recognition_output.py::test_non_finished_cannot_carry_class",
-        "tests/test_recognition_api.py::test_review_run_exposes_readable_reasons"
+        "tests/test_recognition_api.py::test_queue_lists_unknown_runs_with_labels_not_raw_codes"
       ]
     },
     "REC-BR-002": {
@@ -18,7 +18,7 @@
       "tests": [
         "tests/test_recognition_output.py::test_single_nail_must_be_marked",
         "tests/test_recognition_output.py::test_mixed_evidence_cannot_be_single_class",
-        "tests/test_recognition_api.py::test_review_run_exposes_readable_reasons"
+        "tests/test_recognition_api.py::test_queue_lists_unknown_runs_with_labels_not_raw_codes"
       ]
     },
     "REC-BR-004": {

@@ -147,6 +147,7 @@ def test_api_routes_are_split_into_router_modules():
     operations = [(method.upper(), path)
                   for path, item in create_app().openapi()["paths"].items()
                   for method in item if method in ("get", "post", "put", "patch", "delete")]
-    # R01 基线 35 个操作；CHG-20261219-005 新增 V3 识别 6 个操作
-    # （skill、runs 创建/列表、queue、复核提交、单条 run）
-    assert len(operations) == 41, f"HTTP 契约操作数变化：{len(operations)}"
+    # R01 基线 35 个操作；CHG-20261219-005 新增 V3 识别 3 个操作
+    # （skill 状态、复核队列、复核提交）。运行记录由打标主链路产生，
+    # "单张试跑"的创建/列表/详情 3 个接口已按负责人要求删除。
+    assert len(operations) == 38, f"HTTP 契约操作数变化：{len(operations)}"

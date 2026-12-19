@@ -68,10 +68,6 @@ export type ReviewDecision = 'accepted' | 'corrected' | 'rejected'
 const jsonHeaders = { 'Content-Type': 'application/json' }
 
 export const fetchSkill = () => request<SkillStatus>('/recognition/skill')
-export const fetchRuns = (imageSha: string, limit = 5) =>
-  request<{ items: RecognitionRun[] }>(
-    '/recognition/runs?' + new URLSearchParams({ image_sha: imageSha, limit: String(limit) }),
-  )
 export const fetchQueue = (limit = 20, offset = 0) =>
   request<{ total: number; items: RecognitionRun[] }>(
     '/recognition/queue?' + new URLSearchParams({limit: String(limit), offset: String(offset)}),
@@ -82,12 +78,4 @@ export const submitReview = (runId: string,
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify(payload),
-  })
-
-// 保留给命令行/后续“识别任务”入口使用；当前界面不再有单张试用入口。
-export const runRecognition = (imageSha: string, contentType?: string) =>
-  request<RecognitionRun>('/recognition/runs', {
-    method: 'POST',
-    headers: jsonHeaders,
-    body: JSON.stringify({ image_sha: imageSha, content_type: contentType || null }),
   })

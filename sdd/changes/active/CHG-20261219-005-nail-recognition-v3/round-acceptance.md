@@ -35,7 +35,7 @@
 
 | 规则 | 场景 | 自动化证据 | 结论 |
 |---|---|---|---|
-| REC-BR-001 | 非清晰成品不输出甲型甲长 | `test_recognition_output.py::test_non_finished_cannot_carry_class`、`test_recognition_service.py::test_non_finished_cannot_store_class`、`test_recognition_api.py::test_review_run_exposes_readable_reasons` | PASS（离线）；"其他字段不变"由 append-only 设计保证，未做字段级快照测试 |
+| REC-BR-001 | 非清晰成品不输出甲型甲长 | `test_recognition_output.py::test_non_finished_cannot_carry_class`、`test_recognition_service.py::test_non_finished_cannot_store_class`、`test_recognition_api.py::test_queue_lists_unknown_runs_with_labels_not_raw_codes` | PASS（离线）；"其他字段不变"由 append-only 设计保证，未做字段级快照测试 |
 | REC-BR-002 | 甲型只看轮廓 | `test_shape_evidence_must_be_contour`、`test_geometry_never_used_for_shape_decision` | PARTIAL：规则与校验已测；"颜色变化不改结论"需配对图片真推理，**NOT_RUN** |
 | REC-BR-003 | 单指/混合进审核 | `test_single_nail_must_be_marked`、`test_mixed_evidence_cannot_be_single_class`、`test_service_never_writes_image_tags` | PASS（离线） |
 | REC-BR-004 | 关键点不可靠不测量 | `test_vision_geometry.py`（16 例） | PASS（几何层）；关键点检测器未实现 |
