@@ -195,9 +195,17 @@
 | 变更 | 说明 |
 |---|---|
 | 删除「AI审核中心」导航 | 与「识别复核」重复 |
-| 「识别复核」四页签 | 甲型甲长复核 / 手足部位复核 / 常规复核 / 单张试用 |
-| 组件拆分 | `views/Review.vue` → `components/recognition/NailPartReview.vue` + `GeneralReview.vue`，原页面删除 |
+| 「识别复核」三页签 | 甲型甲长复核 / 手足部位复核 / 单张试用（负责人反馈「常规复核」不宜放在这里，已移除） |
+| 组件拆分 | `views/Review.vue` → `components/recognition/NailPartReview.vue`，原页面与 `GeneralReview.vue` 一并删除；`GET /api/reviews` 保留（历史契约不动，仅不再有界面入口） |
 | 重新识别入口 | 按负责人要求**不保留**（改走任务/命令行） |
 | 失效候选 | 清理 20 条（终态 11 confirmed + 1 failed 保留审计），备份见 evidence |
 
 验证：pytest 429 passed、vitest 25 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
+
+### 15.1 常规复核移除（负责人反馈，2026-12-19）
+
+「常规复核」是 V2 备用模型复核日志，放在「识别复核」里与其他三个页签语义不一致，已按负责人意见移除：
+
+- 删除 `components/recognition/GeneralReview.vue` 与对应测试，`Recognition.vue` 恢复三页签；
+- 后端 `GET /api/reviews` 保留（HTTP 契约不变，仍 41 个操作），只是界面上不再有入口；
+- 验证：vitest 24 passed、`vue-tsc` 无错误、`npm run build` 成功。

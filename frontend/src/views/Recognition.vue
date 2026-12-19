@@ -3,7 +3,6 @@ import {computed, onMounted, ref, watch} from 'vue'
 import RecognitionPanel from '../components/recognition/RecognitionPanel.vue'
 import ReviewQueue from '../components/recognition/ReviewQueue.vue'
 import NailPartReview from '../components/recognition/NailPartReview.vue'
-import GeneralReview from '../components/recognition/GeneralReview.vue'
 import {zh} from '../labels'
 
 type Asset = {
@@ -87,10 +86,6 @@ onMounted(loadAssets)
 
       <el-tab-pane label="手足部位复核" name="nail-part">
         <NailPartReview />
-      </el-tab-pane>
-
-      <el-tab-pane label="常规复核" name="general">
-        <GeneralReview />
       </el-tab-pane>
 
       <el-tab-pane label="单张试用" name="single">

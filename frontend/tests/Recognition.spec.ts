@@ -8,8 +8,7 @@ const skillOk = {ready: true, writes_enabled: true, name: 'nail-image-recognitio
   version: '0.1.0', hash: 'h', files: 18, assets: []}
 
 // 子页面各自有网络请求，这里只验证容器与选择器，子页面用 stub。
-const MOUNT = {global: {stubs: {RecognitionPanel: true, ReviewQueue: true, NailPartReview: true,
-  GeneralReview: true}}}
+const MOUNT = {global: {stubs: {RecognitionPanel: true, ReviewQueue: true, NailPartReview: true}}}
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (input: any) => {
@@ -79,6 +78,6 @@ describe('Recognition review center tabs', () => {
     const wrapper = mount(Recognition, MOUNT)
     await flushPromises()
     const tabs = wrapper.findAll('.el-tabs__item').map((tab) => tab.text())
-    expect(tabs).toEqual(['甲型甲长复核', '手足部位复核', '常规复核', '单张试用'])
+    expect(tabs).toEqual(['甲型甲长复核', '手足部位复核', '单张试用'])
   })
 })
