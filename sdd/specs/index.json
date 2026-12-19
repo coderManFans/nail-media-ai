@@ -124,10 +124,13 @@
       "source_paths": [
         "nail_media/tool/vision/__init__.py",
         "nail_media/tool/vision/perceptual.py",
-        "nail_media/tool/vision/dataset_export.py"
+        "nail_media/tool/vision/dataset_export.py",
+        "nail_media/tool/vision/annotation_stats.py"
       ],
       "test_paths": [
-        "tests/test_vision_dataset_export.py"
+        "tests/test_vision_dataset_export.py",
+        "tests/test_vision_annotation_stats.py",
+        "tests/test_recognition_standard.py"
       ]
     }
   }

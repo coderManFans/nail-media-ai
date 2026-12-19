@@ -33,3 +33,10 @@
 - 未修改 `image_tags`、`manual_tags`、`crawler_assets`、`nail_part_candidates`
 - 未执行 `INSERT/UPDATE/DELETE`，导出连接使用 `mode=ro`
 - 未切换生产识别策略，未改提示词，未改前端
+## 阶段一收尾（2026-12-19，分类标准确认后）
+- N02 标准升级为 **v0.2 已确认**（C1–C8 全部落定，见 `decisions.md`）。
+- N01 补齐标注工作流：`nail_media/tool/vision/annotation_stats.py`（Cohen's Kappa、分类别一致性、预演抽样）。
+- 预演清单：`evaluation/preview-40.jsonl`（40 张，全部来自 dev 且为 finished，标签为空、无 AI 字段）。
+- 一致性测试：`tests/test_recognition_standard.py` 7 例，校验标准文档、`TagsV2` 枚举与 `tag_dictionary` 三者不漂移（字典无甲长记录被显式断言，禁止静默新增枚举）。
+- 执行结果：`pytest -q` 330 passed；`validate.py --collected` errors 0。
+- 仍未执行（NOT_RUN）：人工标注、Kappa 实测（需两名标注者）、真实推理、准确率、N03–N10 实现。
