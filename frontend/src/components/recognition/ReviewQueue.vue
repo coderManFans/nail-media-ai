@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {ElMessage} from 'element-plus'
-import {describeError, fetchQueue, submitReview, type RecognitionRun, type ReviewDecision} from '../../api/recognition'
+import {describeError, fetchQueue, fetchSkill, submitReview, type RecognitionRun, type ReviewDecision} from '../../api/recognition'
 
 const SHAPES = ['短圆甲', '圆甲', '杏仁甲', '方甲', '方圆甲', '尖甲', '棺材甲', '未知']
 const LENGTHS = ['短甲', '中长甲', '长甲', '未知']
@@ -18,6 +18,7 @@ const decision = ref<ReviewDecision>('accepted')
 const shape = ref('未知')
 const length = ref('未知')
 const note = ref('')
+const writesEnabled = ref(true)
 
 const dialogTitle = computed(() => current.value ? '复核：' + (current.value.shape || '未知') + ' / ' + (current.value.length || '未知') : '复核')
 const needsManual = computed(() => decision.value === 'corrected')
@@ -35,6 +36,11 @@ async function load() {
     const data = await fetchQueue(pageSize, (page.value - 1) * pageSize)
     items.value = data.items
     total.value = data.total
+    try {
+      writesEnabled.value = (await fetchSkill()).writes_enabled !== false
+    } catch {
+      writesEnabled.value = false
+    }
   } catch (exception) {
     error.value = describeError(exception)
   } finally {
@@ -86,6 +92,9 @@ defineExpose({load, open, submit, items, total, page})
       <el-tag type="warning" size="small">共 {{ total }} 条</el-tag>
       <el-button size="small" :loading="busy" @click="load">刷新</el-button>
     </div>
+    <el-alert v-if="!writesEnabled" type="warning" show-icon :closable="false" title="识别写操作未开启">
+      复核提交会被拒绝。请以 <code>NAIL_MEDIA_ENABLE_WRITES=1</code> 重启后端后再试。
+    </el-alert>
     <p class="muted">这里只列出识别失败或甲型/甲长未知的结果；复核后从队列移除，原始识别记录保持不变。</p>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" />
     <el-table v-loading="busy" :data="items" size="small" row-key="run_id" @row-click="open">
@@ -125,7 +134,7 @@ defineExpose({load, open, submit, items, total, page})
       </el-table-column>
       <el-table-column label="操作" width="100" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click.stop="open(scope.row)">复核</el-button>
+          <el-button link type="primary" :disabled="!writesEnabled" @click.stop="open(scope.row)">复核</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -161,7 +170,7 @@ defineExpose({load, open, submit, items, total, page})
       </el-form>
       <template #footer>
         <el-button @click="dialogOpen=false">取消</el-button>
-        <el-button type="primary" :loading="busy" @click="submit">提交复核</el-button>
+        <el-button type="primary" :loading="busy" :disabled="!writesEnabled" @click="submit">提交复核</el-button>
       </template>
     </el-dialog>
   </div>

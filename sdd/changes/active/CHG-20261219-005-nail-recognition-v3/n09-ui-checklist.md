@@ -195,7 +195,7 @@
 | 变更 | 说明 |
 |---|---|
 | 删除「AI审核中心」导航 | 与「识别复核」重复 |
-| 「识别复核」三页签 | 甲型甲长复核 / 手足部位复核 / 单张试用（负责人反馈「常规复核」不宜放在这里，已移除） |
+| 「识别复核」两页签 | 甲型甲长复核 / 手足部位复核（「常规复核」「单张试用」均按负责人意见移除） |
 | 组件拆分 | `views/Review.vue` → `components/recognition/NailPartReview.vue`，原页面与 `GeneralReview.vue` 一并删除；`GET /api/reviews` 保留（历史契约不动，仅不再有界面入口） |
 | 重新识别入口 | 按负责人要求**不保留**（改走任务/命令行） |
 | 失效候选 | 清理 20 条（终态 11 confirmed + 1 failed 保留审计），备份见 evidence |
@@ -209,3 +209,19 @@
 - 删除 `components/recognition/GeneralReview.vue` 与对应测试，`Recognition.vue` 恢复三页签；
 - 后端 `GET /api/reviews` 保留（HTTP 契约不变，仍 41 个操作），只是界面上不再有入口；
 - 验证：vitest 24 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+### 15.2 移除「单张试用」（负责人反馈，2026-12-19）
+
+负责人意见：AI 打标若在入库时即判定正确，就不该靠人工反复重跑与复核，因此"单张试用"这种工程调参入口
+不该出现在业务界面。
+
+- 删除 `RecognitionPanel.vue` 及其 7 个用例；`views/Recognition.vue` 收敛为两页签，素材选择器一并删除；
+- 写保护提示（UI-DEF-02）迁移到「甲型甲长复核」：`fetchSkill().writes_enabled=false` 时提示
+  `NAIL_MEDIA_ENABLE_WRITES=1` 并禁用提交（新增 1 个前端用例，避免回归）；
+- `POST /api/recognition/runs`、`GET /api/recognition/runs` 保留（HTTP 契约不变，仍 41 个操作），
+  `api/recognition.ts` 的 `runRecognition` 明确标注为命令行/后续任务入口使用；
+- 验证：vitest 15 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+**遗留影响（须记录）**：界面不再有"发起识别"的入口，而 V3 尚未接入 `tag_pipeline` 生产链路
+（N06 有意未做），因此复核队列只会包含此前的 2 条真实推理记录。要让队列自动获得"仅需人工确认的结果"，
+必须完成 V3 与打标主链路的接线（`--strategy v3` 可选开关），这是下一步工作，不是本页签的问题。

@@ -10,8 +10,11 @@ const queueItem = {
   issues: [{code: 'UNKNOWN_LENGTH_WITHOUT_REASON', label: '甲长未知但未说明原因'}], error: null,
 }
 
-function mockFetch(items: any[], onPost?: (body: any) => void) {
+function mockFetch(items: any[], onPost?: (body: any) => void, writesEnabled = true) {
   const fetchMock = vi.fn(async (input: any, init?: any) => {
+    if (String(input).includes('/recognition/skill')) {
+      return {ok: true, json: async () => ({ready: true, writes_enabled: writesEnabled}), text: async () => '{}'} as any
+    }
     if (init?.method === 'POST') {
       onPost?.(JSON.parse(init.body as string))
       return {ok: true, json: async () => ({run_id: 'run-1', decision: 'corrected'}), text: async () => '{}'} as any
@@ -25,6 +28,17 @@ function mockFetch(items: any[], onPost?: (body: any) => void) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ReviewQueue', () => {
+  it('explains how to enable writes instead of failing with 403 later', async () => {
+    mockFetch([queueItem], undefined, false)
+    const wrapper = mount(ReviewQueue)
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('识别写操作未开启')
+    expect(text).toContain('NAIL_MEDIA_ENABLE_WRITES=1')
+    expect(wrapper.findAll('.el-button').some((b) => b.text() === '复核' && b.attributes('disabled') !== undefined))
+      .toBe(true)
+  })
+
   it('lists 未知 results with readable reasons and no raw codes', async () => {
     mockFetch([queueItem])
     const wrapper = mount(ReviewQueue)

@@ -84,6 +84,7 @@ export const submitReview = (runId: string,
     body: JSON.stringify(payload),
   })
 
+// 保留给命令行/后续“识别任务”入口使用；当前界面不再有单张试用入口。
 export const runRecognition = (imageSha: string, contentType?: string) =>
   request<RecognitionRun>('/recognition/runs', {
     method: 'POST',
