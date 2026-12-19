@@ -16,3 +16,10 @@
   - 登录可由界面直接拉起：`POST /api/collection/sessions/{platform}/login` 生成"只登录不采集"脚本交给 MediaCrawler
     的 `uv run python` 执行，脚本内必须显式设置 `config.PLATFORM`（其默认值为 `xhs`，漏设会把登录态写进错误 profile）；
     `DELETE` 同路径取消；进程结束后回收子进程并删除临时脚本（避免僵尸进程导致"永远显示登录中"）。
+
+- COL-BR-003 关键词发现（小红书/抖音）：
+  - 任务只填 `keyword` 且无 `input` 时判定为 `search` 模式，保存为 `mode="search"`；与本地导入、指定内容互斥。
+  - 执行必须已登录（`session_present`），未登录返回 409/`blocked`，不得静默跳过。
+  - 抖音按页 10 条、小红书按页 20 条抓取，`limit` 只约束入库条数；下载量可以大于入库量，界面必须说明。
+  - 采集后默认执行 `frames → cluster → primary_tags`（抖音以视频为主，不抽帧就没有可打标图片），
+    打标需排空当前全部待打标素材（单轮上限 400）。

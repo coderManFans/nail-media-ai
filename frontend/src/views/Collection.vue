@@ -5,7 +5,7 @@ import ExecutionReport from '../components/ExecutionReport.vue'
 import {zh,statusType,runStatus,diagnosticSummary} from '../labels'
 type Task={id?:string;name:string;platform:string;keyword:string;input:string;specified_ids?:string[];show_browser?:boolean;limit:number;interval_hours:number;enabled:boolean;scheduled:boolean;postprocess:string[];mode?:string;execution?:{status:string;next_at:number;attempts:number}}
 // 新建任务默认勾"聚类 + AI 标签"：采集完自动打标，避免用户手动补打
-const blank=():Task=>({name:'',platform:'baidu',keyword:'',input:'',specified_ids:[],limit:10,interval_hours:24,enabled:true,scheduled:false,postprocess:['cluster','primary_tags']})
+const blank=():Task=>({name:'',platform:'baidu',keyword:'',input:'',specified_ids:[],limit:10,interval_hours:24,enabled:true,scheduled:false,postprocess:['frames','cluster','primary_tags']})
 // 采集方式：实时（指定内容）/ 关键词发现（搜索）/ 本地导入 / 链接清单；前两种都要登录
 type CollectMode='live'|'search'|'import'|'link_list'
 const social=(platform:string)=>platform==='xiaohongshu'||platform==='douyin'
@@ -117,7 +117,7 @@ onUnmounted(()=>clearInterval(timer))
 </el-form-item>
 <el-form-item v-if="social(draft.platform)&&draftMode==='search'" label="关键词" required>
   <el-input v-model="draft.keyword" placeholder="例如 美甲,美甲款式,圣诞美甲（逗号分隔可多个）"/>
-  <p class="muted">按关键词搜索并下载匹配内容的图片。需要先登录；平台按页返回 20 条，单次采集数量决定最终导入多少条。</p>
+  <p class="muted">按关键词搜索并下载匹配内容（抖音含视频与图文，视频会自动抽帧）。需要先登录；平台按页抓取（抖音 10 条/页、小红书 20 条/页），"单次采集数量"决定最终入库多少条。</p>
 </el-form-item>
 <el-form-item v-if="social(draft.platform)&&draftMode==='live'" label="链接或 ID" required>
   <el-input v-model="idsText" type="textarea" :rows="4" placeholder="每条一行，例如 https://www.xiaohongshu.com/explore/68a1b2c3…"/>
@@ -127,6 +127,6 @@ onUnmounted(()=>clearInterval(timer))
   <el-switch v-model="draft.show_browser" active-text="显示" inactive-text="后台静默"/>
   <p class="muted">默认后台静默运行，不弹浏览器窗口；遇到风控或验证码需要人工处理时再打开。</p>
 </el-form-item>
-<el-form-item label="启用状态"><el-switch v-model="draft.enabled" active-text="启用" inactive-text="停用"/></el-form-item><el-form-item label="周期调度"><el-switch v-model="draft.scheduled" :disabled="!draft.enabled" active-text="周期执行" inactive-text="手动执行"/></el-form-item><el-form-item label="采集后自动加工"><el-checkbox-group v-model="draft.postprocess"><el-checkbox v-for="s in [{v:'frames',n:'视频抽帧'},{v:'cluster',n:'图片去重聚类'},{v:'primary_tags',n:'AI标签'},{v:'recommendation',n:'推荐规则'},{v:'index',n:'向量生成'}]" :key="s.v" :value="s.v">{{s.n}}</el-checkbox></el-checkbox-group></el-form-item><p class="muted">默认勾选"图片去重聚类 + AI标签"：采集后自动补齐库里所有未打标签的素材（单次上限 {{'400'}} 张），跑得久一点也不用你手动补。</p><p class="muted">周期执行需要启动本地调度服务；停用后不再启动新任务。</p></el-form><template #footer><el-button @click="open=false">取消</el-button><el-button type="primary" :loading="busy" :disabled="!formValid()" @click="save">保存</el-button></template></el-dialog>
+<el-form-item label="启用状态"><el-switch v-model="draft.enabled" active-text="启用" inactive-text="停用"/></el-form-item><el-form-item label="周期调度"><el-switch v-model="draft.scheduled" :disabled="!draft.enabled" active-text="周期执行" inactive-text="手动执行"/></el-form-item><el-form-item label="采集后自动加工"><el-checkbox-group v-model="draft.postprocess"><el-checkbox v-for="s in [{v:'frames',n:'视频抽帧'},{v:'cluster',n:'图片去重聚类'},{v:'primary_tags',n:'AI标签'},{v:'recommendation',n:'推荐规则'},{v:'index',n:'向量生成'}]" :key="s.v" :value="s.v">{{s.n}}</el-checkbox></el-checkbox-group></el-form-item><p class="muted">默认勾选"视频抽帧 + 图片去重聚类 + AI标签"：视频会先抽成图片再打标，采集后自动补齐库里所有未打标签的素材（单次上限 400 张）。跑得久一点也不用你手动补。</p><p class="muted">周期执行需要启动本地调度服务；停用后不再启动新任务。</p></el-form><template #footer><el-button @click="open=false">取消</el-button><el-button type="primary" :loading="busy" :disabled="!formValid()" @click="save">保存</el-button></template></el-dialog>
 </div>
 </template>

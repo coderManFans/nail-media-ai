@@ -78,7 +78,12 @@ A live task never carries `input`, and a detail task cannot be switched back to 
 collecting nothing. `project` is optional: the MediaCrawler directory is resolved by
 `sessions.project_dir()` (task → `NAIL_MEDIA_CRAWLER_PROJECT` → repo sibling directory).
 
-Keyword search (`search` mode) is implemented for 小红书 and 抖音 through MediaCrawler's search mode;
-verified on 2026-12-19 with keyword 美甲: 3 posts, 6 images, 6 videos, 95 s, status success, run into a
-sandbox root instead of the real library. 立即执行 on a live or search task answers 409 while the
+Keyword search (`search` mode) is implemented for 小红书 and 抖音 through MediaCrawler's search mode.
+Verified on 2026-12-19 against sandbox roots: 小红书 keyword 美甲 → 3 posts / 6 images / 6 videos in
+95 s; 抖音 keyword 美甲 → 3 posts / 13 images / 2 videos in 54 s, then frames 15→26 images and tagging
+drained to zero pending.
+
+Douyin is video-first, so new tasks default to `postprocess ["frames","cluster","primary_tags"]`:
+videos are turned into frames before tagging. Both platforms page upstream (抖音 10, 小红书 20 per page)
+and download the whole page while `limit` only caps how many posts are imported. 立即执行 on a live or search task answers 409 while the
 platform is not logged in.

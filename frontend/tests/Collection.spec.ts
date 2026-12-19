@@ -74,7 +74,8 @@ describe('Collection live task form', () => {
       .find((node) => (node as HTMLInputElement).value === '美甲') as HTMLInputElement
     expect(input).toBeTruthy()
     const hints = document.body.textContent ?? ''
-    expect(hints).toContain('按关键词搜索并下载匹配内容的图片')
+    expect(hints).toContain('按关键词搜索并下载匹配内容（抖音含视频与图文，视频会自动抽帧）')
+    expect(hints).toContain('抖音 10 条/页')
     wrapper.unmount()
   })
 

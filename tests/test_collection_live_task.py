@@ -121,3 +121,13 @@ def test_keyword_search_task_requires_login_before_execution(client, monkeypatch
     task_id = create(client, keyword="美甲", input="", specified_ids=[]).json()[0]["id"]
     response = client.post("/api/jobs", json={"kind": "collection", "task_id": task_id}, headers=ORIGIN)
     assert response.status_code == 409 and "登录" in response.json()["detail"]
+
+
+def test_new_task_defaults_include_video_frames(client):
+    """抖音关键词发现会下视频：默认就把抽帧打开，否则没有可打标的图片。"""
+    response = client.post("/api/collection/tasks", json={
+        "name": "抖音美甲", "platform": "douyin", "keyword": "美甲", "limit": 5}, headers=ORIGIN)
+    assert response.status_code == 200
+    task = read_tasks()[0]
+    assert task["mode"] == "search"
+    assert task["postprocess"] == ["frames", "cluster", "primary_tags"]

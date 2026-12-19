@@ -48,6 +48,7 @@ class CollectionTask(BaseModel):
     interval_hours: int = Field(default=24,ge=1,le=8760)
     enabled: bool = True
     scheduled: bool = False
-    # 默认勾选"聚类 + AI 标签"：采集完自动打标，不需要用户再点补打
+    # 默认勾选"抽帧 + 聚类 + AI 标签"：抖音/小红书的关键词发现会下载视频，
+    # 不抽帧就没有可打标的图片；一次到位，用户不必再手动补。
     postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(
-        default_factory=lambda: ['cluster', 'primary_tags'], max_length=5)
+        default_factory=lambda: ['frames', 'cluster', 'primary_tags'], max_length=5)
