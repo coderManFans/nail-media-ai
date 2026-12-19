@@ -82,4 +82,4 @@
 - 后端测试 `test_skill_status_reports_writes_disabled`，前端测试
   "explains how to enable writes instead of failing with 403 later"。
 
-验证：pytest 414 passed、vitest 7 passed、`vue-tsc` 无错误、`npm run build` 成功。
+验证：pytest 413 passed、vitest 7 passed、`vue-tsc` 无错误、`npm run build` 成功。
