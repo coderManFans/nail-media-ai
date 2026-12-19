@@ -14,7 +14,7 @@ NEW = json.dumps({"nail_part": "hand", "content_type": "finished"})
 
 def make(tmp_path, source_payload, current_payload, state="review"):
     root = tmp_path / "library"
-    root.mkdir()
+    root.mkdir(parents=True)
     with sqlite3.connect(root / "catalog.sqlite3") as db:
         db.execute("CREATE TABLE crawler_assets(sha256 TEXT PRIMARY KEY,phash TEXT,payload TEXT)")
         db.execute("CREATE TABLE image_tags(image_sha TEXT,model TEXT,version TEXT,status TEXT,payload TEXT)")
@@ -42,7 +42,9 @@ def test_candidate_is_fresh_when_source_tags_match(tmp_path):
     assert body["stale_total"] == 0
 
 
-def test_confirmed_candidates_are_not_actionable(tmp_path):
-    body = make(tmp_path, RAW, RAW, state="confirmed").get("/api/nail-part-candidates").json()
-    assert body["items"][0]["stale"] is True
-    assert body["stale_total"] == 1
+def test_terminal_candidates_are_not_stale(tmp_path):
+    """已确认/已拒绝/识别失败是终态，保留审计价值，不算失效。"""
+    for state in ("confirmed", "rejected", "failed"):
+        body = make(tmp_path / state, RAW, NEW, state=state).get("/api/nail-part-candidates").json()
+        assert body["items"][0]["stale"] is False, state
+        assert body["stale_total"] == 0, state

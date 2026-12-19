@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
-import {useWorkspace} from '../composables/useWorkspace'
-import {zh, statusType} from '../labels'
+import {useWorkspace} from '../../composables/useWorkspace'
+import {zh} from '../../labels'
 
-const {error, reviews, imageUrl} = useWorkspace()
+const {error, imageUrl} = useWorkspace()
 
 const candidates = ref<any[]>([])
 const staleTotal = ref(0)
@@ -24,8 +24,7 @@ async function req(path: string, options?: RequestInit) {
 }
 
 const rowKey = (row: any) => JSON.stringify([row.image_sha, row.source_model, row.review_model])
-const actionable = (row: any) => !row.stale
-const selectable = (row: any) => actionable(row) && row.state === 'review'
+const selectable = (row: any) => row.state === 'review' && !row.stale
 const confirmable = (row: any) =>
   selectable(row) && ['hand', 'foot', 'both'].includes(row.candidate.nail_part)
 const confirmCount = computed(() => chosen.value.filter(confirmable).length)
@@ -134,7 +133,7 @@ onMounted(refresh)
     <el-alert v-if="staleTotal" type="warning" show-icon :closable="false" class="stale-alert"
               title="存在已失效的历史候选">
       <template #default>
-        共 {{ total }} 条候选，其中 {{ staleTotal }} 条的原始标签已被重新识别覆盖，无法复核（确认会失败）。
+        共 {{ total }} 条候选，其中 {{ staleTotal }} 条待复核候选的原始标签已被重新识别覆盖，无法再确认。
         这些是历史记录，不会影响当前素材标签。
       </template>
     </el-alert>
@@ -177,9 +176,9 @@ onMounted(refresh)
       <el-table-column label="状态" width="150">
         <template #default="scope">
           <el-tag v-if="scope.row.stale" type="info" size="small">已失效</el-tag>
-          <el-tag v-else :type="scope.row.state === 'confirmed' ? 'success' : 'warning'" size="small">
-            {{ scope.row.state === 'confirmed' ? '已确认' : zh(scope.row.state) }}
-          </el-tag>
+          <el-tag v-else-if="scope.row.state === 'confirmed'" type="success" size="small">已确认</el-tag>
+          <el-tag v-else-if="scope.row.state === 'failed'" type="danger" size="small">识别失败</el-tag>
+          <el-tag v-else type="warning" size="small">{{ zh(scope.row.state) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="170" fixed="right">
@@ -246,24 +245,6 @@ onMounted(refresh)
       </el-table>
     </el-dialog>
 
-    <h3>常规复核</h3>
-    <el-table :data="reviews">
-      <el-table-column label="素材" width="100">
-        <template #default="scope"><img class="thumb" :src="imageUrl(scope.row.image_sha)"/></template>
-      </el-table-column>
-      <el-table-column label="状态" min-width="130">
-        <template #default="scope">
-          <el-tag :type="statusType(scope.row.state)">{{ zh(scope.row.state) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="backup_model" label="复核模型"/>
-      <el-table-column label="异常或分歧">
-        <template #default="scope">
-          {{ scope.row.detail.error ? zh(scope.row.detail.error) : (scope.row.detail.differences?.map(zh).join('、') || '—') }}
-        </template>
-      </el-table-column>
-    </el-table>
-    <p class="muted">显示前100条复核记录，人工修正请在"识别复核"页签完成。</p>
   </div>
 </template>
 

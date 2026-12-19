@@ -189,3 +189,15 @@
 
 测试：`tests/test_nail_part_candidates_api.py` 3 例（源标签变更判失效、源标签一致不失效、已确认不可操作）。
 验证：pytest 425 passed、vitest 23 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。
+
+## 15. 审核入口收敛（负责人确认，2026-12-19）
+
+| 变更 | 说明 |
+|---|---|
+| 删除「AI审核中心」导航 | 与「识别复核」重复 |
+| 「识别复核」四页签 | 甲型甲长复核 / 手足部位复核 / 常规复核 / 单张试用 |
+| 组件拆分 | `views/Review.vue` → `components/recognition/NailPartReview.vue` + `GeneralReview.vue`，原页面删除 |
+| 重新识别入口 | 按负责人要求**不保留**（改走任务/命令行） |
+| 失效候选 | 清理 20 条（终态 11 confirmed + 1 failed 保留审计），备份见 evidence |
+
+验证：pytest 429 passed、vitest 25 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。

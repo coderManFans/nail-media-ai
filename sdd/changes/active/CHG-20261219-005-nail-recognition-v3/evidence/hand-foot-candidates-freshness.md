@@ -34,3 +34,28 @@
 3. 本轮不删除数据（历史证据保留），改为在接口返回 `stale` 标记、界面显式提示"已失效"，
    并禁止勾选/确认，避免用户点击后收到 409；
 4. 如需清理，可另开变更集执行 `DELETE FROM nail_part_candidates WHERE ...`（需负责人批准，且建议先备份）。
+
+## 4. 执行结果（2026-12-19, 负责人批准）
+
+按负责人确认「清理掉，暂时不保留重新识别入口」执行：
+
+| 动作 | 结果 |
+|---|---|
+| 清理工具 | `nail_media/tool/maintenance/purge_stale_candidates.py`（默认 dry-run，写库需 `--apply`，写前默认备份+持生产锁） |
+| 清理口径 | 仅 `state='review'` 且源标签已被覆盖的候选；已确认/已拒绝/识别失败作为终态审计记录保留 |
+| dry-run | 命中 **20** 条 |
+| 实删 | **20** 条；剩余 12 条（confirmed 11 / failed 1） |
+| 备份 | `runtime/media-library/backups/pre-purge-candidates-20261219T162147/catalog.sqlite3` |
+| 清理后校验 | `integrity_check=ok`；`image_tags v2` 191 未变；`manual_tags` 18（未被本操作修改） |
+| 明细 | `evidence/purge-stale-candidates.json`（含被删的 20 个主键与时间） |
+| 二次 dry-run | stale 0，幂等 |
+
+接口验证（新进程）：`total=12, stale_total=0`，状态仅 `confirmed / failed`。
+
+## 5. 导航调整
+
+- 移除「AI审核中心」菜单（与「识别复核」重复）；
+- 「识别复核」现为 4 个页签：甲型甲长复核 / 手足部位复核 / 常规复核 / 单张试用；
+- `views/Review.vue` 拆分为 `components/recognition/NailPartReview.vue` 与
+  `components/recognition/GeneralReview.vue`，原页面删除；
+- 重新识别入口未保留（按负责人要求），如需执行走任务/命令行。

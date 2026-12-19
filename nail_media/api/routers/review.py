@@ -46,8 +46,8 @@ def register(app: FastAPI, ctx) -> None:
                 "ORDER BY c.updated_at DESC,c.image_sha LIMIT ? OFFSET ?", (limit, offset))
             items = []
             for sha, source, model, state, payload, updated, source_payload, current in rows:
-                # 源标签已被重新识别覆盖的候选无法复核（确认接口会返回 409）
-                stale = state != 'review' or current is None or source_payload != current
+                # 待复核但源标签已被重新识别覆盖 => 永远无法确认（确认接口会返回 409）
+                stale = state == 'review' and (current is None or source_payload != current)
                 items.append({"image_sha": sha, "source_model": source, "review_model": model,
                               "state": state, "candidate": json.loads(payload),
                               "updated_at": updated, "stale": stale})

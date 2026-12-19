@@ -8,7 +8,8 @@ const skillOk = {ready: true, writes_enabled: true, name: 'nail-image-recognitio
   version: '0.1.0', hash: 'h', files: 18, assets: []}
 
 // 子页面各自有网络请求，这里只验证容器与选择器，子页面用 stub。
-const MOUNT = {global: {stubs: {RecognitionPanel: true, ReviewQueue: true, NailPartReview: true}}}
+const MOUNT = {global: {stubs: {RecognitionPanel: true, ReviewQueue: true, NailPartReview: true,
+  GeneralReview: true}}}
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (input: any) => {
@@ -69,5 +70,15 @@ describe('Recognition asset picker', () => {
     await wrapper.find('input[placeholder="按编号前缀、内容类型或甲型筛选"]').setValue('棺材甲')
     await flushPromises()
     expect(wrapper.text()).toContain('没有匹配的素材')
+  })
+})
+
+describe('Recognition review center tabs', () => {
+  it('offers one entry point for every review type', async () => {
+    mockFetch()
+    const wrapper = mount(Recognition, MOUNT)
+    await flushPromises()
+    const tabs = wrapper.findAll('.el-tabs__item').map((tab) => tab.text())
+    expect(tabs).toEqual(['甲型甲长复核', '手足部位复核', '常规复核', '单张试用'])
   })
 })

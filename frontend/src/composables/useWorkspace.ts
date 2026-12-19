@@ -1,7 +1,7 @@
 import {ref} from 'vue'
 import {ElMessageBox,ElMessage} from 'element-plus'
 type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>}
-const pages=['数据总览','素材管理','智能检索','标签管理','AI审核中心','识别复核','任务管理','采集配置']
+const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置']
 const page=ref('数据总览'),busy=ref(false),error=ref('')
 const stats=ref<Record<string,number>>({}),items=ref<Item[]>([]),reviews=ref<any[]>([]),runs=ref<any[]>([]),steps=ref<any[]>([])
 type DictTag={category:string;code:string;label:string;enabled:boolean|number;builtin:boolean|number}
