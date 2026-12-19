@@ -136,8 +136,11 @@
         "nail_media/service/recognition/service.py",
         "nail_media/api/routers/recognition.py",
         "nail_media/service/recognition/metrics.py",
-        "frontend/src/components/recognition/RecognitionPanel.vue",
-        "frontend/src/api/recognition.ts"
+        "frontend/src/api/recognition.ts",
+        "frontend/src/views/Recognition.vue",
+        "frontend/src/components/recognition/ReviewQueue.vue",
+        "frontend/src/components/recognition/NailPartReview.vue",
+        "nail_media/tool/maintenance/purge_stale_candidates.py"
       ],
       "test_paths": [
         "tests/test_vision_dataset_export.py",

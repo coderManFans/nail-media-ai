@@ -114,10 +114,11 @@
 - **真实指标仍 BLOCKED**（无独立人工真值，D-NR-09）。
 
 ## N09 前端识别复核页（2026-12-19）
-- 新增 `frontend/src/api/recognition.ts`、`frontend/src/components/recognition/RecognitionPanel.vue`、
+- 新增 `frontend/src/api/recognition.ts`、`frontend/src/components/recognition/ReviewQueue.vue`、
   `frontend/src/views/Recognition.vue`；`App.vue` 与 `useWorkspace.ts` 增加"识别复核"页签。
 - 引入 Vitest + @vue/test-utils + jsdom（**DEF-01 解除**）：`vitest.config.ts`、`tests/setup.ts`、
-  `tests/RecognitionPanel.spec.ts` 5 passed；`npm run build` 成功；`vue-tsc --noEmit` 无错误。
+  `tests/ReviewQueue.spec.ts` 全部通过；`npm run build` 成功；`vue-tsc --noEmit` 无错误。
+  （`RecognitionPanel.vue` 与 `tests/RecognitionPanel.spec.ts` 已于 2026-12-19 按负责人意见删除，见 n09-ui-checklist §15.2。）
 - UI 验收清单：`n09-ui-checklist.md`（组件、字段映射、空/加载/错误状态、原始格式例外、技术指标隔离）。
 - 浏览器实机验收 **NOT_RUN**（未启动带识别接口的本地服务）。
 
