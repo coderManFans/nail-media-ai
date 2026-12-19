@@ -135,3 +135,16 @@ def test_key_modules_live_in_expected_packages():
     for rel, pkg in expected.items():
         assert (PKG_DIR / rel).is_file(), f"缺少 {rel}"
         assert rel.split("/")[0] == pkg
+
+def test_api_routes_are_split_into_router_modules():
+    """api 层按域拆分为 routers/*，且 HTTP 契约操作数不变（R01 基线 35 个操作）。"""
+    from nail_media.api.application import create_app
+    from nail_media.api.routers import assets, collection, dictionary, jobs, review, search
+
+    for module in (jobs, review, collection, dictionary, assets, search):
+        assert callable(getattr(module, "register", None)), f"{module.__name__} 缺少 register"
+
+    operations = [(method.upper(), path)
+                  for path, item in create_app().openapi()["paths"].items()
+                  for method in item if method in ("get", "post", "put", "patch", "delete")]
+    assert len(operations) == 35, f"HTTP 契约操作数变化：{len(operations)}"

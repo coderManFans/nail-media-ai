@@ -7,7 +7,9 @@ from nail_media.repository.task_store import TaskStore
 from nail_media.repository.processing_runs import ProcessingRuns
 from nail_media.common.production_lock import production_lock
 from nail_media.repository.scheduler_control import SchedulerControl
-import nail_media.api.application as api
+from nail_media.task import collection_admin
+from nail_media.task.local_jobs import Jobs
+from nail_media.task.scheduler_jobs import SchedulerJobs
 
 ORIGIN={"Origin":"http://localhost:5173"}
 
@@ -42,7 +44,7 @@ def test_scheduler_stop(client,tmp_path):
     assert response.json()=={"enabled":False,"worker_active":False}
 
 def test_scheduler_start_accepted(client,monkeypatch):
-    monkeypatch.setattr(api.SchedulerJobs,"start",lambda self,authorized:{"accepted":authorized,"pid":123})
+    monkeypatch.setattr(SchedulerJobs,"start",lambda self,authorized:{"accepted":authorized,"pid":123})
     response=client.post("/api/collection/scheduler/start",json={"authorized":True},headers=ORIGIN)
     assert response.status_code==202
     assert response.json()["accepted"]
@@ -64,7 +66,7 @@ def test_history_detail_and_pagination(client,tmp_path):
     assert client.get("/api/collection/runs/missing").status_code==404
 
 def test_reset_requires_lock_and_terminal_state(client,tmp_path,monkeypatch):
-    monkeypatch.setattr(api.collection_admin,"read",lambda:{"tasks":[{"id":"a"}]})
+    monkeypatch.setattr(collection_admin,"read",lambda:{"tasks":[{"id":"a"}]})
     store=TaskStore(tmp_path/"collection-tasks.sqlite3")
     store.register([{"id":"a"}])
     store.claim("a")
@@ -88,7 +90,7 @@ def test_resume_contract(client,tmp_path,monkeypatch):
     def start(self,kind,limit,authorized,task_id):
         calls.append((kind,task_id))
         return {"state":"running"}
-    monkeypatch.setattr(api.Jobs,"start",start)
+    monkeypatch.setattr(Jobs,"start",start)
     assert client.post(url,headers=ORIGIN).status_code==202
     assert calls==[("processing_resume",key)]
     assert client.post("/api/collection/runs/missing/resume",headers=ORIGIN).status_code==404
