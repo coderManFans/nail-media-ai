@@ -30,3 +30,5 @@
 | 2026-12-16 09:01 | 环境清理 | 5f1ce20 | 停止 UAT API(8100) 与 vite(5174) | 端口 8100/5174/8000/5173 全部释放，无残留进程 | — | — |
 | 2026-12-16 09:02 | 推送 | fb425a3 | `git push -u origin release/r01-v031-acceptance`（本地 HTTPS 无凭据，改用 SSH insteadOf 一次性覆盖，未修改 remote 配置） | 推送成功，已设置 upstream | `origin/release/r01-v031-acceptance` | 远端 CI 未能确认（gh 未登录、匿名 API 限流），记 NOT_RUN |
 | 2026-12-16 09:05 | R01 收尾决定 | 6955cce | 用户决定：不创建 PR；远端无 CI | 已记录；R02 门禁改按本地单一入口设计 | RELEASE/CURRENT_STATUS | 无 |
+| 2026-12-16 09:15 | R02 方案 | cedf1e6 | 编写 R02 治理与工具链实施计划（规则注册批次、domain、治理文件落位、版本连锁、无 CI 门禁设计） | 完成，待评审 | `releases/R02-governance-toolchain/03-plan/IMPLEMENTATION_PLAN.md` | D-R02-06 待确认 |
+| 2026-12-16 09:15 | 本地修复 | cedf1e6 | `scripts/icrawler_smoke.py` 误改 `valid=01` 回退为 `valid=0`；语法检查 + 全量 pytest | 286 passed | 本次提交 | 该脚本无自动化测试覆盖，仅语法与全量回归 |
