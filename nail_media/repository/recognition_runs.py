@@ -22,6 +22,27 @@ CREATE TABLE IF NOT EXISTS recognition_runs (
     created REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS recognition_runs_by_image ON recognition_runs(image_sha, created DESC);
+
+-- 人工复核结果同样 append-only：一条 run 可被多次复核，最新一条为准。
+CREATE TABLE IF NOT EXISTS recognition_reviews (
+    review_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    nail_shape TEXT,
+    nail_length TEXT,
+    note TEXT,
+    reviewer TEXT,
+    created REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recognition_reviews_by_run ON recognition_reviews(run_id, created DESC);
+"""
+
+DECISIONS = ("accepted", "corrected", "rejected")
+# 待复核条件：运行失败、需审核，或甲型/甲长为未知，且尚无复核记录。
+PENDING_WHERE = """
+    r.status IN ('review', 'failed')
+    OR json_extract(r.output, '$.nail_shape') = '未知'
+    OR json_extract(r.output, '$.nail_length') = '未知'
 """
 
 
@@ -72,6 +93,47 @@ class RecognitionRuns:
             rows = db.execute("SELECT * FROM recognition_runs WHERE image_sha=? ORDER BY created DESC LIMIT ?",
                               (image_sha, int(limit))).fetchall()
         return [self._decode(row) for row in rows]
+
+    def record_review(self, review):
+        """追加一条复核记录；不修改既有记录，也不改 run 本身。"""
+        if review["decision"] not in DECISIONS:
+            raise ValueError("非法复核结论：" + str(review["decision"]))
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+            db.execute("INSERT INTO recognition_reviews"
+                       "(review_id,run_id,decision,nail_shape,nail_length,note,reviewer,created)"
+                       " VALUES (?,?,?,?,?,?,?,?)",
+                       (review["review_id"], review["run_id"], review["decision"],
+                        review.get("nail_shape"), review.get("nail_length"),
+                        review.get("note"), review.get("reviewer"), time.time()))
+        return review["review_id"]
+
+    def latest_review(self, run_id):
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+            row = db.execute("SELECT * FROM recognition_reviews WHERE run_id=? "
+                             "ORDER BY created DESC, review_id DESC LIMIT 1", (run_id,)).fetchone()
+        return dict(row) if row else None
+
+    def reviews(self, run_id):
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+            rows = db.execute("SELECT * FROM recognition_reviews WHERE run_id=? "
+                              "ORDER BY created DESC, review_id DESC", (run_id,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def pending(self, limit=20, offset=0):
+        """待复核队列：失败/待审核/结果为未知，且尚未被复核。"""
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+            total = db.execute("SELECT COUNT(*) FROM recognition_runs r WHERE (" + PENDING_WHERE +
+                               ") AND NOT EXISTS (SELECT 1 FROM recognition_reviews v WHERE v.run_id=r.run_id)"
+                               ).fetchone()[0]
+            rows = db.execute("SELECT r.* FROM recognition_runs r WHERE (" + PENDING_WHERE +
+                              ") AND NOT EXISTS (SELECT 1 FROM recognition_reviews v WHERE v.run_id=r.run_id)"
+                              " ORDER BY r.created ASC LIMIT ? OFFSET ?",
+                              (int(limit), int(offset))).fetchall()
+        return {"total": total, "items": [self._decode(row) for row in rows]}
 
     @staticmethod
     def _ensure_table(db):

@@ -123,3 +123,65 @@ def test_skill_status_reports_writes_disabled(tmp_path, monkeypatch):
     monkeypatch.delenv("NAIL_MEDIA_ENABLE_WRITES", raising=False)
     body = TestClient(make_app(tmp_path)).get("/api/recognition/skill").json()
     assert body["ready"] is True and body["writes_enabled"] is False
+
+
+def _run_once(client, payload=None):
+    if payload is not None:
+        client.app.state.ctx.recognition_analyzer = lambda *a, **k: payload
+    return client.post("/api/recognition/runs", json={"image_sha": SHA}, headers=ORIGIN).json()
+
+
+UNKNOWN = PAYLOAD | {"nail_shape": "未知", "nail_length": "未知", "ratio": None,
+                     "measurement_status": "unavailable",
+                     "review_reasons": ["SHAPE_UNCERTAIN", "LENGTH_UNCERTAIN", "MEASUREMENT_UNAVAILABLE"]}
+
+
+def test_queue_lists_unknown_and_review_runs(client):
+    _run_once(client, UNKNOWN)
+    queue = client.get("/api/recognition/queue").json()
+    assert queue["total"] == 1
+    item = queue["items"][0]
+    assert item["shape"] == "未知" and item["status"] == "success"
+    assert item["review_reasons"][0]["label"]
+
+
+def test_queue_excludes_success_with_known_class(client):
+    payload = PAYLOAD | {"nail_shape": "方甲", "nail_length": "中长甲"}
+    _run_once(client, payload)
+    assert client.get("/api/recognition/queue").json()["total"] == 0
+
+
+def test_queue_excludes_failed_runs_after_review(client):
+    run = _run_once(client, UNKNOWN)
+    assert client.get("/api/recognition/queue").json()["total"] == 1
+    response = client.post(f"/api/recognition/runs/{run['run_id']}/review",
+                           json={"decision": "corrected", "nail_shape": "方圆甲", "nail_length": "中长甲",
+                                 "note": "人工修正"}, headers=ORIGIN)
+    assert response.status_code == 200
+    assert client.get("/api/recognition/queue").json()["total"] == 0
+    detail = client.get(f"/api/recognition/runs/{run['run_id']}").json()
+    assert detail["shape"] == "未知"  # 原始 run 不被覆盖
+
+
+def test_review_requires_write_guard_and_valid_enums(client):
+    run = _run_once(client, UNKNOWN)
+    path = f"/api/recognition/runs/{run['run_id']}/review"
+    assert client.post(path, json={"decision": "accepted"}).status_code == 403
+    assert client.post(path, json={"decision": "unknown"}, headers=ORIGIN).status_code == 422
+    assert client.post(path, json={"decision": "accepted", "nail_shape": "梯形甲"},
+                       headers=ORIGIN).status_code == 422
+    assert client.post(path, json={"decision": "corrected"}, headers=ORIGIN).status_code == 422
+    assert client.post(path, json={"decision": "accepted"}, headers=ORIGIN).status_code == 200
+
+
+def test_review_missing_run_is_404(client):
+    assert client.post("/api/recognition/runs/absent/review", json={"decision": "accepted"},
+                       headers=ORIGIN).status_code == 404
+
+
+def test_queue_pagination_and_labels(client):
+    for _ in range(3):
+        _run_once(client, UNKNOWN)
+    first = client.get("/api/recognition/queue", params={"limit": 2}).json()
+    assert first["total"] == 3 and len(first["items"]) == 2
+    assert all(item["status_label"] for item in first["items"])

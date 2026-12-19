@@ -4,11 +4,13 @@
 """
 import os
 import sqlite3
+import uuid
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from nail_media.repository.recognition_runs import RecognitionRuns
+from nail_media.model.recognition_schema import LENGTHS, SHAPES
+from nail_media.repository.recognition_runs import DECISIONS, RecognitionRuns
 from nail_media.service.recognition import skill_loader
 from nail_media.service.recognition.service import (
     DEFAULT_MODEL,
@@ -54,6 +56,13 @@ class RunRequest(BaseModel):
     image_sha: str = Field(pattern=r"^[a-f0-9]{64}$")
     content_type: str | None = None
     design_visibility: str | None = None
+
+
+class ReviewRequest(BaseModel):
+    decision: str
+    nail_shape: str | None = None
+    nail_length: str | None = None
+    note: str | None = Field(default=None, max_length=300)
 
 
 def _asset_path(conn, sha):
@@ -135,6 +144,38 @@ def register(app: FastAPI, ctx) -> None:
         if not (root / "catalog.sqlite3").is_file():
             raise HTTPException(503, "Catalog not initialized")
         return {"items": [_present(record) for record in runs_store().history(image_sha, limit)]}
+
+    @app.get("/api/recognition/queue")
+    def review_queue(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
+        if not (root / "catalog.sqlite3").is_file():
+            raise HTTPException(503, "Catalog not initialized")
+        data = runs_store().pending(limit=limit, offset=offset)
+        return {"total": data["total"], "items": [_present(item) for item in data["items"]]}
+
+    @app.post("/api/recognition/runs/{run_id}/review")
+    def submit_review(run_id: str, payload: ReviewRequest, request: Request):
+        ctx.check_write(request)
+        if not (root / "catalog.sqlite3").is_file():
+            raise HTTPException(503, "Catalog not initialized")
+        store = runs_store()
+        run = store.get(run_id)
+        if run is None:
+            raise HTTPException(404, "Run not found")
+        if payload.decision not in DECISIONS:
+            raise HTTPException(422, "非法复核结论")
+        shape, length = payload.nail_shape, payload.nail_length
+        if shape is not None and shape not in SHAPES:
+            raise HTTPException(422, "非法甲型")
+        if length is not None and length not in LENGTHS:
+            raise HTTPException(422, "非法甲长")
+        if payload.decision == "corrected" and (shape is None or length is None):
+            raise HTTPException(422, "修正时必须同时给出甲型与甲长")
+        store.record_review({"review_id": uuid.uuid4().hex, "run_id": run_id,
+                             "decision": payload.decision, "nail_shape": shape,
+                             "nail_length": length, "note": payload.note,
+                             "reviewer": request.headers.get("x-reviewer", "local")})
+        return {"run_id": run_id, "decision": payload.decision,
+                "shape": shape, "length": length}
 
     @app.get("/api/recognition/runs/{run_id}")
     def get_run(run_id: str):

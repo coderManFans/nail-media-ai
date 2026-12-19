@@ -7,6 +7,9 @@ const SHA_B = 'b2'.repeat(32)
 const skillOk = {ready: true, writes_enabled: true, name: 'nail-image-recognition',
   version: '0.1.0', hash: 'h', files: 18, assets: []}
 
+// 子页面各自有网络请求，这里只验证容器与选择器，子页面用 stub。
+const MOUNT = {global: {stubs: {RecognitionPanel: true, ReviewQueue: true, NailPartReview: true}}}
+
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (input: any) => {
     const url = String(input)
@@ -28,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('Recognition asset picker', () => {
   it('shows thumbnails and business fields instead of raw sha and raw status', async () => {
     mockFetch()
-    const wrapper = mount(Recognition, {global: {stubs: {RecognitionPanel: true}}})
+    const wrapper = mount(Recognition, MOUNT)
     await flushPromises()
     const text = wrapper.text()
     expect(text).toContain('采集时间')
@@ -49,7 +52,7 @@ describe('Recognition asset picker', () => {
 
   it('passes the selected sha to the recognition panel', async () => {
     mockFetch()
-    const wrapper = mount(Recognition, {global: {stubs: {RecognitionPanel: true}}})
+    const wrapper = mount(Recognition, MOUNT)
     await flushPromises()
     await wrapper.findAll('tbody tr')[0].trigger('click')
     const panel = wrapper.findComponent({name: 'RecognitionPanel'})
@@ -58,12 +61,12 @@ describe('Recognition asset picker', () => {
 
   it('filters by shape keyword and shows an empty state', async () => {
     mockFetch()
-    const wrapper = mount(Recognition, {global: {stubs: {RecognitionPanel: true}}})
+    const wrapper = mount(Recognition, MOUNT)
     await flushPromises()
-    await wrapper.find('input').setValue('方圆甲')
+    await wrapper.find('input[placeholder="按编号前缀、内容类型或甲型筛选"]').setValue('方圆甲')
     await flushPromises()
     expect(wrapper.text()).toContain('方圆甲')
-    await wrapper.find('input').setValue('棺材甲')
+    await wrapper.find('input[placeholder="按编号前缀、内容类型或甲型筛选"]').setValue('棺材甲')
     await flushPromises()
     expect(wrapper.text()).toContain('没有匹配的素材')
   })

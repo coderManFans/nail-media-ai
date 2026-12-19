@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
-import {ElMessage} from 'element-plus'
 import {zh} from '../labels'
 
 const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl} = useWorkspace()
@@ -24,21 +23,6 @@ const styleEvidenceRows = computed(() => {
   return Object.entries(value).map(([style, text]) => ({style: zh(style), text: String(text || '—')}))
 })
 
-async function retag() {
-  if (!selected.value) return
-  try {
-    const response = await fetch('/api/jobs', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({kind: 'nail_part_review', scope: 'selected', image_sha: selected.value.image_sha, limit: 1, force: true}),
-    })
-    if (!response.ok) throw new Error('请求失败 ' + response.status)
-    ElMessage.success('已启动专项重新识别，请到复核页面查看')
-  } catch (exception) {
-    console.error(exception)
-    ElMessage.error('启动重新识别失败，请确认后端已启动且写操作已开启')
-  }
-}
 </script>
 
 <template>
@@ -88,7 +72,6 @@ async function retag() {
       </el-table>
     </template>
     <template #footer>
-      <el-button @click="retag">重新识别手足部位</el-button>
       <el-button @click="selected=null">取消</el-button>
       <el-button type="primary" :loading="busy" @click="saveReview">保存人工标签</el-button>
     </template>

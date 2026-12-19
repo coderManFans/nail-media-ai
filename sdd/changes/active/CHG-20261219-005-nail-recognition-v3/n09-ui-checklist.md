@@ -136,3 +136,35 @@
 
 测试：`tests/AssetDialog.spec.ts` 增至 7 例（新增"说明文字已删除""是否美甲内容为只读文本且无开关"）。
 验证：vitest 18 passed、`vue-tsc` 无错误、`npm run build` 成功。
+
+## 12. 复核流程重构（负责人要求，2026-12-19）
+
+**流程问题**：识别复核页原本是"任选素材 → 手动运行"，不符合复核语义；手足部复核另在 AI 审核中心；
+素材详情里还挂着"重新识别手足部位"按钮，位置突兀。
+
+改版后「识别复核」为统一复核中心，三个页签：
+
+| 页签 | 内容 |
+|---|---|
+| 甲型甲长复核 | **只列待复核结果**：运行失败、`status=review`、或甲型/甲长为未知且尚无复核记录 |
+| 手足部位复核 | 原有专项复核页面（从 AI 审核中心迁入） |
+| 单张试用 | 原素材选择区 + 识别面板，仅供临时试跑 |
+
+新增接口（HTTP 契约 39 → 41）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/recognition/queue` | 待复核队列（`total` + `items`，结构化字段与中文标签） |
+| POST | `/api/recognition/runs/{run_id}/review` | 提交复核：`accepted` / `corrected` / `rejected`，修正时必须给出甲型与甲长 |
+
+存储：新增 `recognition_reviews`（append-only，不修改 run 本身）；复核后该 run 从队列移除。
+
+其他调整：素材详情弹窗移除"重新识别手足部位"按钮（移入手足部位复核页签的控件）。
+
+测试：
+- 后端 `tests/test_recognition_api.py` 新增 6 例（队列只含失败/未知、已知结果不入队、复核后出队且原 run 不被覆盖、
+  写保护与枚举校验、404、分页）。
+- 前端 `tests/ReviewQueue.spec.ts` 4 例（中文原因、提交载荷、未知不能提交修正、空态）。
+- `tests/Recognition.spec.ts` 改为容器级测试，子页面 stub。
+
+验证：pytest 419 passed、vitest 22 passed、`vue-tsc` 无错误、`npm run build` 成功、validate errors 0。

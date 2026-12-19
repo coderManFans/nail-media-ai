@@ -63,6 +63,8 @@ export function describeError(exception: unknown): string {
   return '无法连接本地服务，请确认后端已启动'
 }
 
+export type ReviewDecision = 'accepted' | 'corrected' | 'rejected'
+
 const jsonHeaders = { 'Content-Type': 'application/json' }
 
 export const fetchSkill = () => request<SkillStatus>('/recognition/skill')
@@ -70,6 +72,18 @@ export const fetchRuns = (imageSha: string, limit = 5) =>
   request<{ items: RecognitionRun[] }>(
     '/recognition/runs?' + new URLSearchParams({ image_sha: imageSha, limit: String(limit) }),
   )
+export const fetchQueue = (limit = 20, offset = 0) =>
+  request<{ total: number; items: RecognitionRun[] }>(
+    '/recognition/queue?' + new URLSearchParams({limit: String(limit), offset: String(offset)}),
+  )
+export const submitReview = (runId: string,
+  payload: { decision: ReviewDecision; nail_shape?: string | null; nail_length?: string | null; note?: string }) =>
+  request<{ run_id: string; decision: string }>('/recognition/runs/' + runId + '/review', {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify(payload),
+  })
+
 export const runRecognition = (imageSha: string, contentType?: string) =>
   request<RecognitionRun>('/recognition/runs', {
     method: 'POST',

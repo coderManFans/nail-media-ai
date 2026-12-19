@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, ref, watch} from 'vue'
 import RecognitionPanel from '../components/recognition/RecognitionPanel.vue'
+import ReviewQueue from '../components/recognition/ReviewQueue.vue'
+import NailPartReview from './Review.vue'
 import {zh} from '../labels'
 
 type Asset = {
@@ -12,6 +14,7 @@ type Asset = {
   tags?: Record<string, any>
 }
 
+const tab = ref('nail-part')
 const imageSha = ref('')
 const draftSha = ref('')
 const keyword = ref('')
@@ -67,69 +70,85 @@ function pick(item: Asset) {
   error.value = ''
 }
 
+watch(tab, (value) => {
+  if (value === 'single' && !assets.value.length) void loadAssets()
+})
+
 onMounted(loadAssets)
 </script>
 
 <template>
   <div class="view-content">
-    <div class="panel">
-      <div class="toolbar">
-        <h3>选择素材</h3>
-        <el-input v-model="keyword" placeholder="按编号前缀、内容类型或甲型筛选" clearable style="max-width: 260px" />
-        <el-input v-model="draftSha" placeholder="粘贴完整素材编号" clearable style="max-width: 360px" />
-        <el-button type="primary" @click="applySha">载入</el-button>
-      </div>
-      <el-alert v-if="error" :title="error" type="warning" show-icon :closable="false" />
-      <p class="muted">仅对清晰成品图运行；非成品或不清晰素材应返回“未知”，并在原因中说明。共 {{ total }} 条，展示最近 {{ assets.length }} 条。</p>
-      <el-table :data="filtered" size="small" max-height="320" row-key="image_sha" @row-click="pick">
-        <el-table-column label="图片" width="92">
-          <template #default="scope">
-            <el-image :src="'/api/images/' + scope.row.image_sha" fit="cover"
-                      :preview-src-list="['/api/images/' + scope.row.image_sha]" preview-teleported
-                      style="width: 64px; height: 64px; border-radius: 6px" />
-          </template>
-        </el-table-column>
-        <el-table-column label="采集时间" width="170">
-          <template #default="scope">{{ formatTime(scope.row.collected_at) }}</template>
-        </el-table-column>
-        <el-table-column label="内容类型" width="110">
-          <template #default="scope">{{ typeOf(scope.row) }}</template>
-        </el-table-column>
-        <el-table-column label="甲型" width="100">
-          <template #default="scope">{{ shapeOf(scope.row) }}</template>
-        </el-table-column>
-        <el-table-column label="甲长" width="100">
-          <template #default="scope">{{ lengthOf(scope.row) }}</template>
-        </el-table-column>
-        <el-table-column label="部位" width="100">
-          <template #default="scope">{{ partOf(scope.row) }}</template>
-        </el-table-column>
-        <el-table-column label="尺寸" width="120">
-          <template #default="scope">{{ sizeOf(scope.row) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="120">
-          <template #default="scope">
-            <el-tag :type="scope.row.status === 'manual' ? 'success' : 'info'" size="small">
-              {{ statusLabel(scope.row) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="编号" min-width="140">
-          <template #default="scope">
-            <el-tooltip :content="scope.row.image_sha" placement="top">
-              <span class="mono">{{ shortSha(scope.row.image_sha) }}…</span>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
-          <template #default="scope">
-            <el-button link type="primary" @click.stop="pick(scope.row)">选择</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-if="!filtered.length" :description="assets.length ? '没有匹配的素材' : '暂无素材'" />
-    </div>
-    <RecognitionPanel :image-sha="imageSha" />
+    <el-tabs v-model="tab">
+      <el-tab-pane label="甲型甲长复核" name="queue">
+        <ReviewQueue />
+      </el-tab-pane>
+
+      <el-tab-pane label="手足部位复核" name="nail-part">
+        <NailPartReview />
+      </el-tab-pane>
+
+      <el-tab-pane label="单张试用" name="single">
+        <div class="panel">
+          <div class="toolbar">
+            <h3>选择素材</h3>
+            <el-input v-model="keyword" placeholder="按编号前缀、内容类型或甲型筛选" clearable style="max-width: 260px" />
+            <el-input v-model="draftSha" placeholder="粘贴完整素材编号" clearable style="max-width: 360px" />
+            <el-button type="primary" @click="applySha">载入</el-button>
+          </div>
+          <el-alert v-if="error" :title="error" type="warning" show-icon :closable="false" />
+          <p class="muted">仅对清晰成品图运行；非成品或不清晰素材应返回“未知”，并在原因中说明。共 {{ total }} 条，展示最近 {{ assets.length }} 条。</p>
+          <el-table :data="filtered" size="small" max-height="320" row-key="image_sha" @row-click="pick">
+            <el-table-column label="图片" width="92">
+              <template #default="scope">
+                <el-image :src="'/api/images/' + scope.row.image_sha" fit="cover"
+                          :preview-src-list="['/api/images/' + scope.row.image_sha]" preview-teleported
+                          style="width: 64px; height: 64px; border-radius: 6px" />
+              </template>
+            </el-table-column>
+            <el-table-column label="采集时间" width="170">
+              <template #default="scope">{{ formatTime(scope.row.collected_at) }}</template>
+            </el-table-column>
+            <el-table-column label="内容类型" width="110">
+              <template #default="scope">{{ typeOf(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="甲型" width="100">
+              <template #default="scope">{{ shapeOf(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="甲长" width="100">
+              <template #default="scope">{{ lengthOf(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="部位" width="100">
+              <template #default="scope">{{ partOf(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="尺寸" width="120">
+              <template #default="scope">{{ sizeOf(scope.row) }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="120">
+              <template #default="scope">
+                <el-tag :type="scope.row.status === 'manual' ? 'success' : 'info'" size="small">
+                  {{ statusLabel(scope.row) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="编号" min-width="140">
+              <template #default="scope">
+                <el-tooltip :content="scope.row.image_sha" placement="top">
+                  <span class="mono">{{ shortSha(scope.row.image_sha) }}…</span>
+                </el-tooltip>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="100" fixed="right">
+              <template #default="scope">
+                <el-button link type="primary" @click.stop="pick(scope.row)">选择</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-if="!filtered.length" :description="assets.length ? '没有匹配的素材' : '暂无素材'" />
+        </div>
+        <RecognitionPanel :image-sha="imageSha" />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
