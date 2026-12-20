@@ -14,7 +14,8 @@
 | `CHG-20261216-004-nail-part-anatomy` | **verified / PASS** | 本轮收敛：T7 实际已由 `bcbc238` 全库重打标完成 |
 | `CHG-20261219-005-nail-recognition-v3` | verifying | N01–N09 有工程验证；N10 真实准确率 BLOCKED |
 | `CHG-20261219-006-image-text-and-links` | verified / PASS | 已由用户确认 |
-| `CHG-20261219-007-image-text-search` | verifying | 待用户确认"图片文字"搜索框 |
+| `CHG-20261219-007-image-text-search` | verifying | 代码与真实库抽样已通过，待用户确认"图片文字"搜索框 |
+| `CHG-20261219-008-tiktok-keyword-search` | verifying / PASS | TikTok 关键词搜索真实跑通（3 条视频 / 抽帧 / 打标），新增 COL-BR-006/007 |
 
 ## 2. 规则缺口（本轮补写）
 
@@ -58,3 +59,35 @@
 - `python sdd/scripts/validate.py --collected` → **errors 0**。
 - 真实作业：`POST /api/jobs {"kind":"tags","limit":1}` → `state=success, exit=0`，日志 `processed 0`（无待打标素材）。
 - 前端未改动，构建与浏览器验收 **NOT_RUN**。
+
+## 2026-12-20 复核：还剩什么活
+
+### 立即可做（代码，验收条件明确）
+
+| # | 事项 | 证据（为什么算活） | 规模 |
+|---|---|---|---|
+| 1 | REC-BR-005 多图降级路径未实现 | `recognition_client.analyze()` 把 `references` 直接塞给模型，没有能力检测、没有降级记录 | 半天 |
+| 2 | REC-BR-004 几何测量未接入主链路 | `tool/vision/geometry.roi()` 只在 `tests/test_vision_geometry.py` 里被调用，识别服务从不调用 → "不可测量"分支在真实流程中永不触发 | 半天 |
+| 3 | TASK-BR-003 跨库对账 | 取消状态分散在 `local-job.json` / `task_state` / `task_runs`，进程被强杀时可能不一致（已知限制，未做对账） | 半天 |
+| 4 | archive 仓库/分支/干净度校验测试 | `sdd/specs/domains/archive/spec.md` 自标"缺口：尚无自动化用例" | 1 小时 |
+| 5 | Node 版本固定 + `npm ci` 复验 | 有 `package-lock.json`，但没有 `.nvmrc` 也没有 `engines`；只在 `npm install` 下验过 | 30 分钟 |
+| 6 | 91 张 `review` 素材的批量复核工具 | 当前 `GET /api/assets?state=review` 返回 91，逐张人工点 | 需先定规则 |
+
+### 需要人拍板
+
+1. `SEARCH-BR-001` 是否收口（图片文字搜索已在用，确认后置 verified）。
+2. `baseline-001` 是否转 verified（现在 DRAFT，导致每个变更集都挂一条 warning）。
+3. V3 N10 真实准确率：缺独立人工真值（40 张关键点标注 + review 素材复核）。
+4. 远端 CI：仓库里没有 CI 配置。要么加 GitHub Actions，要么明确"只认本地证据链"。
+5. `tiktok-nails` 旧任务指向不存在的 `runtime/tiktok-links.json`：改搜索模式还是停用。
+
+### 台账收敛（不影响功能，validator 会持续告警）
+
+- `CHG-20261202-001`（3 项）、`CHG-20261203-002`（1 项）、`CHG-20261208-001`（3 项）的未勾项都是"CI / 人工审核 / 真实浏览器验收"类。
+- 4 个领域（ai-tagging、collection、task-management、visual-search）头部仍是"未完整审计"。
+
+### 本轮复核的机械事实
+
+- `python -m pytest -q` → **640 passed**；`validate.py --collected` → errors 0；`ui_validate.py` → findings 0。
+- 规则证据矩阵：verified 15 条 / partial 9 条（partial 全部卡在"真实平台或人工真值"上）。
+- 代码内 `TODO/FIXME/XXX`：0 处（剩余工作不在注释里，都在规则与台账里）。
