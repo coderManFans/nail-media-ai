@@ -1,7 +1,7 @@
 {
   "id": "CHG-20261216-004-nail-part-anatomy",
   "title": "美甲部位判定改为解剖优先，矛盾结论降级为未知",
-  "status": "implementing",
+  "status": "verified",
   "base_commit": "11006faeeae3236f390e3e8752f3d715d5e21786",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -11,5 +11,6 @@
   "affected_rules": [
     "TAG-BR-002"
   ],
-  "verification": "NOT_RUN"
+  "verification": "PASS",
+  "acceptance_scope": "T1–T12 全部完成：解剖优先提示词、证据纠正、低风险自动回写、191 条存量重打标；人工标签未变；V3 准确率评估不在本变更范围内（N10 另行 BLOCKED）"
 }
