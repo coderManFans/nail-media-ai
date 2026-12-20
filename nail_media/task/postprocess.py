@@ -99,8 +99,12 @@ def _execute(steps,store,run_id):
         try:
             report = fn()
             failed = isinstance(report, dict) and bool(report.get("errors") or report.get("failed"))
-            results.append({"stage": name, "status": "failed" if failed else "success",
-                            "seconds": round(time.monotonic()-started, 3)})
+            result = {"stage": name, "status": "failed" if failed else "success",
+                      "seconds": round(time.monotonic()-started, 3)}
+            if failed:
+                # 阶段失败必须留下原因：只记 "failed" 会让"为什么没打上标签"变成无解
+                result.update(_failure_detail(report))
+            results.append(result)
         except Exception as exc:
             results.append({"stage": name, "status": "failed", "error": type(exc).__name__,
                             "seconds": round(time.monotonic()-started, 3)})
@@ -109,6 +113,22 @@ def _execute(steps,store,run_id):
         if results[-1]["status"] == "failed":
             break
     return results
+
+
+def _failure_detail(report):
+    """从阶段报告里提炼少量可读信息，避免把整份 report 塞进历史。"""
+    if not isinstance(report, dict):
+        return {}
+    detail = {key: report[key] for key in ("processed", "success", "review", "failed")
+              if isinstance(report.get(key), int)}
+    errors = report.get("errors") or []
+    if errors:
+        sample = [item if isinstance(item, str) else
+                  {k: item.get(k) for k in ("image_sha", "error", "validation_errors") if item.get(k)}
+                  for item in errors[:3]]
+        detail["error_samples"] = sample
+        detail["error_count"] = len(errors)
+    return detail
 
 
 def resume(root, run_id, *, factory=stages, inherited_fd=None):

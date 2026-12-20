@@ -35,7 +35,9 @@ def _run_locked(task_id, root):
     # 风控闸门放在占用任务之前：被拦下时不能把任务标记成"正在执行"。
     gate = pacing.guard(configured_root, task["platform"], task)
     if gate:
-        return gate
+        # 闸门拦下时把原因打印出来（界面据此显示"本次未执行"），并正常退出
+        print(json.dumps(gate, ensure_ascii=False), flush=True)
+        return 0
     store = TaskStore(configured_root / "collection-tasks.sqlite3")
     store.register([task])
     # All entry points now hold the production lock.
@@ -83,6 +85,10 @@ def _run_locked(task_id, root):
     store.finish(task_id, result["status"] if ok else "blocked", task["interval_hours"])
     processing_failed = any(s["status"]=="failed" for s in result.get("processing", []))
     runs.finish(run_id, "failed" if processing_failed else (result["status"] if ok else "blocked"), event)
+    # 被风控闸门拦下（冷却/日上限/未登录）不是失败：作业成功退出，界面只显示"本次未执行"。
+    guarded = result.get("status") == "blocked" and set(result.get("errors") or []) <= {"cooldown", "daily_cap"}
+    if guarded:
+        return 0
     return int(not ok or processing_failed)
 
 

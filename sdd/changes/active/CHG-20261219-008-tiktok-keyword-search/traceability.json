@@ -1,7 +1,7 @@
 {
   "rules": {
     "COL-BR-006": {
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "tests/test_tiktok_browser_search.py::test_search_url_encodes_the_keyword",
         "tests/test_tiktok_browser_search.py::test_extracts_and_dedupes_video_ids",
@@ -12,11 +12,13 @@
         "tests/test_tiktok_browser_search.py::test_invalid_input_is_rejected",
         "tests/test_tiktok_task_routing.py::test_keyword_search_feeds_the_existing_download_pipeline",
         "tests/test_tiktok_task_routing.py::test_risk_control_is_reported_as_a_verification_failure",
-        "tests/test_tiktok_task_routing.py::test_no_results_is_not_a_failure"
+        "tests/test_tiktok_task_routing.py::test_no_results_is_not_a_failure",
+        "tests/test_tiktok_browser_search.py::test_shell_page_is_never_reported_as_a_normal_empty_result",
+        "tests/test_tiktok_task_routing.py::test_shell_page_is_reported_as_a_verification_problem"
       ]
     },
     "COL-BR-007": {
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "tests/test_tiktok_browser_search.py::test_login_wall_is_reported_not_treated_as_empty",
         "tests/test_tiktok_browser_search.py::test_login_waiting_detects_the_session_cookie_by_name_only",
@@ -31,7 +33,10 @@
         "tests/test_tiktok_login_wiring.py::test_tiktok_login_does_not_need_a_mediacrawler_script",
         "tests/test_collection_live_task.py::test_tiktok_keyword_only_task_becomes_live_search",
         "tests/test_collection_live_task.py::test_tiktok_task_with_link_list_is_accepted",
-        "tests/test_collection_live_task.py::test_tiktok_task_without_keyword_is_rejected"
+        "tests/test_collection_live_task.py::test_tiktok_task_without_keyword_is_rejected",
+        "tests/test_tiktok_session_import.py::test_only_tiktok_whitelisted_live_cookies_are_imported",
+        "tests/test_tiktok_session_import.py::test_jar_is_written_with_owner_only_permissions",
+        "tests/test_tiktok_session_import.py::test_injection_uses_the_collection_profile_only"
       ]
     }
   }

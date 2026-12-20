@@ -12,7 +12,7 @@ QR scan, then deletes the script. Nothing is collected by that script.
 | --- | --- | --- |
 | 小红书 | required | local import (`import`) |
 | 抖音 | required | local import (`import`) |
-| TikTok | required for keyword search | link list (`link_list`) |
+| TikTok | required for keyword search (own Playwright module) | link list (`link_list`) |
 | 百度图片 | not required | — |
 
 `GET /api/collection/sessions` reports `requires_login / logged_in / session_present / mode / login_running`.
@@ -23,7 +23,8 @@ Login state is decided by the presence of the platform's session cookie in the C
 (`web_session` for 小红书, `sessionid`/`sessionid_ss` for 抖音 and TikTok), testing only whether the
 stored value is non-empty. Cookie values are never read, logged or returned — and an existing profile
 directory alone is not treated as a login, because launching the browser once already creates one.
-`POST /api/collection/sessions/{platform}/login` starts the QR login and
+`POST /api/collection/sessions/{platform}/login` starts the QR login (TikTok: our own Playwright
+module, since MediaCrawler has no TikTok implementation) and
 `DELETE` on the same path cancels it.
 
 Run existing offline tasks:
@@ -52,7 +53,8 @@ A task collects in exactly one of three ways; the mode follows the fields, there
 | `live` (实时采集) | 小红书/抖音: `specified_ids` (links or IDs) → saved as `mode: "detail"` | required | MediaCrawler opens the browser and fetches those notes/videos |
 | `search` (关键词发现) | 小红书/抖音: `keyword` only → saved as `mode: "search"` | required | MediaCrawler searches the keyword, downloads matching media, imports the first `limit` posts |
 | `import` (本地导入) | `input`: directory of already-exported files | not required | imports existing files only |
-| `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list |
+| `search` (TikTok) | TikTok `keyword` only → saved as `mode: "search"` | required | opens the real browser on `tiktok.com/search?q=…`, reads the rendered video links, then downloads them with yt-dlp |
+| `link_list` | TikTok `input`: JSON list of video links + `keyword` | not required | batch download from the list (never touches the platform for discovery) |
 | 百度 | `keyword` | not required | public image search |
 
 After a collection run the 加工 stage **drains the backlog**: it clusters first (`cluster` is added
@@ -114,3 +116,26 @@ Douyin is video-first, so new tasks default to `postprocess ["frames","cluster",
 videos are turned into frames before tagging. Both platforms page upstream (抖音 10, 小红书 20 per page)
 and download the whole page while `limit` only caps how many posts are imported. 立即执行 on a live or search task answers 409 while the
 platform is not logged in.
+
+## TikTok keyword search
+
+TikTok has no usable signed search API here: `/api/search/item/full/` needs `msToken` + `_signature`
+(the reference implementation keeps the signing layer separate for that reason), and yt-dlp 2026.11.23
+marks its TikTok listing/tag extractors broken (`No working app info is available`) while single videos
+still resolve. So the collector does not sign anything:
+
+1. `tool/tiktok/tiktok_browser.py` launches the collection Chromium profile (visible by default),
+   opens `https://www.tiktok.com/search?q=<keyword>`, and reads the rendered `/@user/video/<id>` links.
+2. Pacing is human-like and bounded: first wait 1.5–3.0 s, scroll interval 1.2–2.8 s, random scroll
+   distance, at most 10 scrolls / 150 s.
+3. Risk signals (`verify to continue`, `unusual traffic`, `captcha`, `请完成验证`, …) stop the crawl
+   immediately and the run is recorded as `verification` — never auto-retried.
+4. A login wall returns `blocked/login`; a **shell page** (no results and no wall, e.g. 27 characters of
+   nav labels) returns `unrendered`, which is reported as a verification problem instead of
+   "没有新增素材".
+5. Links go through the existing `run_batch` (yt-dlp per video → frames → cluster → tagging).
+
+Login is our own module because MediaCrawler has no TikTok: `POST /api/collection/sessions/tiktok/login`
+starts `nail_media.tool.tiktok.tiktok_login` in the background (same log/cancel semantics), and
+`python -m nail_media.tool.tiktok.tiktok_session_import` imports an existing desktop-browser session
+(read-only Chrome cookie DB + macOS Keychain, TikTok domains only, jar written 0600).

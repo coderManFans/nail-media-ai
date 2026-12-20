@@ -101,9 +101,30 @@ def _default_launcher(profile, headless):
     playwright = sync_playwright().start()
     kwargs = {"headless": headless, "locale": "en-US",
               "args": ["--disable-blink-features=AutomationControlled"]}
-    context = playwright.chromium.launch_persistent_context(str(profile), **kwargs)
+    try:
+        context = playwright.chromium.launch_persistent_context(str(profile), **kwargs)
+    except Exception as exc:
+        _stop(playwright)
+        if "existing browser session" in str(exc) or "正在现有的浏览器会话" in str(exc):
+            raise RuntimeError("采集浏览器正在被另一个进程使用（例如登录窗口还没关闭），请先关闭后再执行") from exc
+        raise
+    # 会话可能来自"从日常 Chrome 导入"：每次启动都补一次，profile 自己丢了也不影响
+    from nail_media.tool.tiktok import tiktok_session_import
+    jar = tiktok_session_import.load_jar()
+    if jar:
+        try:
+            context.add_cookies(jar)
+        except Exception:
+            pass
     page = context.new_page()
     return playwright, context, page
+
+
+def _stop(playwright):
+    try:
+        playwright.stop()
+    except Exception:
+        pass
 
 
 def _close(launcher_result):

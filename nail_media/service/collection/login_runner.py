@@ -86,7 +86,8 @@ ADAPTERS = {
 # MediaCrawler 没有 TikTok 实现：TikTok 的扫码登录由我们自己的 Playwright 模块完成，
 # 用同一个解释器起子进程，因此复用本模块的日志/取消/状态机制。
 PY_MODULES = {
-    "tiktok": {"module": "nail_media.tool.tiktok.tiktok_login", "timeout": 300},
+    # 扫码窗口要留够时间：默认 7 分钟，可用环境变量调整。
+    "tiktok": {"module": "nail_media.tool.tiktok.tiktok_login", "timeout": 420},
 }
 
 STATE_DIR = Path("runtime/media-library/collection-logs")
@@ -216,12 +217,13 @@ def _start_python_login(platform: str, project=None) -> dict:
     if profile is None:
         raise ValueError(f"{platform} 未配置浏览器 profile 目录")
     STATE_DIR.mkdir(parents=True, exist_ok=True)
+    timeout = int(os.environ.get("NAIL_MEDIA_TIKTOK_LOGIN_TIMEOUT") or spec["timeout"])
     log = STATE_DIR / f"login-{platform}-{int(time.time())}.log"
     handle = log.open("w", encoding="utf-8")
     try:
         process = subprocess.Popen(
             [sys.executable, "-m", spec["module"], "--profile", str(profile),
-             "--timeout", str(spec["timeout"])],
+             "--timeout", str(timeout)],
             cwd=str(sessions.REPO_ROOT), stdout=handle, stderr=subprocess.STDOUT,
             start_new_session=True,
         )

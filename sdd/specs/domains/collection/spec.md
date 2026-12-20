@@ -50,6 +50,9 @@
   - 命中风控特征（`verify to continue` / `unusual traffic` / `captcha` / `请完成验证` 等）立即停止，
     结果记为 `verification`（需要安全验证），不得自动重试、不得继续滚动。
   - 命中登录墙（`Log in to search for popular content`）返回 `blocked/login`，不得当成"没有结果"。
+  - 页面既没有结果也没有登录墙（空壳页，正文 < 400 字符）返回 `unrendered`，映射为
+    `verification`，不得报成"没有新增素材"。
+  - 搜索只负责发现链接；下载、抽帧、打标必须复用既有链路，不得为 TikTok 另建一套。
 
 - COL-BR-007 TikTok 的登录与两条采集路径：
   - TikTok 有两种合法路径且互斥：关键词搜索（需要登录）与视频链接清单（离线，不需要登录）。
@@ -57,3 +60,5 @@
   - TikTok 登录由本仓库的 Playwright 模块完成（MediaCrawler 没有 TikTok 实现），
     登录态判定仍只看 profile 里 `sessionid`/`sessionid_ss` 是否存在，不读取其值。
   - 未登录时不得开浏览器：登录校验必须发生在启动浏览器之前。
+  - 允许一次性从本机日常 Chrome 导入 TikTok 会话（只读 Chrome cookie 库 + macOS 钥匙串，
+    只导 TikTok 域名白名单，会话文件权限 0600，不打印任何 cookie 值）；导入不得修改 Chrome 的文件。

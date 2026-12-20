@@ -127,3 +127,34 @@ def test_ocr_failure_does_not_break_tagging(tmp_path):
     with sqlite3.connect(root / "catalog.sqlite3") as db:
         payload = json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])
     assert payload["text"] == "" and payload["text_source"] == "unavailable"
+
+
+def _payload(**overrides):
+    base = dict(is_nail_art=True, image_quality="high", colors=["粉色"], styles=["猫眼", "渐变"],
+                decorations=[], finish=["亮面"], scenes=[], seasons=[], nail_shape="方圆甲",
+                nail_length="中长甲", visual_evidence="v", inference_evidence="",
+                inference_confidence=0.9, description="d", confidence=0.9,
+                content_type="finished", nail_part="hand", design_visibility="clear", text="")
+    return {**base, **overrides}
+
+
+def test_style_evidence_count_does_not_decide_validity():
+    """真实事故：模型给第 7 个款式写了依据，整条标签被判校验失败、素材算失败。
+
+    键数不该决定成败——真正生效的款式由 styles（≤6）决定。
+    """
+    from nail_media.model.tag_schema import TagsV2
+    tags = TagsV2(**_payload(style_evidence={f"款式{i}": "依据" for i in range(7)}))
+    assert len(tags.style_evidence) == 7
+
+
+def test_long_style_evidence_is_trimmed_not_rejected():
+    from nail_media.model.tag_schema import EVIDENCE_LIMIT, TagsV2
+    tags = TagsV2(**_payload(style_evidence={"猫眼": "很长" * 500}))
+    assert len(tags.style_evidence["猫眼"]) == EVIDENCE_LIMIT
+
+
+def test_evidence_is_still_required_for_each_chosen_style():
+    from nail_media.model.tag_schema import TagsV2
+    reasons = TagsV2(**_payload(style_evidence={"猫眼": "有光带"})).result()["review_reasons"]
+    assert "missing_style_evidence:渐变" in reasons

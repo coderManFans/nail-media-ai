@@ -6,5 +6,8 @@
 - [x] T5 `orchestrator`：TikTok 关键词搜索 → `run_batch`；链接清单路径不变
 - [x] T6 API/UI：TikTok 增加「关键词搜索 / 视频链接清单」二选一，字段互斥并如实描述
 - [x] T7 单元测试：搜索协议（假浏览器）、路由、登录接线
-- [ ] T8 真实运行：登录一次后跑 `nail art` 关键词搜索，记录证据
-- [ ] T9 文档与规格收敛（`docs/COLLECTION.md`、COL-BR-006/007 状态）
+- [x] T8 真实运行：从日常 Chrome 导入登录态后跑 `nail art` → 3 条视频、抽帧 18 帧、打标 1/1 成功（证据 `evidence/tiktok-keyword-search.md`）
+- [x] T9 文档与规格收敛（`docs/COLLECTION.md`、COL-BR-006/007）
+- [x] T10 真实缺陷修复：`style_evidence` 的 `Field(max_length=6)` 把"第 7 个款式有依据"判成校验失败
+- [x] T11 阶段失败必须留原因（`postprocess` 记录 error_samples / error_count）
+- [x] T12 冷却拦下不再算作业失败（退出码 0），界面不显示"执行失败"

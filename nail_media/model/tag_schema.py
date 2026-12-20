@@ -1,6 +1,9 @@
 from typing import Literal
 import re
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+#: 单条款式依据的最大长度：证据是给人看的说明，过长只截断，不因此判整条标签无效。
+EVIDENCE_LIMIT = 200
 
 HAND_CUES = r"手指|指关节|手掌|手心|手背|双手|两只手|一只手|单手|手部美甲|指甲盖|\b(?:fingers?|fingernails?|palms?|fingertips?|knuckles?)\b"
 FOOT_CUES = r"脚趾|足趾|脚掌|脚底|脚背|脚跟|双脚|两只脚|一只脚|脚部美甲|足部美甲|脚趾甲|\b(?:toes?|toenails?|feet|foot|soles?|heels?)\b"
@@ -86,10 +89,19 @@ class TagsV2(Tags):
     content_type: Literal["finished","process","product","unrelated","unknown"]
     nail_part: Literal["hand","foot","both","unknown"]
     design_visibility: Literal["clear","partial","none","unknown"]
-    style_evidence: dict[str, str] = Field(max_length=6)
+    # 这里原本写的是 `Field(max_length=6)`：对 dict 来说那是"最多 6 个键"，
+    # 模型只要给第 7 个款式写了依据，整条结果就会被判为校验失败（真实发生过）。
+    # 键数不该决定成败：真正生效的款式由 styles（≤6）决定，result() 也会再过滤一次。
+    style_evidence: dict[str, str] = Field(default_factory=dict)
     # 图片里真实可见的文字（水印、店名、款式名、话题）；没有文字就是空串。
     # 默认空串是为了兼容历史 payload，不重跑老数据也不会解析失败。
     text: str = ""
+
+    @field_validator("style_evidence")
+    @classmethod
+    def _trim_style_evidence(cls, value):
+        return {str(key): normalize_text(str(text))[:EVIDENCE_LIMIT]
+                for key, text in (value or {}).items()}
 
     def result(self):
         data = super().result()

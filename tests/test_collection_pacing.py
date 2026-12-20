@@ -160,3 +160,22 @@ def test_daily_cap_does_not_apply_to_local_imports(tmp_path, monkeypatch):
     monkeypatch.setenv("NAIL_MEDIA_COLLECTION_COOLDOWN_MINUTES", "0")
     pacing.note(tmp_path, "douyin", now=time.time())
     assert pacing.guard(tmp_path, "douyin", {"mode": "import"}) is None
+
+
+def test_cooldown_block_is_not_a_failed_job(tmp_path, monkeypatch):
+    """冷却拦下不等于作业失败：退出码应为 0，界面不该显示“执行失败”。"""
+    import json
+    from nail_media.task import collection_admin
+    from nail_media.service.collection import pacing
+
+    config = tmp_path / "collection.json"
+    config.write_text(json.dumps({"root": str(tmp_path / "library"),
+                                  "tasks": [{"id": "t1", "name": "x", "platform": "tiktok",
+                                             "keyword": "nail art", "limit": 3, "enabled": True,
+                                             "cooldown_minutes": 30}]}), encoding="utf-8")
+    (tmp_path / "library").mkdir()
+    monkeypatch.setattr(collection_admin, "CONFIG", config)
+    monkeypatch.setattr(pacing, "guard", lambda root, platform, task: {
+        "status": "blocked", "errors": ["cooldown"], "cooldown_seconds": 600,
+        "detail": "距上次采集太近"})
+    assert collection_admin.run("t1", tmp_path / "library") == 0
