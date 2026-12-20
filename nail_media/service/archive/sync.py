@@ -1,26 +1,17 @@
 import argparse
-import subprocess
-from pathlib import Path
 from nail_media.service.archive.archive import stage_catalog
+from nail_media.service.archive.guard import (
+    ALLOWED_REMOTES, ARCHIVE_BRANCH, git as _git, require_confirmation, verify_checkout)
 
-def sync(db, checkout, *, confirmed=False):
-    if not confirmed:
-        raise PermissionError("Confirm metadata publication rights and private repository")
-    root = Path(checkout).resolve()
+def sync(db, checkout, *, confirmed=False, allowed_remotes=ALLOWED_REMOTES):
+    require_confirmation(confirmed)
+    # 分支与工作区 cleanliness 必须在写 media.jsonl 之前判定，否则会把自己写脏
+    root = verify_checkout(checkout, allowed_remotes=allowed_remotes, branch=ARCHIVE_BRANCH,
+                           require_clean=True)
     def git(*args):
-        return subprocess.check_output(["git","-C",str(root),*args],text=True).strip()
-    if git("remote","get-url","origin") not in {
-        "https://github.com/coderManFans/nail-media-data.git",
-        "https://github.com/coderManFans/nail-media-data",
-        "git@github.com:coderManFans/nail-media-data.git",
-    }:
-        raise ValueError("Unexpected archive repository")
-    if git("branch","--show-current") != "main":
-        raise ValueError("Archive checkout must be on main")
-    if git("status","--porcelain"):
-        raise ValueError("Archive checkout must be clean")
-    git("pull","--ff-only","origin","main")
-    count = stage_catalog(db,root)
+        return _git(root, *args)
+    git("pull","--ff-only","origin",ARCHIVE_BRANCH)
+    count = stage_catalog(db,root,allowed_remotes=allowed_remotes)
     git("add","--","catalog/media.jsonl")
     if git("diff","--cached","--name-only"):
         git("commit","-m","Update authorized media catalog","--","catalog/media.jsonl")

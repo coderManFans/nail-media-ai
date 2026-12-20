@@ -9,4 +9,7 @@
 - ARCHIVE-BR-002 归档同步必须显式确认权利（`--confirm-authorized-private`），并校验目标仓库、分支与工作区干净；
   任一条不满足即拒绝，不做"尽力而为"的推送。
   - 证据：`tests/test_archive_merge.py::test_merge_observations_and_idempotence`（合并幂等部分）
-  - 缺口：仓库/分支/干净度校验尚无自动化用例（待补）
+  - 证据：`tests/test_archive_guard.py`（错误仓库 / 非 main 分支 / 工作区脏 / 嵌套目录 / 未确认权利，
+    以及本地 bare 仓库上的真实 stage→commit→push 与幂等）
+  - 实现口径：校验集中在 `service/archive/guard.py`，纯读操作；`sync()` 在写 `media.jsonl` 之前
+    先判定分支与干净度，避免把自己写脏后误判。

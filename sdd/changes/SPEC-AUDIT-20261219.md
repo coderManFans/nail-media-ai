@@ -69,7 +69,7 @@
 | 1 ✅ | REC-BR-005 多图降级路径 **已完成**（`capabilities.py`，真实 probe：qwen2.5vl 双图 accepted） | 原状：`references` 直塞模型，无能力检测、无降级记录 | 已完成 |
 | 2 ✅ | REC-BR-004 几何测量 **已完成** | `tool/vision/geometry.roi()` 只在 `tests/test_vision_geometry.py` 里被调用，识别服务从不调用 → "不可测量"分支在真实流程中永不触发 | 半天 |
 | 3 ✅ | TASK-BR-003 跨库对账 **已完成**（`task/reconcile.py`，真实库 dry-run 一致；已接入 `collection_admin` / `collection_scheduler`） | 原状：三处状态无对账 | 已完成 |
-| 4 | archive 仓库/分支/干净度校验测试 | `sdd/specs/domains/archive/spec.md` 自标"缺口：尚无自动化用例" | 1 小时 |
+| 4 ✅ | archive 仓库/分支/干净度校验 **已完成**（`guard.py` 抽出；`tests/test_archive_guard.py` 9 例，含本地 bare 仓库真实 stage→commit→push） | 原状：校验与 pull/push 混在同一函数，无法自动化 | 已完成 |
 | 5 | Node 版本固定 + `npm ci` 复验 | 有 `package-lock.json`，但没有 `.nvmrc` 也没有 `engines`；只在 `npm install` 下验过 | 30 分钟 |
 | 6 | 91 张 `review` 素材的批量复核工具 | 当前 `GET /api/assets?state=review` 返回 91，逐张人工点 | 需先定规则 |
 
