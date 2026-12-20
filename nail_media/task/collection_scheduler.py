@@ -29,6 +29,9 @@ def tick(config, *, cycle=run_cycle, controlled=False):
         store.register(tasks)
         interrupted = store.recover_exclusive()
         TaskRuns(root).recover_exclusive()
+        # 两个库各自 recover 之后仍需对账：作业文件里的取消意图只在一处
+        from nail_media.task import reconcile
+        reconcile.apply(root)
         eligible = [t for t in tasks if t.get("scheduled", False)]
         return {"state": "success", "interrupted": interrupted,
                 "results": cycle(eligible, root, store, scheduled=True) if controlled else cycle(eligible, root, store)}

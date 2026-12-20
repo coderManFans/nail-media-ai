@@ -44,6 +44,9 @@ def _run_locked(task_id, root):
     store.recover_exclusive()
     runs = TaskRuns(configured_root)
     runs.recover_exclusive()
+    # 两条 recover 各自只看得见自己的库：再对账一次，收敛"作业文件 vs 任务 vs 运行"
+    from nail_media.task import reconcile
+    reconcile.apply(configured_root)
     # Explicit manual execution ignores the periodic due date, but not a running claim.
     if not store.prepare_manual(task_id) or not store.claim(task_id):
         raise RuntimeError("Task unavailable; cancelled tasks require explicit reset")

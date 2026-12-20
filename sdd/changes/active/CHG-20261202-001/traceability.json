@@ -25,7 +25,14 @@
         "tests/test_cancel_persistence.py::test_cancel_writes_cancel_intent_to_disk",
         "tests/test_cancel_persistence.py::test_restart_reports_cancelled_not_success",
         "tests/test_cancel_persistence.py::test_terminal_state_is_persisted_so_restart_does_not_guess",
-        "tests/test_cancel_persistence.py::test_cancelled_collection_task_is_not_claimable"
+        "tests/test_cancel_persistence.py::test_cancelled_collection_task_is_not_claimable",
+        "tests/test_reconcile.py::test_cancel_intent_converges_all_three_stores",
+        "tests/test_reconcile.py::test_interrupted_run_becomes_blocked_not_retried",
+        "tests/test_reconcile.py::test_job_still_running_is_left_alone",
+        "tests/test_reconcile.py::test_reconcile_is_idempotent",
+        "tests/test_reconcile.py::test_plan_is_read_only",
+        "tests/test_reconcile.py::test_reconcile_needs_the_production_lock",
+        "tests/test_reconcile.py::test_inherited_lock_fd_is_accepted"
       ],
       "status": "partial"
     },
