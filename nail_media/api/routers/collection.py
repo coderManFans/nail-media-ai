@@ -177,6 +177,11 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(422, '百度图片采集需要关键词')
         if body.platform == 'tiktok' and not body.keyword.strip():
             raise HTTPException(422, 'TikTok 链接清单需要关键词作为检索主题')
+        # TikTok 没有可用的实时检索通道：只做链接清单。缺清单的任务会“看起来配好了但采不到”，
+        # 所以在保存时就直接拒绝，而不是等执行时才报 missing_input。
+        if body.platform == 'tiktok' and not body.input.strip():
+            raise HTTPException(422, 'TikTok 目前只支持“视频链接清单”采集：请填写清单文件路径'
+                                     '（关键词用于在清单里筛选，不是实时搜索）')
         root.mkdir(parents=True, exist_ok=True)
         try:
             with (root/'production.lock').open('a') as guard:

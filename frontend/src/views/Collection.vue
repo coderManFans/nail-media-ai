@@ -134,7 +134,7 @@ onUnmounted(()=>clearInterval(timer))
   <el-input v-model="idsText" type="textarea" :rows="4" placeholder="每条一行，例如 https://www.xiaohongshu.com/explore/68a1b2c3…"/>
   <p class="muted">实时采集会用已登录的账号打开浏览器抓取这些内容的图片；条数不能超过单次采集数量。已识别 {{parseIds().length}} 条。</p>
 </el-form-item>
-<el-form-item v-if="draft.platform==='tiktok'||(draftMode==='import'&&social(draft.platform))" :label="draft.platform==='tiktok'?'视频链接清单路径':'本地导入目录'" required><el-input v-model="draft.input" placeholder="相对于 config 目录的路径"/></el-form-item><div class="tag-form-grid"><el-form-item label="单次采集数量"><el-input-number v-model="draft.limit" :min="1" :max="20"/></el-form-item><el-form-item label="调度间隔（小时）"><el-input-number v-model="draft.interval_hours" :min="1" :max="8760"/></el-form-item></div><el-form-item v-if="modeOf(draft)!=='import'||!social(draft.platform)" label="运行时显示浏览器">
+<el-form-item v-if="draft.platform==='tiktok'||(draftMode==='import'&&social(draft.platform))" :label="draft.platform==='tiktok'?'视频链接清单路径':'本地导入目录'" required><el-input v-model="draft.input" placeholder="相对于 config 目录的路径"/><p v-if="draft.platform==='tiktok'" class="muted">TikTok 目前只支持「视频链接清单」：这是清单文件的路径，关键词只用来在清单里挑条目，不会去平台实时搜索。</p></el-form-item><div class="tag-form-grid"><el-form-item label="单次采集数量"><el-input-number v-model="draft.limit" :min="1" :max="20"/></el-form-item><el-form-item label="调度间隔（小时）"><el-input-number v-model="draft.interval_hours" :min="1" :max="8760"/></el-form-item></div><el-form-item v-if="modeOf(draft)!=='import'||!social(draft.platform)" label="运行时显示浏览器">
   <el-switch v-model="draft.show_browser" active-text="显示" inactive-text="后台静默"/>
   <p class="muted">社交平台建议保持显示：走你自己 Chrome 的真浏览器（CDP），比无头模式更不容易被风控识别；关掉则后台静默运行，看不到验证码。</p>
 </el-form-item>

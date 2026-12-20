@@ -9,6 +9,8 @@ const tasks = [
    limit: 10, enabled: true, scheduled: false},
   {id: 'xhs-search', name: '小红书美甲发现', platform: 'xiaohongshu', keyword: '美甲',
    mode: 'search', limit: 10, enabled: true, scheduled: false},
+  {id: 'tt-1', name: 'TikTok 美甲', platform: 'tiktok', keyword: 'nail art',
+   input: '../runtime/links.json', limit: 5, enabled: true, scheduled: false},
   {id: 'dy-xmas', name: '抖音圣诞美甲', platform: 'douyin', keyword: '冬季日系圣诞美甲',
    mode: 'search', limit: 10, enabled: true, scheduled: false,
    show_browser: true, sleep_seconds: 8, cooldown_minutes: 30,
@@ -81,6 +83,18 @@ describe('Collection live task form', () => {
     const hints = document.body.textContent ?? ''
     expect(hints).toContain('按关键词搜索并下载匹配内容（抖音含视频与图文，视频会自动抽帧）')
     expect(hints).toContain('抖音 10 条/页')
+    wrapper.unmount()
+  })
+
+  it('does not pretend TikTok can search by keyword', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('TikTok 美甲'))!
+    expect(row.text()).toContain('链接清单')          // 采集方式如实显示
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    const hints = document.body.textContent ?? ''
+    expect(hints).toContain('TikTok 目前只支持「视频链接清单」')
+    expect(hints).toContain('不会去平台实时搜索')
     wrapper.unmount()
   })
 
