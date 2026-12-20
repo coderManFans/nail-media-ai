@@ -1,5 +1,6 @@
 import sqlite3
 import time
+import warnings
 from pathlib import Path
 
 class TaskStore:
@@ -26,9 +27,15 @@ class TaskStore:
             )
 
     def recover(self, stale_after=3600, now=None):
-        """Compatibility entry point: elapsed time cannot prove worker exit."""
+        """**已弃用**的兼容入口：时间不能证明 worker 已退出，所以永远不恢复任何任务。
+
+        唯一合法的恢复入口是 `recover_exclusive()`：调用方必须先持有生产锁，
+        确认没有 worker 在跑，才能把 running 标记为 blocked、把 cancelling 标记为 cancelled。
+        """
         if stale_after <= 0:
             raise ValueError("stale_after must be positive")
+        warnings.warn("TaskStore.recover() is deprecated; use recover_exclusive() while holding "
+                      "the production lock", DeprecationWarning, stacklevel=2)
         return 0
 
     def claim(self, task_id, now=None, *, scheduled=False):

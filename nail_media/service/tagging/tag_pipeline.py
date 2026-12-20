@@ -140,8 +140,14 @@ def main():
     p.add_argument("--representatives-only",action="store_true")
     p.add_argument("--force",action="store_true",help="重新识别已有标签（覆盖 image_tags，人工标签仍受保护）")
     p.add_argument("--strategy",choices=("v2","v3"),default="v2",help="v2（默认，原行为）或 v3（追加甲型/甲长识别）")
+    # 生产锁：所有会写库的入口都必须能继承调用方的锁（TASK-BR-007 锁协议）
+    p.add_argument("--lock-fd",type=int)
     a = p.parse_args()
-    report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,fallback=a.fallback_model,representatives_only=a.representatives_only,force=a.force,strategy=a.strategy)
+    from nail_media.common.production_lock import production_lock
+    with production_lock(a.root,a.lock_fd):
+        report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,
+                     fallback=a.fallback_model,representatives_only=a.representatives_only,
+                     force=a.force,strategy=a.strategy)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return int(bool(report["failed"]))
 

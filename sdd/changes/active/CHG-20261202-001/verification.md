@@ -14,3 +14,33 @@ CI 47981200932 and 47981195223 succeeded for 4f9f7b078237e65803db4d8ee9efb8baf8d
 
 ## Release candidate decision
 Evidence commit b837ddbe1c0e378b5692bda808067812a3e86661: PR CI 47989279194 and push CI 47989271962 both successful. Python suite, SDD validator and frontend build passed; exact test count not extracted. Offline scheduler subprocess and cancellation race tests passed. Six rules have automated evidence; TASK-BR-003 remains partial because cancellation across separate SQLite databases is not atomic on abrupt interruption. For this local single-worker release candidate the residual risk is proposed for explicit acceptance, not silently waived. Browser acceptance and live collection remain NOT_RUN. Change remains verifying; do not archive as fully verified. Human approval required before merge. Follow-up: consolidate cancellation transaction/reconciliation and fault-injection tests.
+
+## 2026-12-19 补证（B 组欠账）
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 全量测试 | `python -m pytest -q` | 597 passed, 3 warnings（warning 来自显式测试旧 recover 弃用） |
+| 锁协议 | `python -m pytest -q tests/test_lock_protocol.py` | 13 passed（含真实子进程传 fd） |
+| 取消持久化 | `python -m pytest -q tests/test_cancel_persistence.py` | 4 passed |
+| 调度权限 | `python -m pytest -q tests/test_scheduler_api_permissions.py` | 3 passed |
+| 加工恢复 | `python -m pytest -q tests/test_processing_resume_assets.py` | 2 passed |
+| 租约恢复统一 | `python -m pytest -q tests/test_lease_recovery.py` | 4 passed |
+| SDD 校验 | `python sdd/scripts/validate.py --collected` | errors 0 |
+| 真实作业 | `POST /api/jobs {"kind":"tags","limit":1}`（真实库） | state success / exit 0，日志 processed 0 |
+
+本轮代码变更：
+
+1. `nail_media/task/local_jobs.py`：取消意图与终态写入 `local-job.json`（原来只有采集任务写 cancel_requested，
+   重启后会把已取消的作业显示成"已结束/成功"）；所有作业类型都继承生产锁
+   （原来 tags/index/review/recommend 四类裸跑）。
+2. `tag_pipeline` / `tag_review` / `recommendation` / `visual_search` / `ocr_backfill` CLI 支持 `--lock-fd`
+   并在 CLI 入口取得生产锁。
+3. `TaskStore.recover()` 标记弃用并发 DeprecationWarning，永不恢复任务；唯一恢复入口是
+   `recover_exclusive()`（需持锁）。
+
+仍为已知限制（不写通过）：
+
+- TASK-BR-003 跨独立 SQLite（task_state / task_runs / local-job.json）的取消不是原子事务，
+  进程被强杀时三者可能短暂不一致；本轮只保证"取消意图落盘 + 重启不误报成功"。
+- 前端构建与浏览器验收：本轮未跑前端（仅后端改动），记为 NOT_RUN。
+- 远端 CI 仍未确认（本地全绿）。

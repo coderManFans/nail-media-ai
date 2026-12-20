@@ -130,10 +130,13 @@ def main():
     p.add_argument("--style")
     p.add_argument("--shape")
     p.add_argument("--include-unreviewed",action="store_true")
+    p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
     encoder=Encoder(device=a.device)
     if a.index:
-        result=index(a.root,encoder,a.limit)
+        from nail_media.common.production_lock import production_lock
+        with production_lock(a.root,a.lock_fd):
+            result=index(a.root,encoder,a.limit)
     else:
         if a.image:
             with Image.open(a.image) as image:

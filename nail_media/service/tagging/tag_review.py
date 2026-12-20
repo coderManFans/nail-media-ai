@@ -72,8 +72,11 @@ def main():
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--enqueue-only",action="store_true")
     p.add_argument("--retry-failed",action="store_true")
+    p.add_argument("--lock-fd",type=int)
     a=p.parse_args()
-    result=run(a.root,a.model,a.fallback_model,limit=a.limit,enqueue_only=a.enqueue_only,retry_failed=a.retry_failed)
+    from nail_media.common.production_lock import production_lock
+    with production_lock(a.root,a.lock_fd):
+        result=run(a.root,a.model,a.fallback_model,limit=a.limit,enqueue_only=a.enqueue_only,retry_failed=a.retry_failed)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return int(bool(result["failed"]))
 

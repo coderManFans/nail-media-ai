@@ -49,4 +49,8 @@ def run(root):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--root",default="runtime/media-library")
-    print(json.dumps(run(p.parse_args().root)))
+    p.add_argument("--lock-fd",type=int)
+    args=p.parse_args()
+    from nail_media.common.production_lock import production_lock
+    with production_lock(args.root,args.lock_fd):
+        print(json.dumps(run(args.root)))

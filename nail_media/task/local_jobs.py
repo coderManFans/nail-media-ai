@@ -72,8 +72,8 @@ class Jobs:
             self.root.mkdir(parents=True,exist_ok=True)
             with (self.root/"production.lock").open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                if kind in ("pipeline","resume","collection","processing_resume","nail_part_review"):
-                    args[kind].extend(["--lock-fd",str(lock.fileno())])
+                # 所有会写库的作业都必须继承生产锁：漏传等于和采集/打标并发写同一个 SQLite
+                args[kind].extend(["--lock-fd",str(lock.fileno())])
                 previous=self.root/"local-job.log"
                 if previous.exists():
                     history=self.root/"job-logs"
@@ -89,19 +89,27 @@ class Jobs:
                 raise ValueError("No locally managed running job")
             meta = self.root/"local-job.json"
             record = json.loads(meta.read_text()) if meta.exists() else {}
+            # 取消意图必须落盘：接口重启后内存里的 cancelled 就没了，
+            # 界面会把它误报成"已结束/执行成功"（TASK-BR-003）。
+            record["cancel_requested"] = True
+            record["cancelled_at"] = time.time()
             if record.get("kind") == "collection" and record.get("task_id"):
                 task_id = record["task_id"]
                 store = TaskStore(self.root/"collection-tasks.sqlite3")
                 store.register([{"id":task_id}])
                 store.request_cancel(task_id)
                 TaskRuns(self.root).request_task_cancel(task_id)
-                record["cancel_requested"] = True
-                temp = meta.with_suffix(".tmp")
-                temp.write_text(json.dumps(record))
-                temp.replace(meta)
+            self._write_record(record)
             os.killpg(self.process.pid, signal.SIGTERM)
             self.cancelled=True
             return self.status()
+    def _write_record(self, record):
+        meta = self.root / "local-job.json"
+        meta.parent.mkdir(parents=True, exist_ok=True)
+        temp = meta.with_suffix(".tmp")
+        temp.write_text(json.dumps(record, ensure_ascii=False))
+        temp.replace(meta)
+
     @staticmethod
     def pid_alive(pid):
         """进程是否真的还在跑（僵尸进程不算）。"""
@@ -130,6 +138,11 @@ class Jobs:
             return "idle"
         if self.pid_alive(int(record.get("pid") or 0)):
             return "running"
+        # 取消是终态，优先级高于"历史里看起来成功了"
+        if record.get("cancel_requested"):
+            return "cancelled"
+        if record.get("state") in ("success", "failed"):
+            return record["state"]
         state = self.history_state(record)
         return state or "ended"
 
@@ -168,7 +181,15 @@ class Jobs:
                         TaskRuns(self.root).recover_exclusive()
                 except BlockingIOError:
                     pass
-            result.update(state=("cancelling" if self.cancelled else "running") if code is None else ("cancelled" if self.cancelled else ("success" if code==0 else "failed")),exit_code=code)
+            state = ("cancelling" if self.cancelled else "running") if code is None else (
+                "cancelled" if (self.cancelled or result.get("cancel_requested"))
+                else ("success" if code==0 else "failed"))
+            result.update(state=state, exit_code=code)
+            if code is not None:
+                # 落盘终态：接口重启后 status() 直接读得到，不必再靠历史猜
+                persisted = {k: v for k, v in (json.loads(meta.read_text()) if meta.exists() else {}).items()}
+                persisted.update(state=state, exit_code=code)
+                self._write_record(persisted)
         elif result:
             result["state"]=self.recovered_state(result)
         else:

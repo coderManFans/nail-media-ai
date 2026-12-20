@@ -82,9 +82,12 @@ def main():
     parser.add_argument("--limit", type=int, default=200)
     parser.add_argument("--model", default="qwen2.5vl:7b")
     parser.add_argument("--version", default="v2")
+    parser.add_argument("--lock-fd", type=int)
     args = parser.parse_args()
-    print(json.dumps(run(args.root, limit=args.limit, model=args.model, version=args.version),
-                     ensure_ascii=False, indent=2))
+    from nail_media.common.production_lock import production_lock
+    with production_lock(args.root, args.lock_fd):
+        print(json.dumps(run(args.root, limit=args.limit, model=args.model, version=args.version),
+                         ensure_ascii=False, indent=2))
     return 0
 
 
