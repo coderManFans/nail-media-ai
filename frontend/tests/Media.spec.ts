@@ -92,12 +92,22 @@ describe('image text search', () => {
     const html = mount(Media).html()
     const at = (needle: string) => html.indexOf(needle)
     // 结构化条件（颜色/款式/甲型/包含未审核）在前，两个自由文本在后，搜索按钮最后
-    for (const first of ['颜色', '款式', '甲型', '包含未审核']) {
+    for (const first of ['颜色', '款式', '甲型']) {
       expect(at(first)).toBeGreaterThanOrEqual(0)
       expect(at(first)).toBeLessThan(at('画面描述'))
     }
     expect(at('画面描述')).toBeLessThan(at('图片文字'))
-    expect(at('图片文字')).toBeLessThan(at('搜索'))
+    // 包含未审核是布尔开关，放最后、紧贴搜索按钮
+    expect(at('图片文字')).toBeLessThan(at('包含未审核'))
+    expect(at('包含未审核')).toBeLessThan(at('搜索'))
+  })
+
+  it('calls the match score 相关性 rather than a bare 得分', () => {
+    seed({score: 0.912})
+    useWorkspace().page.value = '素材搜索'
+    const text = mount(Media).text()
+    expect(text).toContain('相关性 0.912')
+    expect(text).not.toContain('得分')
   })
 
   it('keeps the two boxes independent', async () => {
