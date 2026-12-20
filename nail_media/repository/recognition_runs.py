@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS recognition_runs (
     status TEXT NOT NULL,
     output TEXT,
     issues TEXT NOT NULL DEFAULT '[]',
+    flags TEXT NOT NULL DEFAULT '[]',
     error TEXT,
     created REAL NOT NULL
 );
@@ -83,7 +84,21 @@ class RecognitionRuns:
                 return
             _READY.discard(key)
         db.executescript(SCHEMA)
+        self._add_missing_columns(db)
         _READY.add(key)
+
+    @staticmethod
+    def _add_missing_columns(db):
+        """老库补列：`flags` 是后加的审计字段，缺了就补，已经有就跳过。"""
+        try:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(recognition_runs)")}
+        except sqlite3.Error:
+            return
+        if "flags" not in columns:
+            try:
+                db.execute("ALTER TABLE recognition_runs ADD COLUMN flags TEXT NOT NULL DEFAULT '[]'")
+            except sqlite3.OperationalError:
+                pass
 
     def ensure(self):
         with self.connect() as db:
@@ -95,12 +110,14 @@ class RecognitionRuns:
             try:
                 db.execute(
                     "INSERT INTO recognition_runs"
-                    "(run_id,image_sha,model,strategy_version,skill_hash,status,output,issues,error,created)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    "(run_id,image_sha,model,strategy_version,skill_hash,status,output,issues,"
+                    "flags,error,created)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (record["run_id"], record["image_sha"], record["model"],
                      record["strategy_version"], record["skill_hash"], record["status"],
                      None if record.get("output") is None else json.dumps(record["output"], ensure_ascii=False),
                      json.dumps(record.get("issues", []), ensure_ascii=False),
+                     json.dumps(record.get("flags", []), ensure_ascii=False),
                      record.get("error"), time.time()))
             except sqlite3.IntegrityError as exc:
                 raise RunExistsError(record["run_id"]) from exc
@@ -167,4 +184,5 @@ class RecognitionRuns:
         data = dict(row)
         data["output"] = None if data["output"] is None else json.loads(data["output"])
         data["issues"] = json.loads(data["issues"] or "[]")
+        data["flags"] = json.loads(data.get("flags") or "[]")
         return data

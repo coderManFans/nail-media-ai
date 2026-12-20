@@ -66,8 +66,8 @@
 
 | # | 事项 | 证据（为什么算活） | 规模 |
 |---|---|---|---|
-| 1 | REC-BR-005 多图降级路径未实现 | `recognition_client.analyze()` 把 `references` 直接塞给模型，没有能力检测、没有降级记录 | 半天 |
-| 2 | REC-BR-004 几何测量未接入主链路 | `tool/vision/geometry.roi()` 只在 `tests/test_vision_geometry.py` 里被调用，识别服务从不调用 → "不可测量"分支在真实流程中永不触发 | 半天 |
+| 1 ✅ | REC-BR-005 多图降级路径 **已完成**（`capabilities.py`，真实 probe：qwen2.5vl 双图 accepted） | 原状：`references` 直塞模型，无能力检测、无降级记录 | 已完成 |
+| 2 ✅ | REC-BR-004 几何测量 **已完成** | `tool/vision/geometry.roi()` 只在 `tests/test_vision_geometry.py` 里被调用，识别服务从不调用 → "不可测量"分支在真实流程中永不触发 | 半天 |
 | 3 | TASK-BR-003 跨库对账 | 取消状态分散在 `local-job.json` / `task_state` / `task_runs`，进程被强杀时可能不一致（已知限制，未做对账） | 半天 |
 | 4 | archive 仓库/分支/干净度校验测试 | `sdd/specs/domains/archive/spec.md` 自标"缺口：尚无自动化用例" | 1 小时 |
 | 5 | Node 版本固定 + `npm ci` 复验 | 有 `package-lock.json`，但没有 `.nvmrc` 也没有 `engines`；只在 `npm install` 下验过 | 30 分钟 |

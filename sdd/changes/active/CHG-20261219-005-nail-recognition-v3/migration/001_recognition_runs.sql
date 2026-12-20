@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS recognition_runs (
     status TEXT NOT NULL,
     output TEXT,
     issues TEXT NOT NULL DEFAULT '[]',
+    flags TEXT NOT NULL DEFAULT '[]',
     error TEXT,
     created REAL NOT NULL
 );

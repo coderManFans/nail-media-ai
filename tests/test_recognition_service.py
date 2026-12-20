@@ -10,15 +10,16 @@ from nail_media.service.recognition.service import RecognitionService, Recogniti
 SHA = "b" * 64
 PAYLOAD = {"nail_shape": "方圆甲", "nail_length": "中长甲",
            "shape_evidence": "前缘平直、两角圆润", "length_evidence": "游离缘约为甲床一半",
-           "ratio": 0.35, "visible_nails": 3, "measurement_status": "measured", "review_reasons": []}
+           "visible_nails": 3, "review_reasons": []}
 
 
 class FakeAnalyzer:
     def __init__(self, payload=None, error=None):
         self.payload, self.error, self.calls = payload or PAYLOAD, error, []
 
-    def __call__(self, path, *, prompt, schema, model):
-        self.calls.append({"path": str(path), "prompt": prompt, "schema": schema, "model": model})
+    def __call__(self, path, *, prompt, schema, model, references=()):
+        self.calls.append({"path": str(path), "prompt": prompt, "schema": schema,
+                            "model": model, "references": list(references)})
         if self.error:
             raise self.error
         return self.payload

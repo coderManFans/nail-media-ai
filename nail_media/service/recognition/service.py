@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from nail_media.model.recognition_schema import (SINGLE_NAIL, RecognitionOutput, RecognitionRun)
 from nail_media.repository.recognition_runs import RecognitionRuns
-from nail_media.service.recognition import skill_loader
+from nail_media.service.recognition import capabilities, measurement, skill_loader
 from nail_media.tool.vision.recognition_validator import validate
 
 DEFAULT_MODEL = "qwen2.5vl:7b"
@@ -66,19 +66,36 @@ class RecognitionService:
         return f"v3:{skill.hash}"
 
     def run(self, image_sha, image_path, *, content_type=None, design_visibility=None,
-            model=None, run_id=None):
+            model=None, run_id=None, references=(), keypoints=None, detector=None):
+        """跑一次 V3。
+
+        `references` 是有序参考图（IMAGE_1..n）；模型不支持多图时降级为文字规则并记录原因
+        （REC-BR-005）。`keypoints` 是可靠关键点；`detector` 用于自动获取关键点（默认关闭），
+        两者都没有时几何测量一律"不可测量"，不接受模型自己写的比例（REC-BR-004）。
+        """
         skill = self.load_skill()
         model = model or self.model
         strategy = self.strategy_version(skill)
         run_id = run_id or uuid.uuid4().hex
         prompt = skill.prompt(SKILL_PROMPT)
         schema = skill.output_schema()
+        references = capabilities.normalize_references(references)
+        flags: list[str] = []
+        degraded = capabilities.degradation_reason(model, references)
+        if degraded:
+            # 降级：参考图不发给模型，但必须把这件事记下来，并给出文字规则说明
+            prompt = (prompt + "\n\n## 参考图不可用（降级）\n"
+                      "当前模型无法接收多张参考图，请只依据目标图与上面的文字规则判断；"
+                      "不要假设你看到了参考图。")
+            references = []
+            flags.append(degraded)
 
         analyzer = self.analyzer or default_analyzer()
         record = {"run_id": run_id, "image_sha": image_sha, "model": model,
-                  "strategy_version": strategy, "skill_hash": skill.hash}
+                  "strategy_version": strategy, "skill_hash": skill.hash, "flags": flags}
         try:
-            payload = analyzer(image_path, prompt=prompt, schema=schema, model=model)
+            payload = analyzer(image_path, prompt=prompt, schema=schema, model=model,
+                               references=references)
         except Exception as exc:  # 模型/IO 失败必须留痕，不能静默
             record.update(status="failed", output=None, issues=[], error=f"{type(exc).__name__}: {exc}")
             self.runs.record(record)
@@ -91,6 +108,14 @@ class RecognitionService:
                           error=f"SCHEMA_INVALID: {exc.error_count()} errors")
             self.runs.record(record)
             return RunResult(run_id, "failed", None, ["SCHEMA_INVALID"], strategy, skill.hash)
+
+        # 几何测量：只认可靠关键点；模型自报的 ratio/measurement_status 一律覆盖
+        decision = measurement.measure(keypoints, image_path=image_path,
+                                       detector=detector or (measurement.default_detector()
+                                                             if measurement.detector_enabled() else None))
+        flags.extend(measurement.apply_to(output, decision))
+        record["flags"] = flags
+        record["measurement"] = decision
 
         issues = validate(output, content_type=content_type, design_visibility=design_visibility)
         if output.visible_nails == 1 and SINGLE_NAIL not in output.review_reasons:

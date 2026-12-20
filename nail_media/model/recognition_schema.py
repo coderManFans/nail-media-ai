@@ -52,3 +52,5 @@ class RecognitionRun(BaseModel):
     skill_hash: str = Field(min_length=1, max_length=100)
     status: Literal["success", "review", "failed"]
     output: RecognitionOutput | None = None
+    # 审计用：多图降级、比例被覆盖、测量不可及原因等稳定标记（不参与业务判定）
+    flags: list[str] = Field(default_factory=list, max_length=10)

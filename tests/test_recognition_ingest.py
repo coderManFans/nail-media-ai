@@ -56,7 +56,7 @@ class FakeAnalyzer:
         self.payload = payload
         self.calls = []
 
-    def __call__(self, path, prompt=None, schema=None, model=None):
+    def __call__(self, path, prompt=None, schema=None, model=None, references=()):
         self.calls.append(Path(path).name)
         return dict(self.payload)
 
