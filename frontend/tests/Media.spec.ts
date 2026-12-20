@@ -86,6 +86,20 @@ describe('image text search', () => {
     vi.unstubAllGlobals()
   })
 
+  it('puts both free-text boxes after the structured filters', () => {
+    seed()
+    useWorkspace().page.value = '素材搜索'
+    const html = mount(Media).html()
+    const at = (needle: string) => html.indexOf(needle)
+    // 结构化条件（颜色/款式/甲型/包含未审核）在前，两个自由文本在后，搜索按钮最后
+    for (const first of ['颜色', '款式', '甲型', '包含未审核']) {
+      expect(at(first)).toBeGreaterThanOrEqual(0)
+      expect(at(first)).toBeLessThan(at('画面描述'))
+    }
+    expect(at('画面描述')).toBeLessThan(at('图片文字'))
+    expect(at('图片文字')).toBeLessThan(at('搜索'))
+  })
+
   it('keeps the two boxes independent', async () => {
     const {useWorkspace} = await import('../src/composables/useWorkspace')
     const workspace = useWorkspace()
