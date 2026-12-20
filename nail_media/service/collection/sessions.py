@@ -32,7 +32,7 @@ PLATFORMS = {
     "douyin": {"label": "抖音", "requires_login": True, "session": "dy",
                "hint": "需要登录：在 MediaCrawler 里扫码登录后再采集。"},
     "tiktok": {"label": "TikTok", "requires_login": True, "session": "tiktok",
-               "hint": "关键词搜索需要登录；当前支持的“链接清单”模式不需要。"},
+               "hint": "关键词搜索需要登录（用真实浏览器打开 TikTok 扫码）；链接清单不需要。"},
 }
 # 不需要登录的采集模式：本地导出导入、给定链接清单。
 # `live` = 通过 MediaCrawler 实时抓取（关键词/指定内容），必须先登录。
@@ -146,7 +146,7 @@ def task_mode(task):
         return "link_list"
     if source:
         return "import"
-    if task.get("keyword") and task.get("platform") in ("xiaohongshu", "douyin"):
+    if task.get("keyword") and task.get("platform") in ("xiaohongshu", "douyin", "tiktok"):
         return "search"
     return "live"
 
@@ -154,6 +154,7 @@ def task_mode(task):
 SEARCH_URLS = {
     "douyin": "https://www.douyin.com/search/{keyword}",
     "xiaohongshu": "https://www.xiaohongshu.com/search_result?keyword={keyword}",
+    "tiktok": "https://www.tiktok.com/search?q={keyword}",
 }
 
 

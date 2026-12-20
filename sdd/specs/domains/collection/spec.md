@@ -40,3 +40,20 @@
     与 `imported_posts.payload.source_url` 一致）。
   - 采集历史事件记录本次访问地址 `access_url`：关键词任务为平台搜索页，指定内容任务为帖子链接列表。
   - `/api/assets` 必须返回 `source_url`，界面可点击打开原帖；没有链接时不得展示伪造或空壳链接。
+
+- COL-BR-006 TikTok 关键词搜索（真实浏览器，不逆向签名）：
+  - TikTok 的 web 搜索接口需要 `msToken` + `_signature`，yt-dlp 的列表/标签提取器已被上游标记
+    `broken`（`No working app info is available`）；因此不得用签名逆向或列表接口作为实现基础。
+  - 实现方式：用已登录的真实浏览器打开 `https://www.tiktok.com/search?q=<关键词>`，只读取渲染出的
+    `/@user/video/<id>` 链接并去重，再交给现有 `run_batch`（yt-dlp 单视频下载）。
+  - 节奏必须随机化并限量：起手 1.5–3.0 s，滚动间隔 1.2–2.8 s，滚动距离随机，滚动次数与总时长有上限。
+  - 命中风控特征（`verify to continue` / `unusual traffic` / `captcha` / `请完成验证` 等）立即停止，
+    结果记为 `verification`（需要安全验证），不得自动重试、不得继续滚动。
+  - 命中登录墙（`Log in to search for popular content`）返回 `blocked/login`，不得当成"没有结果"。
+
+- COL-BR-007 TikTok 的登录与两条采集路径：
+  - TikTok 有两种合法路径且互斥：关键词搜索（需要登录）与视频链接清单（离线，不需要登录）。
+    只填关键词 → `mode="search"`；填了 JSON 清单 → `link_list`。
+  - TikTok 登录由本仓库的 Playwright 模块完成（MediaCrawler 没有 TikTok 实现），
+    登录态判定仍只看 profile 里 `sessionid`/`sessionid_ss` 是否存在，不读取其值。
+  - 未登录时不得开浏览器：登录校验必须发生在启动浏览器之前。

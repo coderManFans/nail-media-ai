@@ -50,6 +50,31 @@ def execute(task, root):
             return {"status":"blocked","errors":["login"],"detail":str(exc)}
         return search(task, root) if live_mode == "search" else collect(task, root)
     source = Path(task["input"])
+    if platform == "tiktok" and sessions.task_mode(task) == "search":
+        # TikTok 没有可逆向的搜索接口（见 tool/tiktok/tiktok_browser.py 的说明）：
+        # 用已登录的真实浏览器打开搜索页，再由现有 yt-dlp 单视频下载链路处理。
+        try:
+            sessions.require_login(platform, task.get("project"))
+        except PermissionError as exc:
+            return {"status":"blocked","errors":["login"],"detail":str(exc)}
+        from nail_media.tool.tiktok import tiktok_browser
+        found = tiktok_browser.search(task.get("keyword", ""), task["limit"],
+                                      headless=not task.get("show_browser", True))
+        if found["status"] == "login_required":
+            return {"status":"blocked","errors":["login"],"detail":"登录已失效或未登录",
+                    "search": found}
+        if found["status"] in ("risk_control", "unrendered"):
+            # 空壳页面与验证码都当成"平台没给内容"：不能报成"没有新增素材"
+            return {"status":"failed","errors":["verification"],"detail":found["detail"],
+                    "search": found}
+        if found["status"] != "ok":
+            return {"status":"empty_or_filtered","errors":[],"search": found}
+        rows = tiktok_browser.rows(task.get("keyword", ""), found["links"])
+        report = run_batch(rows, root, max_items=task["limit"], retry_failed=True,
+                           **({"task":task} if task.get("_run_id") else {}))
+        return {**report,"search":found,"status":"partial" if any(report[k] for k in
+                ("failed","rejected","skipped_running","skipped_failed")) else
+                ("success" if rows else "empty_or_filtered")}
     if not source.exists():
         return {"status":"unconfigured","errors":["missing_input"]}
     if platform in {"douyin","xiaohongshu"}:

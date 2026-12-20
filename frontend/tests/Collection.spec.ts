@@ -11,6 +11,8 @@ const tasks = [
    mode: 'search', limit: 10, enabled: true, scheduled: false},
   {id: 'tt-1', name: 'TikTok 美甲', platform: 'tiktok', keyword: 'nail art',
    input: '../runtime/links.json', limit: 5, enabled: true, scheduled: false},
+  {id: 'tt-search', name: 'TikTok 搜索', platform: 'tiktok', keyword: 'nail art',
+   mode: 'search', limit: 5, enabled: true, scheduled: false},
   {id: 'dy-xmas', name: '抖音圣诞美甲', platform: 'douyin', keyword: '冬季日系圣诞美甲',
    mode: 'search', limit: 10, enabled: true, scheduled: false,
    show_browser: true, sleep_seconds: 8, cooldown_minutes: 30,
@@ -49,7 +51,11 @@ function mockFetch(overrides: Record<string, unknown> = {}) {
   }))
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  // 弹窗挂在 body 上，不清理会让下一个用例读到上一个用例的对话框
+  document.querySelectorAll('.el-dialog,.el-overlay').forEach((node) => node.remove())
+})
 
 async function mountPage(overrides: Record<string, unknown> = {}) {
   mockFetch(overrides)
@@ -86,15 +92,37 @@ describe('Collection live task form', () => {
     wrapper.unmount()
   })
 
-  it('does not pretend TikTok can search by keyword', async () => {
+  it('offers both TikTok paths and describes them truthfully', async () => {
     const wrapper = await mountPage()
     const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('TikTok 美甲'))!
     expect(row.text()).toContain('链接清单')          // 采集方式如实显示
     await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
     await flushPromises()
-    const hints = document.body.textContent ?? ''
-    expect(hints).toContain('TikTok 目前只支持「视频链接清单」')
-    expect(hints).toContain('不会去平台实时搜索')
+    let hints = document.body.textContent ?? ''
+    expect(hints).toContain('关键词搜索')
+    expect(hints).toContain('视频链接清单')
+    expect(hints).toContain('不访问平台')            // 链接清单默认选中：不访问平台
+    const search = [...document.querySelectorAll('input[type="radio"]')]
+      .find((node) => (node as HTMLInputElement).value === 'search') as HTMLInputElement
+    search.click()
+    await flushPromises()
+    hints = document.body.textContent ?? ''
+    expect(hints).toContain('需要先登录')            // 关键词搜索走真实浏览器，需要登录态
+    wrapper.unmount()
+  })
+
+  it('saves a TikTok keyword search without a link list', async () => {
+    const wrapper = await mountPage()
+    const row = wrapper.findAll('.el-table__row').find((node) => node.text().includes('TikTok 搜索'))!
+    await row.findAll('button').find((node) => node.text() === '编辑')!.trigger('click')
+    await flushPromises()
+    const save = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === '保存')!
+    save.dispatchEvent(new MouseEvent('click', {bubbles: true}))
+    await flushPromises()
+    const put = (fetch as any).mock.calls.filter((call: any) => (call[1]?.method ?? '') === 'PUT').at(-1)
+    const body = JSON.parse(String(put[1].body))
+    expect(body.keyword).toBe('nail art')
+    expect(body.input).toBe('')
     wrapper.unmount()
   })
 

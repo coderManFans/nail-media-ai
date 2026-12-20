@@ -133,13 +133,21 @@ def test_new_task_defaults_include_video_frames(client):
     assert task["postprocess"] == ["frames", "cluster", "primary_tags"]
 
 
-def test_tiktok_task_requires_a_link_list(client):
-    """TikTok 没有实时检索通道：缺清单的任务必须在保存时就被拒绝。"""
-    response = create(client, name='TikTok 美甲', platform='tiktok', keyword='nail art', input='')
+def test_tiktok_task_without_keyword_is_rejected(client):
+    """TikTok 两条路径都需要关键词：缺关键词的任务必须在保存时就被拒绝。"""
+    response = create(client, name='TikTok 美甲', platform='tiktok', keyword='', input='')
     assert response.status_code == 422
-    assert '视频链接清单' in response.json()['detail']
-    assert '不是实时搜索' in response.json()['detail']
+    assert '关键词' in response.json()['detail']
     assert read_tasks() == []           # 拒绝时不能留下半配置任务
+
+
+def test_tiktok_keyword_only_task_becomes_live_search(client):
+    """关键词 + 无清单 = TikTok 实时关键词搜索（真实浏览器）。"""
+    response = create(client, name='TikTok 美甲', platform='tiktok', keyword='nail art', input='')
+    assert response.status_code == 200
+    task = read_tasks()[0]
+    assert task['mode'] == 'search' and task['input'] == ''
+    assert sessions.task_mode(task) == 'search'       # 实时搜索，需要登录
 
 
 def test_tiktok_task_with_link_list_is_accepted(client):

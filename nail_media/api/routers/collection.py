@@ -175,13 +175,13 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(422, '缺少任务名称')
         if body.platform == 'baidu' and not body.keyword.strip():
             raise HTTPException(422, '百度图片采集需要关键词')
+        # TikTok 两条路径：关键词搜索（真实浏览器，需登录）或视频链接清单（离线）。
+        # 两者都不填就会“看起来配好了但采不到”，所以保存时就拒绝。
         if body.platform == 'tiktok' and not body.keyword.strip():
-            raise HTTPException(422, 'TikTok 链接清单需要关键词作为检索主题')
-        # TikTok 没有可用的实时检索通道：只做链接清单。缺清单的任务会“看起来配好了但采不到”，
-        # 所以在保存时就直接拒绝，而不是等执行时才报 missing_input。
-        if body.platform == 'tiktok' and not body.input.strip():
-            raise HTTPException(422, 'TikTok 目前只支持“视频链接清单”采集：请填写清单文件路径'
-                                     '（关键词用于在清单里筛选，不是实时搜索）')
+            raise HTTPException(422, 'TikTok 需要关键词：关键词搜索用它去平台搜，链接清单用它筛选条目')
+        if body.platform == 'tiktok' and body.keyword.strip() and body.input.strip() \
+                and not body.input.strip().endswith('.json'):
+            raise HTTPException(422, 'TikTok 链接清单必须是 JSON 文件路径')
         root.mkdir(parents=True, exist_ok=True)
         try:
             with (root/'production.lock').open('a') as guard:
@@ -197,7 +197,7 @@ def register(app: FastAPI, ctx) -> None:
                     data['input'] = ''
                     data.pop('project', None)      # 路径统一由 sessions.project_dir 解析
                 elif data.get('keyword', '').strip() and not data.get('input', '').strip() \
-                        and data.get('platform') in ('xiaohongshu', 'douyin'):
+                        and data.get('platform') in ('xiaohongshu', 'douyin', 'tiktok'):
                     data['mode'] = 'search'        # 按关键词实时发现
                     data.pop('project', None)
                 else:

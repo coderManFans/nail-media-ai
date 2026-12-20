@@ -83,11 +83,17 @@ ADAPTERS = {
                "user_agent": "None"},
 }
 
+# MediaCrawler 没有 TikTok 实现：TikTok 的扫码登录由我们自己的 Playwright 模块完成，
+# 用同一个解释器起子进程，因此复用本模块的日志/取消/状态机制。
+PY_MODULES = {
+    "tiktok": {"module": "nail_media.tool.tiktok.tiktok_login", "timeout": 300},
+}
+
 STATE_DIR = Path("runtime/media-library/collection-logs")
 
 
 def supported(platform: str) -> bool:
-    return platform in ADAPTERS
+    return platform in ADAPTERS or platform in PY_MODULES
 
 
 def script_path(project: Path, platform: str) -> Path:
@@ -170,6 +176,8 @@ def start(platform: str, project=None, *, wait: float = 0.6) -> dict:
     if sessions.session_present(platform, project)[0]:
         return {"accepted": False, "reason": "该平台已是登录状态", **current}
 
+    if platform in PY_MODULES:
+        return _start_python_login(platform, project)
     root = Path(project) if project else sessions.project_dir()
     script = script_path(root, platform)
     script.write_text(build_script(platform), encoding="utf-8")
@@ -200,6 +208,36 @@ def start(platform: str, project=None, *, wait: float = 0.6) -> dict:
     return {"accepted": True, "pid": process.pid, "log": str(log), "started_at": time.time()}
 
 
+def _start_python_login(platform: str, project=None) -> dict:
+    """用本仓库的解释器起一个登录子进程（目前只有 TikTok）。"""
+    import sys
+    spec = PY_MODULES[platform]
+    profile = sessions.session_path(platform, project)
+    if profile is None:
+        raise ValueError(f"{platform} 未配置浏览器 profile 目录")
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    log = STATE_DIR / f"login-{platform}-{int(time.time())}.log"
+    handle = log.open("w", encoding="utf-8")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, "-m", spec["module"], "--profile", str(profile),
+             "--timeout", str(spec["timeout"])],
+            cwd=str(sessions.REPO_ROOT), stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    finally:
+        handle.close()
+    _PROCESSES[platform] = process
+    state = {"pid": process.pid, "started_at": time.time(), "log": str(log)}
+    _write_state(platform, state)
+    time.sleep(0.6)
+    if process.poll() is not None:
+        reason = _failure_reason(log)
+        _write_state(platform, {})
+        return {"accepted": False, "reason": reason, **status(platform)}
+    return {"accepted": True, **state, "log": str(log)}
+
+
 def cancel(platform: str, project=None) -> dict:
     """取消正在进行的扫码登录，并清理临时脚本。"""
     state = _read_state(platform)
@@ -218,7 +256,7 @@ def cancel(platform: str, project=None) -> dict:
 
 
 def _cleanup_scripts(platform: str, project=None) -> None:
-    if not supported(platform):
+    if not supported(platform) or platform in PY_MODULES:
         return
     root = Path(project) if project else sessions.project_dir()
     script_path(root, platform).unlink(missing_ok=True)
