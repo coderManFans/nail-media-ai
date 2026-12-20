@@ -89,5 +89,17 @@
 ### 本轮复核的机械事实
 
 - `python -m pytest -q` → **640 passed**；`validate.py --collected` → errors 0；`ui_validate.py` → findings 0。
+
+### 2026-12-20 执行结果（1–5 已落地）
+
+| 提交 | 内容 | 真实证据 |
+|---|---|---|
+| `bc17372` | REC-BR-004 / REC-BR-005 | `evidence/recognition-measurement-and-multi-image.md`：probe 双图 accepted（12.1 s）；真实图 2/5 可测量；检测器开/关同一张图 ratio null → 0.5871 |
+| `f293c45` | TASK-BR-003 跨库对账 | `evidence/task-state-reconciliation.md`：真实 runtime dry-run 无待修正，job pid 11679 已退出 |
+| `5f34862` | ARCHIVE-BR-002 校验可测 | 本地 bare 仓库真实 stage→commit→push 且幂等 |
+| `90121e3` | Node 固定 + `npm ci` 复验 | 清空 `node_modules` 后 `npm ci` → vitest 45 / build 通过 |
+
+测试：**674 passed**（+34）；vitest **45**；validate errors 0。
+剩余可做的代码项只有第 6 项（批量复核工具），它卡在"复核规则"这个业务决定上。
 - 规则证据矩阵：verified 15 条 / partial 9 条（partial 全部卡在"真实平台或人工真值"上）。
 - 代码内 `TODO/FIXME/XXX`：0 处（剩余工作不在注释里，都在规则与台账里）。
