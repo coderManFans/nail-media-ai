@@ -14,6 +14,7 @@ from nail_media.tool.cloud.cos_uploader import (
     DeleteResult,
     delete_keys,
     diff_orphan_keys,
+    map_put_headers,
 )
 
 
@@ -94,3 +95,15 @@ def test_diff_orphan_keys():
     manifest = ["nails/a.jpg", "nails/c.jpg"]
     assert diff_orphan_keys(remote, manifest) == ["nails/b.jpg"]
     assert diff_orphan_keys(remote, remote) == []
+
+
+def test_map_put_headers_to_sdk_params():
+    """COS SDK put_object 不接受 Header 参数：Content-Type→ContentType，meta 保留，未知忽略。"""
+    mapped = map_put_headers({
+        "Content-Type": "application/json",
+        "x-cos-meta-fileid": "encoded",
+        "X-Ignored": "x",
+    })
+    assert mapped == {"ContentType": "application/json", "x-cos-meta-fileid": "encoded"}
+    assert "Header" not in mapped
+    assert map_put_headers(None) == {}

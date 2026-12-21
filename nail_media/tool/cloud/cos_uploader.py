@@ -232,6 +232,22 @@ def upload_manifest(
     return result
 
 
+def map_put_headers(headers: dict | None) -> dict[str, Any]:
+    """把通用 headers 映射为 COS SDK put_object 的合法具名参数。
+
+    SDK 不接受名为 "Header" 的参数；Content-Type 对应 ContentType，
+    x-cos-meta-* 自定义元数据以同名具名参数传入。未知 header 忽略，避免误传。
+    """
+    out: dict[str, Any] = {}
+    for name, value in (headers or {}).items():
+        low = str(name).lower()
+        if low == "content-type":
+            out["ContentType"] = value
+        elif low.startswith("x-cos-meta-"):
+            out[low] = value
+    return out
+
+
 def make_cos_client(credentials: Credentials) -> Any:
     """构造真实 COS 客户端。延迟导入，未安装依赖时给出明确提示。"""
     try:
@@ -265,8 +281,7 @@ def make_cos_client(credentials: Credentials) -> Any:
                     "Key": key,
                     "Body": fh,
                 }
-                if headers:
-                    put_kwargs["Header"] = headers
+                put_kwargs.update(map_put_headers(headers))
                 resp = raw.put_object(**put_kwargs)
             return {
                 "fileID": f"cloud://{credentials.bucket}/{key}",
