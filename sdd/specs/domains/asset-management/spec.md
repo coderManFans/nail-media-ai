@@ -23,3 +23,11 @@
   - 证据（草案）：`tests/test_cos_uploader.py::test_dry_run_makes_no_upload_calls`
 - COS-BR-004 上传默认跳过云端已存在对象；失败按可配置上限重试，超限记录失败并继续其余文件。
   - 证据（草案）：`tests/test_cos_uploader.py::test_skip_existing_objects`、`tests/test_cos_uploader.py::test_retry_then_failure_recorded_and_continue`
+- CLOUD-BR-001 云端上传状态接口只返回凭证是否配置与合格图数量，响应中不得出现任何密钥值。
+  - 证据（草案）：`tests/test_cloud_router.py::test_status_reports_configured_without_leaking_secrets`
+- CLOUD-BR-002 真实上传必须经写保护且带显式授权确认，否则拒绝；dry-run 不受授权限制且不联网。
+  - 证据（草案）：`tests/test_cloud_router.py::test_upload_requires_authorization`、`tests/test_cloud_router.py::test_dry_run_allowed_without_authorization`
+- CLOUD-BR-003 上传数量受 limit 限制，只处理指定条数。
+  - 证据（草案）：`tests/test_cloud_router.py::test_upload_respects_limit`
+- CLOUD-BR-004 云端上传菜单页可视化展示合格图数量、凭证状态与上传结果，未配置凭证时提示且不上传。
+  - 证据（草案）：`tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend`（前端行为另由 `frontend/tests/CloudUpload.spec.ts` 覆盖）

@@ -44,6 +44,7 @@ class UploaderConfig:
     max_retries: int = 2
     retry_interval: float = 0.5
     fileid_meta: str | None = None
+    limit: int | None = None
 
 
 @dataclass

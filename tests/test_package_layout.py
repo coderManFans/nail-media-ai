@@ -24,7 +24,9 @@ PACKAGES = {
 
 # 允许存在的跨包依赖（现状冻结）。新增反向/跨层依赖必须显式加白名单并说明理由。
 ALLOWED_EDGES = {
+    # ("api","tool")：CHG-20261221-002 云端上传路由复用 tool/cloud 的 COS 上传器。
     ("api", "task"), ("api", "service"), ("api", "repository"), ("api", "model"), ("api", "common"),
+    ("api", "tool"),
     ("task", "service"), ("task", "repository"), ("task", "tool"), ("task", "common"),
     ("service", "task"), ("service", "repository"), ("service", "tool"), ("service", "model"), ("service", "common"),
     ("repository", "model"),
@@ -139,9 +141,9 @@ def test_key_modules_live_in_expected_packages():
 def test_api_routes_are_split_into_router_modules():
     """api 层按域拆分为 routers/*，且 HTTP 契约操作数不变（R01 基线 35 个操作）。"""
     from nail_media.api.application import create_app
-    from nail_media.api.routers import assets, collection, dictionary, jobs, recognition, review, search
+    from nail_media.api.routers import assets, cloud, collection, dictionary, jobs, recognition, review, search
 
-    for module in (jobs, review, collection, dictionary, assets, search, recognition):
+    for module in (jobs, review, collection, dictionary, assets, search, recognition, cloud):
         assert callable(getattr(module, "register", None)), f"{module.__name__} 缺少 register"
 
     operations = [(method.upper(), path)
@@ -150,4 +152,5 @@ def test_api_routes_are_split_into_router_modules():
     # R01 基线 35 个操作；CHG-20261219-005 新增 V3 识别 3 个操作
     # （skill 状态、复核队列、复核提交），"单张试跑"3 个接口已删除；
     # 采集侧新增平台登录能力：查询状态 + 拉起扫码登录 + 取消登录（共 3 个）。
-    assert len(operations) == 41, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261221-002 云端上传新增 2 个操作（status + upload）。
+    assert len(operations) == 43, f"HTTP 契约操作数变化：{len(operations)}"
