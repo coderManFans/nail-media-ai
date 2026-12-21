@@ -18,7 +18,10 @@ let objectsBody: any = {
     {key: 'nails/orphan.jpg', sha256: 'orphan', orphan: true},
   ],
 }
-let deleteBody: any = {dry_run: true, deleted: 0, skipped: 0, would_delete: 1, rejected: [], failed: []}
+let deleteBody: any = {
+  dry_run: true, deleted: 0, skipped: 0, would_delete: 1, rejected: [], failed: [],
+  manifest_sync: {dry_run: true, would_remove_works: 1, remaining_works: 330},
+}
 
 function mockFetch() {
   calls.length = 0
@@ -120,6 +123,31 @@ describe('CloudUpload 云端删除入口', () => {
     await flushPromises()
     expect(calls.filter(c => c.url.includes('/delete')).length).toBe(0)
     expect(wrapper.text()).toContain('我已确认有权删除')
+    wrapper.unmount()
+  })
+
+  it('默认勾选同步清单，预览请求体带 sync_manifest=true 并展示联动结果（SYNC-BR-004）', async () => {
+    const wrapper = await mountPage()
+    const vm: any = wrapper.vm
+    expect(vm.syncManifest).toBe(true)
+    expect(wrapper.text()).toContain('同步更新作品清单')
+    vm.selectedKeys = ['nails/orphan.jpg']
+    await flushPromises()
+    const buttons = wrapper.findAll('button')
+    const preview = buttons.find(b => b.text().includes('预览删除'))!
+    await preview.trigger('click')
+    await flushPromises()
+    const deleteCall = calls.find(c => c.url.includes('/delete'))!
+    expect(deleteCall.body.sync_manifest).toBe(true)
+    expect(wrapper.text()).toContain('作品清单联动')
+    expect(wrapper.text()).toContain('将剔除')
+    wrapper.unmount()
+  })
+
+  it('页面不含「静态清单/仍需改清单」的过时文案（SYNC-BR-004）', async () => {
+    const wrapper = await mountPage()
+    expect(wrapper.text()).not.toContain('静态清单')
+    expect(wrapper.text()).not.toContain('仍需改清单')
     wrapper.unmount()
   })
 })

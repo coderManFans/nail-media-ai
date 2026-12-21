@@ -12,6 +12,14 @@ type Result = {
 }
 type CloudObject = {key: string; sha256: string; orphan: boolean}
 type Objects = {configured: boolean; objects: CloudObject[]; total: number; orphan_count: number; hint?: string}
+type ManifestSync = {
+  dry_run: boolean
+  would_remove_works?: number
+  removed_works?: number
+  remaining_works: number
+  written?: boolean
+  key?: string
+}
 type DeleteResult = {
   dry_run: boolean
   deleted: number
@@ -19,6 +27,7 @@ type DeleteResult = {
   would_delete: number
   rejected: {key: string; reason: string}[]
   failed: {key?: string; error?: string}[]
+  manifest_sync?: ManifestSync
 }
 
 const status = ref<Status>({configured: false, eligible_count: 0, required_env: []})
@@ -36,6 +45,7 @@ const selectedKeys = ref<string[]>([])
 const onlyOrphans = ref(true)
 const deleteAuthorized = ref(false)
 const deleteLimit = ref(0)
+const syncManifest = ref(true)  // 默认同步更新作品清单，删图即下架、免提审
 const deleteResult = ref<DeleteResult | null>(null)
 const deleteBusy = ref(false)
 const deleteError = ref('')
@@ -91,9 +101,12 @@ async function runDelete(dryRun: boolean) {
     return
   }
   if (!dryRun) {
+    const syncHint = syncManifest.value
+      ? '将同步更新云端作品清单，小程序下次打开自动生效（无需重新提审）。'
+      : '未勾选同步清单：小程序端仍可能显示这些作品，需另行下架。'
     try {
       await ElMessageBox.confirm(
-        '即将真实删除 ' + selectedKeys.value.length + ' 个云端对象，此操作不可撤销。小程序端为静态清单，删除后仍需改清单并重新提审才会下架。确认继续？',
+        '即将真实删除 ' + selectedKeys.value.length + ' 个云端对象，此操作不可撤销。' + syncHint + '确认继续？',
         '二次确认：删除云端图片',
         {type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消'},
       )
@@ -109,6 +122,7 @@ async function runDelete(dryRun: boolean) {
         dry_run: dryRun,
         confirm_authorized: deleteAuthorized.value,
         limit: deleteLimit.value,
+        sync_manifest: syncManifest.value,
       }),
     })
     if (!dryRun) await loadObjects()
@@ -163,13 +177,16 @@ onMounted(loadStatus)
 
   <div class="delete-zone">
     <h4>云端删除（受控）</h4>
-    <p class="delete-note">删除不可撤销；小程序端为静态清单，删后仍需改清单并重新提审才会下架。默认只列出孤儿对象（云端有、合格清单已无）。</p>
+    <p class="delete-note">删除不可撤销；默认只列出孤儿对象（云端有、合格清单已无）。建议勾选「同步更新作品清单」，删图即从小程序下架，无需重新提审。</p>
     <el-alert v-if="deleteError" :title="deleteError" type="error" show-icon :closable="false"/>
     <div class="controls">
       <el-checkbox v-model="onlyOrphans" @change="selectedKeys = []">只看孤儿对象</el-checkbox>
       <span class="ctrl-label">本次上限</span>
       <el-input-number v-model="deleteLimit" :min="0" :max="500" size="small"/>
       <el-checkbox v-model="deleteAuthorized">我已确认有权删除这些对象</el-checkbox>
+    </div>
+    <div class="controls">
+      <el-checkbox v-model="syncManifest">同步更新作品清单（删除后小程序自动下架，免提审）</el-checkbox>
     </div>
     <div class="actions">
       <el-button :loading="deleteBusy" @click="loadObjects">加载云端对象</el-button>
@@ -203,6 +220,18 @@ onMounted(loadStatus)
       <ul v-if="deleteResult.failed.length" class="fail-list">
         <li v-for="(f, i) in deleteResult.failed" :key="'f' + i">{{ f.key }} — {{ f.error }}</li>
       </ul>
+      <div v-if="deleteResult.manifest_sync" class="sync-result">
+        <b>作品清单联动：</b>
+        <template v-if="deleteResult.manifest_sync.dry_run">
+          将剔除 <b>{{ deleteResult.manifest_sync.would_remove_works }}</b> 个作品 ·
+          剩余 <b>{{ deleteResult.manifest_sync.remaining_works }}</b> 个（未写入）
+        </template>
+        <template v-else>
+          已剔除 <b>{{ deleteResult.manifest_sync.removed_works }}</b> 个作品 ·
+          剩余 <b>{{ deleteResult.manifest_sync.remaining_works }}</b> 个 ·
+          {{ deleteResult.manifest_sync.written ? 'works.json 已发布' : '清单未发布' }}
+        </template>
+      </div>
     </div>
   </div>
 </div>
@@ -220,4 +249,5 @@ onMounted(loadStatus)
 .delete-zone{margin-top:28px;padding-top:20px;border-top:1px solid #e5e7eb}
 .delete-zone h4{margin:0 0 8px}
 .delete-note{color:#6b7280;font-size:12px;line-height:1.6;margin:6px 0}
+.sync-result{margin-top:12px;padding:10px 12px;background:#eef7f0;border-radius:8px;color:#276749;font-size:13px}
 </style>

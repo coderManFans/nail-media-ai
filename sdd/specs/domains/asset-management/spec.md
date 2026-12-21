@@ -47,3 +47,11 @@
   - 证据（草案）：`tests/test_works_manifest.py::test_remove_works_by_sha`、`tests/test_works_manifest.py::test_sha_extracted_from_image_url`
 - DYN-BR-004 小程序启动拉取云端清单，成功覆盖 seed 作品且保留用户作品与互动数据，失败/离线回退本地清单。
   - 证据（草案）：`tests/test_miniapp_dynamic_manifest.py::test_store_has_cloud_refresh_with_fallback`（真机行为待验证）
+- SYNC-BR-001 删除接口接受 sync_manifest 参数（默认 false 向后兼容），为 true 且删除成功后触发清单联动。
+  - 证据（草案）：`tests/test_cloud_delete_sync.py::test_delete_without_sync_manifest_keeps_manifest_untouched`、`tests/test_cloud_delete_sync.py::test_delete_with_sync_manifest_reports_sync_info`
+- SYNC-BR-002 清单联动受授权闸门与 dry-run 约束：真实未授权删除 403，dry-run 只返回预览数、不写源清单文件、不写云端。
+  - 证据（草案）：`tests/test_cloud_delete_sync.py::test_sync_dry_run_does_not_write_source_or_cloud`、`tests/test_cloud_delete_sync.py::test_sync_real_delete_requires_authorization`
+- SYNC-BR-003 清单联动只按成功删除的 key 剔除作品，failed/rejected 的作品保留，剔除数与实际删除数一致。
+  - 证据（草案）：`tests/test_cloud_delete_sync.py::test_sync_only_removes_deleted_keys_not_failed_or_rejected`
+- SYNC-BR-004 前端删除区提供默认勾选的「同步更新作品清单」与联动结果展示，且不含「静态清单/仍需改清单」过时文案（「无需重新提审」为正确说明，允许出现）。
+  - 证据（草案）：`tests/test_cloud_delete_sync.py::test_frontend_sync_checkbox_and_result_registered`
