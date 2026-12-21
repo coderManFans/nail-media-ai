@@ -6,7 +6,12 @@
 |---|---|
 | `.venv/bin/python -m pytest tests/test_cos_manifest.py tests/test_cos_uploader.py -q` | 11 passed |
 | 真实 catalog 导出 `load_manifest_rows(...)` | 345 行，与 success 合格数一致 |
-| `.venv/bin/python -m pytest -q`（全量） | 674 passed, 11 failed（均为本 Change Set 缺 traceability.json 所致，补齐后复测见下） |
+| `python sdd/scripts/validate.py` | errors 0（rules 已注册到 asset-management spec，trace=status pending_verification） |
+| `python scripts/upload_to_cloud.py --dry-run --limit 3` | 输出 3 个目标 key，未读凭证未联网 |
+| `python scripts/upload_to_cloud.py --limit 1`（无 --confirm-authorized） | 拒绝执行，退出码 2 |
+| `.venv/bin/python -m pytest -q`（全量） | 685 passed, 3 warnings |
+
+提交：`aedb7ac`（模块+SDD）、`5117f7b`（CLI 入口），均在独立分支 `feat/cos-upload`，未合并。
 
 ## 待执行（阻塞：云环境未开通、无凭证）
 
