@@ -55,3 +55,11 @@
   - 证据（草案）：`tests/test_cloud_delete_sync.py::test_sync_only_removes_deleted_keys_not_failed_or_rejected`
 - SYNC-BR-004 前端删除区提供默认勾选的「同步更新作品清单」与联动结果展示，且不含「静态清单/仍需改清单」过时文案（「无需重新提审」为正确说明，允许出现）。
   - 证据（草案）：`tests/test_cloud_delete_sync.py::test_frontend_sync_checkbox_and_result_registered`
+- SRCH-BR-001 小程序搜索支持自然语言分词与同义词扩展，通用词降权，命中作品标签/描述。
+  - 证据（草案）：`tests/test_miniapp_smart_search.py::test_search_module_has_tokenize_and_synonyms`、`tests/test_miniapp_smart_search.py::test_natural_language_query_hits_tag`
+- SRCH-BR-002 检索按相关度加权排序：标签>分类>标题>描述，同义词命中折算。
+  - 证据（草案）：`tests/test_miniapp_smart_search.py::test_weighted_scoring_tag_above_desc`
+- SRCH-BR-003 多关键词全命中优先、部分命中回退，空查询/纯通用词返回全部。
+  - 证据（草案）：`tests/test_miniapp_smart_search.py::test_multi_keyword_and_fallback`、`tests/test_miniapp_smart_search.py::test_empty_query_returns_all`
+- SRCH-BR-004 检索模块纯函数化并接入首页，随云端动态清单覆盖新作品，不依赖网络。
+  - 证据（草案）：`tests/test_miniapp_smart_search.py::test_search_wired_into_index_page`
