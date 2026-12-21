@@ -15,3 +15,11 @@
     `tests/test_processing_resume_assets.py::test_failed_processing_keeps_collected_assets`
 - ASSET-BR-004 素材状态由标签与人工标签共同决定：人工标签优先，聚类代表图标签可被继承但必须标注为继承。
   - 证据：`tests/test_tag_inheritance.py`、`tests/test_v031_extended.py::test_manual_status_filter`
+- COS-BR-001 待上传清单只纳入 `status=success` 且 `is_nail_art=true` 且 `image_quality∈{high,medium}` 的素材，并带 sha256/本地路径/目标 key/标签/来源。
+  - 证据（草案）：`tests/test_cos_manifest.py::test_qualify_image_accepts_only_success_nail_high_or_medium`、`tests/test_cos_manifest.py::test_build_manifest_rows_filters_and_maps_fields`
+- COS-BR-002 COS 凭证只从环境变量读取，日志与清单不得出现 secretId/secretKey。
+  - 证据（草案）：`tests/test_cos_uploader.py::test_load_credentials_requires_all_fields`、`tests/test_cos_uploader.py::test_credentials_repr_hides_secrets`
+- COS-BR-003 dry-run 模式不调用任何上传接口，只统计待上传数量。
+  - 证据（草案）：`tests/test_cos_uploader.py::test_dry_run_makes_no_upload_calls`
+- COS-BR-004 上传默认跳过云端已存在对象；失败按可配置上限重试，超限记录失败并继续其余文件。
+  - 证据（草案）：`tests/test_cos_uploader.py::test_skip_existing_objects`、`tests/test_cos_uploader.py::test_retry_then_failure_recorded_and_continue`
