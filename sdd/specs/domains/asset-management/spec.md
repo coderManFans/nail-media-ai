@@ -39,3 +39,11 @@
   - 证据（草案）：`tests/test_cos_delete.py::test_delete_dry_run_makes_no_delete_calls`、`tests/test_cos_delete.py::test_delete_failure_retried_then_recorded_and_continue`、`tests/test_cos_delete.py::test_diff_orphan_keys`
 - DEL-BR-004 前端删除入口须对真实删除二次确认，结构化展示已删/跳过/拒绝/失败，未配置凭证或未授权时不触发真实删除。
   - 证据（草案）：`tests/test_cloud_delete.py::test_delete_menu_and_confirm_registered_in_frontend`（前端行为另由 `frontend/tests/CloudUpload.spec.ts` 覆盖）
+- DYN-BR-001 云端 works.json 从权威源清单稳定生成，作品条数与字段保留，重复生成字节一致。
+  - 证据（草案）：`tests/test_works_manifest.py::test_build_works_payload_preserves_fields_and_count`、`tests/test_works_manifest.py::test_build_works_payload_is_deterministic`
+- DYN-BR-002 真实发布 works.json 需显式授权，dry-run 不联网不写入，凭证只从环境变量读取不进日志。
+  - 证据（草案）：`tests/test_works_manifest.py::test_publish_requires_authorization`、`tests/test_works_manifest.py::test_publish_dry_run_makes_no_write`
+- DYN-BR-003 删除图片按 sha 从源清单剔除作品并重新发布，sha 从图片 URL 解析，已删作品不残留。
+  - 证据（草案）：`tests/test_works_manifest.py::test_remove_works_by_sha`、`tests/test_works_manifest.py::test_sha_extracted_from_image_url`
+- DYN-BR-004 小程序启动拉取云端清单，成功覆盖 seed 作品且保留用户作品与互动数据，失败/离线回退本地清单。
+  - 证据（草案）：`tests/test_miniapp_dynamic_manifest.py::test_store_has_cloud_refresh_with_fallback`（真机行为待验证）

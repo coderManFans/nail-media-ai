@@ -26,6 +26,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from nail_media.service.cloud.export_manifest import load_manifest_rows  # noqa: E402
+from nail_media.service.cloud.works_manifest import (  # noqa: E402
+    build_works_payload,
+    load_source_works,
+    publish_works,
+    remove_works_by_sha,
+    sha_from_image_url,
+)
 from nail_media.tool.cloud.cos_uploader import (  # noqa: E402
     DeleteConfig,
     delete_keys,
@@ -48,6 +55,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="只统计不删除，不调用删除接口")
     p.add_argument("--limit", type=int, default=0, help="最多处理 N 个 key（0=全部）")
     p.add_argument("--max-retries", type=int, default=2, help="单对象删除失败重试上限")
+    p.add_argument("--sync-manifest", action="store_true",
+                   help="删除后从权威源剔除对应作品并重新发布 works.json（免提审下架）")
+    p.add_argument("--source", default="config/works-source.json", help="权威源清单路径（--sync-manifest 用）")
+    p.add_argument("--manifest-key", default="meta/works.json", help="云端 works.json 目标 key")
     p.add_argument(
         "--confirm-authorized", action="store_true",
         help="确认有权删除这些对象；真实删除必须显式给出",
@@ -98,6 +109,37 @@ def main(argv: list[str] | None = None) -> int:
     )
     result = delete_keys(keys, client, cfg)
 
+    # 删除联动：从权威源剔除已删 sha 并重新发布 works.json（免提审下架）
+    sync_info = None
+    if args.sync_manifest:
+        # 只有白名单内、且实际删除成功（dry-run 时为将删）的 key 才参与剔除。
+        # failed 的 key 云端对象仍在，不能从清单剔除；rejected 的 key 本就不在 nails/ 前缀。
+        failed_keys = {f["key"] for f in result.failed}
+        rejected_keys = {r["key"] for r in result.rejected}
+        affected_keys = [
+            k for k in keys
+            if k not in failed_keys and k not in rejected_keys
+        ]
+        if args.limit:
+            affected_keys = affected_keys[:args.limit]
+        shas = [s for k in affected_keys for s in [sha_from_image_url(k)] if s]
+        source_path = ROOT / args.source
+        try:
+            source_works = load_source_works(str(source_path))
+        except (OSError, ValueError) as exc:
+            print(f"错误：读取源清单失败: {exc}", file=sys.stderr)
+            return 2
+        kept, removed = remove_works_by_sha(source_works, shas)
+        payload_json = build_works_payload(kept)
+        if args.dry_run:
+            sync_info = {"dry_run": True, "would_remove_works": removed, "remaining_works": len(kept)}
+        else:
+            # 写回权威源（下次发布以此为基准）
+            source_path.write_text(json.dumps(kept, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            pub = publish_works(client, payload_json, args.manifest_key,
+                                authorized=args.confirm_authorized, dry_run=False)
+            sync_info = {"removed_works": removed, "remaining_works": len(kept), **pub}
+
     payload = {
         "mode": args.mode,
         "dry_run": args.dry_run,
@@ -110,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         "rejected": result.rejected,
         "failed": result.failed,
     }
+    if sync_info is not None:
+        payload["manifest_sync"] = sync_info
     print(json.dumps(payload, ensure_ascii=False))
     if result.failed:
         for f in result.failed[:10]:

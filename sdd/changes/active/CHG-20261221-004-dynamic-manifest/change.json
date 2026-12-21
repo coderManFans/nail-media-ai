@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261221-004-dynamic-manifest",
+  "title": "云端动态作品清单（免提审下架）",
+  "status": "implementing",
+  "base_commit": "98c5d4f6f163a71c1eba34253584a8a67e63ee44",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "DYN-BR-001",
+    "DYN-BR-002",
+    "DYN-BR-003",
+    "DYN-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "把小程序作品清单从静态打包改为云端直链 JSON：工作台以 config/works-source.json 为权威源，生成 meta/works.json 并上传到 COS（dry-run/授权闸门/凭证只从环境变量）；删除图片时按 sha 从源清单剔除并重新发布 works.json；小程序启动时 wx.request 拉取云端清单，成功则覆盖本地 seed 作品（保留用户手动作品与互动数据），失败/离线回退本地 cloud_works.js。目标：删图后无需重新提审小程序，下次启动自动生效。不含真实云端发布与小程序重新提审（无凭证环境默认 dry-run）；不含 request 合法域名配置（用户需在 mp 后台手动配置 COS 域名）。"
+}
