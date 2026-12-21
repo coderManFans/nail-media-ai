@@ -16,9 +16,15 @@
 | `scripts/publish_works.py --dry-run` | works 331 / 197803 bytes / written=false，未写云端 |
 | `scripts/delete_from_cloud.py --mode explicit --key nails/<真实sha>.jpg --dry-run --sync-manifest` | would_remove_works=1，remaining=330，未删对象未写文件 |
 | 真实凭证 `scripts/publish_works.py --dry-run` | 331 条、197803 bytes、written=false |
+| 真实凭证 `scripts/publish_works.py --confirm-authorized` | 331 条、written=true，发布成功 |
+| 匿名 `curl https://.../meta/works.json` | HTTP 200 / 197803 bytes / Content-Type: application/json / 331 条作品 |
 
-## 真实云端发布与真机（未执行）
-- 未执行真实 works.json 发布（默认 dry-run）；用户需在 mp 后台把 COS 域名加入 request 合法域名后真机验证。
+## 真实云端发布（已执行）
+- 2026-12-21 真实发布 works.json 到 `meta/works.json`，匿名访问 HTTP 200、Content-Type 正确、331 条作品齐全。
+- 修复真实发布暴露的缺陷：COS SDK put_object 不接受 `Header` 参数，抽出 `map_put_headers` 把 Content-Type→ContentType、x-cos-meta-* 保留；提交 69c1ad3，补测试守护。
+
+## 真机验证（未执行）
+- 用户需在 mp 后台把 COS 域名加入 request 合法域名；未配置时真机拉取失败会回退本地清单（功能降级不崩）。
 - 小程序 wx.request 拉取、覆盖 seed 作品、保留用户数据的行为由静态契约测试守护源码分支，真机行为待验证。
 - 权威源 `config/works-source.json` 为当前 331 条作品快照；删除联动会写回该文件并重新发布 works.json。
 
