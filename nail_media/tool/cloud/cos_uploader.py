@@ -164,12 +164,14 @@ def make_cos_client(credentials: Credentials) -> Any:
 
         def put_object(self, key: str, local_path: str, headers: dict) -> dict:
             with open(local_path, "rb") as fh:
-                resp = raw.put_object(
-                    Bucket=credentials.bucket,
-                    Key=key,
-                    Body=fh,
-                    Headers=headers or None,
-                )
+                put_kwargs: dict[str, Any] = {
+                    "Bucket": credentials.bucket,
+                    "Key": key,
+                    "Body": fh,
+                }
+                if headers:
+                    put_kwargs["Header"] = headers
+                resp = raw.put_object(**put_kwargs)
             return {
                 "fileID": f"cloud://{credentials.bucket}/{key}",
                 "url": f"https://{credentials.bucket}.cos.{credentials.region}.myqcloud.com/{key}",

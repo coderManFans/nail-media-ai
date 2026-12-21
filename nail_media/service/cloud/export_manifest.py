@@ -14,6 +14,19 @@ from typing import Any, Iterable
 
 ACCEPTED_QUALITY = {"high", "medium"}
 
+# 本地图片扩展名候选：优先 .jpg（兼容既有 cloud_key 与已上传对象），
+# 找不到时依次探测其余格式（部分采集素材为 .webp/.png）。
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def resolve_local_image(image_dir: str, sha: str) -> str:
+    """返回该 sha 实际存在的本地图片路径；都不存在时回退到 .jpg 路径。"""
+    for ext in IMAGE_EXTENSIONS:
+        candidate = os.path.join(image_dir, f"{sha}{ext}")
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(image_dir, f"{sha}.jpg")
+
 
 def _as_dict(value: Any) -> dict:
     if value is None:
@@ -72,11 +85,14 @@ def build_manifest_rows(
             continue
         p = _as_dict(t.get("payload"))
         src = asset_map.get(sha, {})
-        cloud_key = f"{prefix.rstrip('/')}/{sha}.jpg" if prefix else f"{sha}.jpg"
+        local_path = resolve_local_image(image_dir, sha)
+        ext = os.path.splitext(local_path)[1] or ".jpg"
+        base = prefix.rstrip("/") if prefix else ""
+        cloud_key = f"{base}/{sha}{ext}" if base else f"{sha}{ext}"
         rows.append(
             {
                 "sha256": sha,
-                "local_path": os.path.join(image_dir, f"{sha}.jpg"),
+                "local_path": local_path,
                 "cloud_key": cloud_key,
                 "tags": _tags_from_payload(p),
                 "description": p.get("description"),
