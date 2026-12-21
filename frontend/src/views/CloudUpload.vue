@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {onMounted, ref, computed} from 'vue'
+import {ElMessageBox} from 'element-plus'
 
 type Status = {configured: boolean; eligible_count: number; required_env: string[]}
 type Result = {
@@ -9,6 +10,16 @@ type Result = {
   would_upload: number
   failed: {sha256?: string; cloud_key?: string; error?: string}[]
 }
+type CloudObject = {key: string; sha256: string; orphan: boolean}
+type Objects = {configured: boolean; objects: CloudObject[]; total: number; orphan_count: number; hint?: string}
+type DeleteResult = {
+  dry_run: boolean
+  deleted: number
+  skipped: number
+  would_delete: number
+  rejected: {key: string; reason: string}[]
+  failed: {key?: string; error?: string}[]
+}
 
 const status = ref<Status>({configured: false, eligible_count: 0, required_env: []})
 const result = ref<Result | null>(null)
@@ -17,6 +28,18 @@ const error = ref('')
 const limit = ref(10)
 const authorized = ref(false)
 const envHint = computed(() => status.value.required_env.join('、'))
+
+// 删除区状态
+const objects = ref<CloudObject[]>([])
+const objectsHint = ref('')
+const selectedKeys = ref<string[]>([])
+const onlyOrphans = ref(true)
+const deleteAuthorized = ref(false)
+const deleteLimit = ref(0)
+const deleteResult = ref<DeleteResult | null>(null)
+const deleteBusy = ref(false)
+const deleteError = ref('')
+const visibleObjects = computed(() => onlyOrphans.value ? objects.value.filter(o => o.orphan) : objects.value)
 
 async function request(path: string, options?: RequestInit) {
   const r = await fetch('/api' + path, options)
@@ -45,6 +68,52 @@ async function run(dryRun: boolean) {
     })
   } catch (e) { error.value = String(e) }
   finally { busy.value = false }
+}
+
+async function loadObjects() {
+  deleteBusy.value = true; deleteError.value = ''
+  try {
+    const data: Objects = await request('/cloud/objects')
+    objects.value = data.objects || []
+    objectsHint.value = data.hint || ''
+    selectedKeys.value = []
+  } catch (e) { deleteError.value = String(e) }
+  finally { deleteBusy.value = false }
+}
+
+async function runDelete(dryRun: boolean) {
+  if (!selectedKeys.value.length) {
+    deleteError.value = '请先勾选要删除的云端对象'
+    return
+  }
+  if (!dryRun && !deleteAuthorized.value) {
+    deleteError.value = '请先勾选「我已确认有权删除这些对象」'
+    return
+  }
+  if (!dryRun) {
+    try {
+      await ElMessageBox.confirm(
+        '即将真实删除 ' + selectedKeys.value.length + ' 个云端对象，此操作不可撤销。小程序端为静态清单，删除后仍需改清单并重新提审才会下架。确认继续？',
+        '二次确认：删除云端图片',
+        {type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消'},
+      )
+    } catch { return }
+  }
+  deleteBusy.value = true; deleteError.value = ''
+  try {
+    deleteResult.value = await request('/cloud/delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        keys: selectedKeys.value,
+        dry_run: dryRun,
+        confirm_authorized: deleteAuthorized.value,
+        limit: deleteLimit.value,
+      }),
+    })
+    if (!dryRun) await loadObjects()
+  } catch (e) { deleteError.value = String(e) }
+  finally { deleteBusy.value = false }
 }
 
 onMounted(loadStatus)
@@ -91,6 +160,51 @@ onMounted(loadStatus)
       <li v-for="(f, i) in result.failed" :key="i">{{ f.cloud_key }} — {{ f.error }}</li>
     </ul>
   </div>
+
+  <div class="delete-zone">
+    <h4>云端删除（受控）</h4>
+    <p class="delete-note">删除不可撤销；小程序端为静态清单，删后仍需改清单并重新提审才会下架。默认只列出孤儿对象（云端有、合格清单已无）。</p>
+    <el-alert v-if="deleteError" :title="deleteError" type="error" show-icon :closable="false"/>
+    <div class="controls">
+      <el-checkbox v-model="onlyOrphans" @change="selectedKeys = []">只看孤儿对象</el-checkbox>
+      <span class="ctrl-label">本次上限</span>
+      <el-input-number v-model="deleteLimit" :min="0" :max="500" size="small"/>
+      <el-checkbox v-model="deleteAuthorized">我已确认有权删除这些对象</el-checkbox>
+    </div>
+    <div class="actions">
+      <el-button :loading="deleteBusy" @click="loadObjects">加载云端对象</el-button>
+      <el-button :loading="deleteBusy" @click="runDelete(true)">预览删除（dry-run，不联网）</el-button>
+      <el-button :loading="deleteBusy" type="danger" @click="runDelete(false)">确认删除</el-button>
+    </div>
+    <p v-if="objectsHint" class="delete-note">{{ objectsHint }}</p>
+    <el-table v-if="visibleObjects.length" :data="visibleObjects" size="small" max-height="320" @selection-change="(rows: CloudObject[]) => selectedKeys = rows.map(r => r.key)">
+      <el-table-column type="selection" width="42"/>
+      <el-table-column prop="key" label="云端对象 Key" min-width="220"/>
+      <el-table-column prop="sha256" label="SHA256" min-width="180"/>
+      <el-table-column label="类型" width="90">
+        <template #default="scope">
+          <el-tag :type="scope.row.orphan ? 'warning' : 'info'" size="small">{{ scope.row.orphan ? '孤儿' : '在用' }}</el-tag>
+        </template>
+      </el-table-column>
+    </el-table>
+    <p v-else-if="status.configured" class="delete-note">当前筛选下没有可删除的对象。</p>
+    <div v-if="deleteResult" class="result">
+      <h4>{{ deleteResult.dry_run ? '删除预览结果' : '删除结果' }}</h4>
+      <p v-if="deleteResult.dry_run">将要删除：<b>{{ deleteResult.would_delete }}</b> 个（未产生网络删除）</p>
+      <p v-else>
+        已删除：<b>{{ deleteResult.deleted }}</b> 个 ·
+        跳过：<b>{{ deleteResult.skipped }}</b> 个 ·
+        拒绝：<b>{{ deleteResult.rejected.length }}</b> 个 ·
+        失败：<b>{{ deleteResult.failed.length }}</b> 个
+      </p>
+      <ul v-if="deleteResult.rejected.length" class="fail-list">
+        <li v-for="(r, i) in deleteResult.rejected" :key="'r' + i">{{ r.key }} — {{ r.reason }}</li>
+      </ul>
+      <ul v-if="deleteResult.failed.length" class="fail-list">
+        <li v-for="(f, i) in deleteResult.failed" :key="'f' + i">{{ f.key }} — {{ f.error }}</li>
+      </ul>
+    </div>
+  </div>
 </div>
 </template>
 
@@ -103,4 +217,7 @@ onMounted(loadStatus)
 .result{margin-top:20px;padding:16px;background:#faf5f6;border-radius:12px}
 .result h4{margin:0 0 10px}
 .fail-list{margin:8px 0 0;padding-left:20px;color:#c0392b;font-size:12px}
+.delete-zone{margin-top:28px;padding-top:20px;border-top:1px solid #e5e7eb}
+.delete-zone h4{margin:0 0 8px}
+.delete-note{color:#6b7280;font-size:12px;line-height:1.6;margin:6px 0}
 </style>

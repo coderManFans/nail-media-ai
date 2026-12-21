@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261221-003-cloud-delete",
+  "title": "云端图片受控删除与工作台删除入口",
+  "status": "implementing",
+  "base_commit": "f24d51eea32ca0ae10f92550e6fe146a0dd3f027",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "DEL-BR-001",
+    "DEL-BR-002",
+    "DEL-BR-003",
+    "DEL-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "为云端 COS 图片提供受控删除能力：cos_uploader 增加 delete_keys（dry-run、显式授权闸门、目标前缀白名单、有限重试、结果统计）与 list_keys/差集计算；新增 CLI scripts/delete_from_cloud.py（显式 key / 孤儿差集两种模式）；后端 cloud 路由新增 GET /api/cloud/objects（只读、列出云端对象并标注孤儿）与 POST /api/cloud/delete（写保护+显式授权+dry-run+limit）；前端 CloudUpload.vue 增加删除区（勾选对象、二次确认、dry-run 预览、结构化结果）。凭证只从环境变量读取、不进日志与响应。不含真实云端删除（默认 dry-run 验证），不直接改写小程序项目里的 cloud_works.js（小程序端下架仍需改清单并重新提审）。"
+}

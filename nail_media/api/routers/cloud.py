@@ -11,8 +11,12 @@ from pydantic import BaseModel, Field
 from nail_media.service.cloud.export_manifest import load_manifest_rows
 from nail_media.tool.cloud.cos_uploader import (
     REQUIRED_ENV,
+    DeleteConfig,
+    DeleteResult,
     UploaderConfig,
     UploadResult,
+    delete_keys,
+    diff_orphan_keys,
     upload_manifest,
 )
 
@@ -21,6 +25,13 @@ class CloudUploadInput(BaseModel):
     dry_run: bool = True
     confirm_authorized: bool = False
     limit: int = Field(default=10, ge=1, le=500)
+
+
+class CloudDeleteInput(BaseModel):
+    keys: list[str] = Field(default_factory=list, max_length=500)
+    dry_run: bool = True
+    confirm_authorized: bool = False
+    limit: int = Field(default=0, ge=0, le=500)
 
 
 # 说明：load_manifest_rows / run_upload 均为模块级名字，测试用 monkeypatch
@@ -47,6 +58,19 @@ def run_upload(rows: list[dict], config: UploaderConfig) -> UploadResult:
 def _build_client():
     from nail_media.tool.cloud.cos_uploader import load_credentials_from_env, make_cos_client
     return make_cos_client(load_credentials_from_env())
+
+
+PREFIX = "nails/"
+
+
+def list_remote_keys(prefix: str = PREFIX) -> list[str]:
+    """列举云端对象 key。测试用 monkeypatch 替换，避免真实网络。"""
+    return _build_client().list_keys(prefix)
+
+
+def run_delete(keys: list[str], config: DeleteConfig) -> DeleteResult:
+    """执行删除。测试用 monkeypatch 替换，避免真实网络。"""
+    return delete_keys(keys, _build_client(), config)
 
 
 def register(app: FastAPI, ctx) -> None:
@@ -80,5 +104,58 @@ def register(app: FastAPI, ctx) -> None:
             "uploaded": result.uploaded,
             "skipped": result.skipped,
             "would_upload": result.would_upload,
+            "failed": result.failed,
+        }
+
+    @app.get("/api/cloud/objects")
+    def cloud_objects():
+        """只读：列出云端对象并标注孤儿（云端有而合格清单无）。不回传任何凭证。"""
+        if not _credentials_configured():
+            return {
+                "configured": False,
+                "objects": [],
+                "total": 0,
+                "orphan_count": 0,
+                "hint": "尚未配置 COS 凭证，无法列举云端对象",
+            }
+        remote = list_remote_keys(PREFIX)
+        db, image_dir = _paths(ctx)
+        try:
+            rows = load_manifest_rows(db, image_dir, PREFIX)
+            manifest_keys = [r["cloud_key"] for r in rows]
+        except FileNotFoundError:
+            manifest_keys = []
+        orphans = set(diff_orphan_keys(remote, manifest_keys))
+        objects = [
+            {"key": k, "sha256": k.rsplit("/", 1)[-1].rsplit(".", 1)[0], "orphan": k in orphans}
+            for k in remote
+        ]
+        return {
+            "configured": True,
+            "objects": objects,
+            "total": len(objects),
+            "orphan_count": len(orphans),
+        }
+
+    @app.post("/api/cloud/delete")
+    def cloud_delete(body: CloudDeleteInput, request: Request):
+        # 真实删除必须过写保护 + 显式授权；dry-run 是只读探测，不要求写权限。
+        if not body.dry_run:
+            ctx.check_write(request)
+            if not body.confirm_authorized:
+                raise HTTPException(403, "真实删除需显式确认已授权")
+        config = DeleteConfig(
+            dry_run=body.dry_run,
+            authorized=body.confirm_authorized,
+            prefix_whitelist=PREFIX,
+            limit=body.limit,
+        )
+        result = run_delete(body.keys, config)
+        return {
+            "dry_run": body.dry_run,
+            "deleted": result.deleted,
+            "skipped": result.skipped,
+            "would_delete": result.would_delete,
+            "rejected": result.rejected,
             "failed": result.failed,
         }

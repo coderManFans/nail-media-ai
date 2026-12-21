@@ -2,9 +2,23 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import CloudUpload from '../src/views/CloudUpload.vue'
 
+vi.mock('element-plus', async (importOriginal) => {
+  const actual: any = await importOriginal()
+  return {...actual, ElMessageBox: {confirm: vi.fn(async () => true)}}
+})
+
 const calls: {url: string; method: string; body?: any}[] = []
 let statusBody: any = {configured: false, eligible_count: 345, required_env: ['COS_SECRET_ID', 'COS_SECRET_KEY', 'COS_BUCKET', 'COS_REGION']}
 let uploadBody: any = {dry_run: true, uploaded: 0, skipped: 0, would_upload: 3, failed: []}
+let objectsBody: any = {
+  configured: true, total: 3, orphan_count: 1,
+  objects: [
+    {key: 'nails/a.jpg', sha256: 'a', orphan: false},
+    {key: 'nails/b.jpg', sha256: 'b', orphan: false},
+    {key: 'nails/orphan.jpg', sha256: 'orphan', orphan: true},
+  ],
+}
+let deleteBody: any = {dry_run: true, deleted: 0, skipped: 0, would_delete: 1, rejected: [], failed: []}
 
 function mockFetch() {
   calls.length = 0
@@ -13,6 +27,8 @@ function mockFetch() {
     calls.push({url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined})
     const body = url.includes('/api/cloud/status') ? statusBody
       : url.includes('/api/cloud/upload') ? uploadBody
+      : url.includes('/api/cloud/objects') ? objectsBody
+      : url.includes('/api/cloud/delete') ? deleteBody
       : {}
     return {ok: true, json: async () => body, text: async () => JSON.stringify(body)} as any
   }))
@@ -63,6 +79,47 @@ describe('CloudUpload 云端上传菜单页', () => {
     await flushPromises()
     expect(calls.filter(c => c.url.includes('/upload')).length).toBe(0)
     expect(wrapper.text()).toContain('请先勾选')
+    wrapper.unmount()
+  })
+})
+
+describe('CloudUpload 云端删除入口', () => {
+  it('默认只看孤儿对象，展示删除区与二次确认按钮（DEL-BR-004）', async () => {
+    const wrapper = await mountPage()
+    const buttons = wrapper.findAll('button')
+    const load = buttons.find(b => b.text().includes('加载云端对象'))!
+    await load.trigger('click')
+    await flushPromises()
+    expect(calls.some(c => c.url.includes('/objects'))).toBe(true)
+    expect(wrapper.text()).toContain('删除不可撤销')
+    expect(wrapper.text()).toContain('确认删除')
+    expect(wrapper.text()).toContain('orphan')
+    wrapper.unmount()
+  })
+
+  it('删除预览走 dry-run，未勾选对象时本地拦截（DEL-BR-004）', async () => {
+    const wrapper = await mountPage()
+    const buttons = wrapper.findAll('button')
+    const preview = buttons.find(b => b.text().includes('预览删除'))!
+    await preview.trigger('click')
+    await flushPromises()
+    expect(calls.filter(c => c.url.includes('/delete')).length).toBe(0)
+    expect(wrapper.text()).toContain('请先勾选要删除的云端对象')
+    wrapper.unmount()
+  })
+
+  it('真实删除未勾选授权时不发请求（DEL-BR-001）', async () => {
+    const wrapper = await mountPage()
+    // 直接调用组件方法设置选中项（表格 selection 在 jsdom 下不稳定）
+    const vm: any = wrapper.vm
+    vm.selectedKeys = ['nails/orphan.jpg']
+    await flushPromises()
+    const buttons = wrapper.findAll('button')
+    const del = buttons.find(b => b.text().includes('确认删除'))!
+    await del.trigger('click')
+    await flushPromises()
+    expect(calls.filter(c => c.url.includes('/delete')).length).toBe(0)
+    expect(wrapper.text()).toContain('我已确认有权删除')
     wrapper.unmount()
   })
 })

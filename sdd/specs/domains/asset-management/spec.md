@@ -31,3 +31,11 @@
   - 证据（草案）：`tests/test_cloud_router.py::test_upload_respects_limit`
 - CLOUD-BR-004 云端上传菜单页可视化展示合格图数量、凭证状态与上传结果，未配置凭证时提示且不上传。
   - 证据（草案）：`tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend`（前端行为另由 `frontend/tests/CloudUpload.spec.ts` 覆盖）
+- DEL-BR-001 真实删除必须经写保护且带显式授权确认，否则拒绝；dry-run 不受授权限制且不联网、不删除任何对象。
+  - 证据（草案）：`tests/test_cloud_delete.py::test_delete_requires_authorization`、`tests/test_cloud_delete.py::test_delete_requires_write_access`
+- DEL-BR-002 删除目标限定在 nails/ 白名单前缀内，越界 key 被拒绝并记录；凭证只从环境变量读取，日志与响应不出现密钥值。
+  - 证据（草案）：`tests/test_cos_delete.py::test_delete_rejects_keys_outside_whitelist`、`tests/test_cos_delete.py::test_delete_credentials_never_leak`
+- DEL-BR-003 删除失败按可配置上限重试，超限记录失败并继续；dry-run 不调用删除接口；云端集合与合格清单作差集可识别孤儿 key。
+  - 证据（草案）：`tests/test_cos_delete.py::test_delete_dry_run_makes_no_delete_calls`、`tests/test_cos_delete.py::test_delete_failure_retried_then_recorded_and_continue`、`tests/test_cos_delete.py::test_diff_orphan_keys`
+- DEL-BR-004 前端删除入口须对真实删除二次确认，结构化展示已删/跳过/拒绝/失败，未配置凭证或未授权时不触发真实删除。
+  - 证据（草案）：`tests/test_cloud_delete.py::test_delete_menu_and_confirm_registered_in_frontend`（前端行为另由 `frontend/tests/CloudUpload.spec.ts` 覆盖）

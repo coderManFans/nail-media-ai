@@ -25,6 +25,10 @@ class CosClientProtocol(Protocol):
 
     def put_object(self, key: str, local_path: str, headers: dict) -> dict: ...
 
+    def list_keys(self, prefix: str) -> list[str]: ...
+
+    def delete_object(self, key: str) -> None: ...
+
 
 @dataclass
 class Credentials:
@@ -54,6 +58,98 @@ class UploadResult:
     would_upload: int = 0
     failed: list[dict] = field(default_factory=list)
     rows: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class DeleteConfig:
+    """删除策略：dry-run / 显式授权 / 重试 / 目标前缀白名单 / 数量上限。
+
+    authorized 是工具层闸门：真实删除必须为真，dry-run 不要求。
+    prefix_whitelist 防止误删桶内非 nails/ 对象。
+    """
+    dry_run: bool = False
+    authorized: bool = False
+    max_retries: int = 2
+    retry_interval: float = 0.5
+    prefix_whitelist: str = "nails/"
+    limit: int = 0  # 0 表示不限制
+
+
+@dataclass
+class DeleteResult:
+    deleted: int = 0
+    skipped: int = 0
+    would_delete: int = 0
+    rejected: list[dict] = field(default_factory=list)
+    failed: list[dict] = field(default_factory=list)
+
+
+def diff_orphan_keys(remote_keys: Iterable[str], manifest_keys: Iterable[str]) -> list[str]:
+    """返回云端存在但合格清单中不存在的 key（孤儿），保持稳定顺序与去重。"""
+    keep = set(manifest_keys)
+    seen: set[str] = set()
+    orphans: list[str] = []
+    for key in remote_keys:
+        if key not in keep and key not in seen:
+            orphans.append(key)
+            seen.add(key)
+    return orphans
+
+
+def delete_keys(
+    keys: Iterable[str],
+    client: CosClientProtocol,
+    config: DeleteConfig,
+) -> DeleteResult:
+    """按白名单前缀受控删除。
+
+    - 真实删除要求 config.authorized=True，否则拒绝（DEL-BR-001）。
+    - 不在 prefix_whitelist 内的 key 记入 rejected，不调用删除接口（DEL-BR-002）。
+    - dry-run 只统计 would_delete，不联网、不删除（DEL-BR-003）。
+    - 删除失败按 max_retries 有限重试，超限记 failed 并继续（DEL-BR-003）。
+    - limit>0 时只处理前 limit 个通过白名单的 key。
+    - 结果不含任何凭证字段（DEL-BR-002）。
+    """
+    if not config.dry_run and not config.authorized:
+        raise PermissionError("真实删除需显式授权（authorized=True）")
+
+    result = DeleteResult()
+    processed = 0
+    for key in keys:
+        if not key.startswith(config.prefix_whitelist):
+            result.rejected.append({"key": key, "reason": f"不在白名单前缀 {config.prefix_whitelist!r} 内"})
+            continue
+
+        if config.dry_run:
+            if config.limit and processed >= config.limit:
+                result.skipped += 1
+                continue
+            result.would_delete += 1
+            processed += 1
+            continue
+
+        if config.limit and processed >= config.limit:
+            result.skipped += 1
+            continue
+
+        last_error: Exception | None = None
+        for attempt in range(config.max_retries + 1):
+            try:
+                client.delete_object(key)
+                last_error = None
+                break
+            except Exception as exc:  # noqa: BLE001 - 网络异常统一按重试策略处理
+                last_error = exc
+                if attempt < config.max_retries and config.retry_interval > 0:
+                    time.sleep(config.retry_interval)
+
+        if last_error is not None:
+            result.failed.append({"key": key, "error": str(last_error)})
+        else:
+            result.deleted += 1
+        processed += 1
+
+    return result
 
 
 def load_credentials_from_env() -> Credentials:
@@ -177,5 +273,33 @@ def make_cos_client(credentials: Credentials) -> Any:
                 "url": f"https://{credentials.bucket}.cos.{credentials.region}.myqcloud.com/{key}",
                 "etag": resp.get("ETag"),
             }
+
+        def list_keys(self, prefix: str) -> list[str]:
+            """分页列举给定前缀下的所有对象 Key。"""
+            keys: list[str] = []
+            marker = ""
+            while True:
+                kwargs: dict[str, Any] = {
+                    "Bucket": credentials.bucket,
+                    "Prefix": prefix,
+                }
+                if marker:
+                    kwargs["Marker"] = marker
+                resp = raw.list_objects(**kwargs)
+                contents = resp.get("Contents", []) or []
+                for item in contents:
+                    key = item.get("Key")
+                    if key:
+                        keys.append(key)
+                if str(resp.get("IsTruncated", "false")).lower() == "true":
+                    marker = resp.get("NextMarker") or (keys[-1] if keys else "")
+                    if not marker:
+                        break
+                else:
+                    break
+            return keys
+
+        def delete_object(self, key: str) -> None:
+            raw.delete_object(Bucket=credentials.bucket, Key=key)
 
     return _Client()
