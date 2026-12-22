@@ -49,6 +49,27 @@ def remove_works_by_sha(works: Iterable[dict], shas: Iterable[str]) -> tuple[lis
     return kept, removed
 
 
+def apply_deleted_marks(works: Iterable[dict], deleted_shas: Iterable[str]) -> tuple[list[dict], int]:
+    """DELCLOUD-BR-004: 从权威源剔除云端删除标记中的 sha。
+
+    语义与 remove_works_by_sha 一致，独立命名用于工作台同步删除标记场景，
+    便于 SDD 规则与调用方意图对齐。返回 (保留列表, 剔除数)。
+    """
+    return remove_works_by_sha(works, deleted_shas)
+
+
+def shas_from_deleted_marks(marks: Iterable[dict]) -> list[str]:
+    """从 meta/deleted_marks.json 记录中提取 sha 列表（去重、忽略无效项）。"""
+    out: list[str] = []
+    seen: set[str] = set()
+    for m in marks or []:
+        sha = str((m or {}).get("sha", "")).lower()
+        if sha and sha not in seen:
+            seen.add(sha)
+            out.append(sha)
+    return out
+
+
 def load_source_works(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)

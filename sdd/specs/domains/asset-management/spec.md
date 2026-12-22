@@ -63,3 +63,11 @@
   - 证据（草案）：`tests/test_miniapp_smart_search.py::test_multi_keyword_and_fallback`、`tests/test_miniapp_smart_search.py::test_empty_query_returns_all`
 - SRCH-BR-004 检索模块纯函数化并接入首页，随云端动态清单覆盖新作品，不依赖网络。
   - 证据（草案）：`tests/test_miniapp_smart_search.py::test_search_wired_into_index_page`
+- DELCLOUD-BR-001 云函数 deleteWork 用 wx-server-sdk 临时凭证删除 nails/ 白名单对象（sha 为 64 位 hex、合法扩展名），校验管理口令，源码不含 COS 密钥硬编码。
+  - 证据（草案）：`tests/test_admin_cloud_delete.py::test_cloud_function_uses_temp_credentials_no_secret`、`tests/test_admin_cloud_delete.py::test_cloud_function_rejects_non_nails_key`
+- DELCLOUD-BR-002 删除时从 meta/works.json 剔除对应作品并覆盖上传，同时向 meta/deleted_marks.json 追加含 sha 与时间的删除记录。
+  - 证据（草案）：`tests/test_admin_cloud_delete.py::test_cloud_function_removes_work_and_appends_mark`
+- DELCLOUD-BR-003 小程序本地打标已删 sha，refreshWorksFromCloud 合并时按标记过滤，防止云端清单复活已删作品；admin 删除调云函数并区分成功/失败提示。
+  - 证据（草案）：`tests/test_admin_cloud_delete.py::test_store_filters_deleted_sha_on_refresh`、`tests/test_admin_cloud_delete.py::test_admin_delete_calls_cloud_function`
+- DELCLOUD-BR-004 工作台可拉取 meta/deleted_marks.json 剔除权威源 config/works-source.json 中已删作品，dry-run 默认不写。
+  - 证据（草案）：`tests/test_admin_cloud_delete.py::test_workbench_sync_removes_marked_works`、`tests/test_admin_cloud_delete.py::test_workbench_sync_dry_run_no_write`
