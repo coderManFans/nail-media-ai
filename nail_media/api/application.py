@@ -21,6 +21,7 @@ from nail_media.api.schemas import (  # noqa: F401  (对外导出，测试与前
 ROUTERS = (jobs, review, collection, dictionary, assets, search, recognition, cloud, interactions)
 
 
+
 def create_app(root=None):
     root = Path(root or os.environ.get("NAIL_MEDIA_ROOT", "runtime/media-library")).resolve()
     app = FastAPI(title="Nail Media AI")

@@ -4,18 +4,41 @@
     {
       "id": "baidu-cat-eye",
       "platform": "baidu",
-      "keyword": "猫眼美甲",
-      "limit": 3,
-      "interval_hours": 24,
-      "enabled": false
+      "keyword": "冬日圣诞最新款美甲,猫眼,带钻",
+      "limit": 20,
+      "interval_hours": 1,
+      "enabled": true,
+      "name": "baidu-cat-eye",
+      "input": "",
+      "scheduled": false,
+      "postprocess": [
+        "frames",
+        "cluster",
+        "primary_tags",
+        "recommendation",
+        "index"
+      ],
+      "specified_ids": []
     },
     {
       "id": "xhs-import",
       "platform": "xiaohongshu",
-      "input": "../../MediaCrawler/data/nail-smoke/xhs",
-      "limit": 20,
-      "interval_hours": 24,
-      "enabled": true
+      "input": "",
+      "limit": 10,
+      "interval_hours": 2,
+      "enabled": true,
+      "keyword": "冬季美甲,圣诞美甲,最新款式",
+      "name": "xhs-import",
+      "scheduled": false,
+      "postprocess": [
+        "frames",
+        "cluster",
+        "primary_tags",
+        "recommendation",
+        "index"
+      ],
+      "specified_ids": [],
+      "mode": "search"
     },
     {
       "id": "dy-import",
@@ -23,7 +46,8 @@
       "input": "../../MediaCrawler/data/nail-smoke/dy",
       "limit": 20,
       "interval_hours": 24,
-      "enabled": true
+      "enabled": true,
+      "keyword": ""
     },
     {
       "id": "tiktok-nails",
@@ -32,7 +56,49 @@
       "input": "../runtime/tiktok-links.json",
       "limit": 5,
       "interval_hours": 24,
-      "enabled": false
+      "enabled": true
+    },
+    {
+      "name": "抖音-冬季日系圣诞美甲",
+      "platform": "douyin",
+      "keyword": "冬季日系圣诞美甲",
+      "input": "",
+      "specified_ids": [],
+      "limit": 10,
+      "interval_hours": 24,
+      "enabled": true,
+      "scheduled": false,
+      "show_browser": true,
+      "sleep_seconds": 8.0,
+      "cooldown_minutes": 30,
+      "postprocess": [
+        "frames",
+        "cluster",
+        "primary_tags"
+      ],
+      "mode": "search",
+      "id": "0746aeab7f664ac7bf8d161b600f1293"
+    },
+    {
+      "name": "TikTok 美甲关键词搜索",
+      "platform": "tiktok",
+      "keyword": "nail art",
+      "input": "",
+      "specified_ids": [],
+      "limit": 3,
+      "interval_hours": 24,
+      "enabled": true,
+      "scheduled": false,
+      "show_browser": true,
+      "sleep_seconds": 6.0,
+      "cooldown_minutes": 30,
+      "postprocess": [
+        "frames",
+        "cluster",
+        "primary_tags"
+      ],
+      "id": "01e5db349b7c4733b8eb836be1da52ae",
+      "mode": "search"
     }
   ]
 }
