@@ -3,8 +3,25 @@ import {computed, ref} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
 import {zh} from '../labels'
 
-const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl, cloudBusy, cloudUpload, cloudDeleteAssets} = useWorkspace()
+const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl, cloudBusy, cloudUpload, cloudDeleteAssets, interactionFor} = useWorkspace()
 const viewerUrl = ref('')
+
+// 用户互动热度（匿名汇总，来自小程序端上报 + 工作台定时同步）。与 AI 标签完全分开。
+const interaction = computed(() => selected.value ? interactionFor(selected.value.image_sha) : null)
+const reactionRows = computed(() => {
+  const r = interaction.value?.reactions || {}
+  return [
+    {label: '喜欢', count: r.like || 0},
+    {label: '不喜欢', count: r.dislike || 0},
+    {label: '好看', count: r.pretty || 0},
+    {label: '不好看', count: r.ugly || 0},
+  ]
+})
+const userTagRows = computed(() => {
+  const tags = interaction.value?.userTags || {}
+  return Object.entries(tags).map(([tag, count]) => ({tag, count: Number(count) || 0}))
+                    .sort((a, b) => b.count - a.count)
+})
 
 // 只读/技术字段只在下方信息区展示；值仍保留在 formTags 中，保存时不丢失、不覆盖。
 // text（图片文字）是只读产物：由打标模型抄写，不允许人工编辑，也不参与标签保存
@@ -76,6 +93,24 @@ const styleEvidenceRows = computed(() => {
         </div>
       </div>
 
+      <h4 class="section-title">用户互动热度（来自小程序匿名汇总）</h4>
+      <template v-if="interaction">
+        <el-descriptions class="info-block" :column="3" border size="small">
+          <el-descriptions-item label="热度总分">{{ interaction.heat ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="收藏">{{ interaction.favs ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="平均评分">{{ interaction.rateCount ? interaction.rateAvg + ' 分（' + interaction.rateCount + ' 人）' : '暂无评分' }}</el-descriptions-item>
+        </el-descriptions>
+        <div class="reaction-row">
+          <span v-for="row in reactionRows" :key="row.label" class="reaction-chip">{{ row.label }} {{ row.count }}</span>
+        </div>
+        <h5 class="sub-title">用户反馈标签（独立于 AI 识别标签）</h5>
+        <div v-if="userTagRows.length" class="user-tag-row">
+          <span v-for="row in userTagRows" :key="row.tag" class="user-tag-chip">{{ row.tag }} ×{{ row.count }}</span>
+        </div>
+        <div v-else class="empty-hint">暂无用户反馈标签</div>
+      </template>
+      <div v-else class="empty-hint">暂无互动数据（小程序端产生互动并同步后显示）</div>
+
       <h4 class="section-title">素材信息与识别依据（只读）</h4>
       <el-descriptions class="info-block" :column="1" border size="small">
         <el-descriptions-item label="识别状态">{{ statusText }}</el-descriptions-item>
@@ -121,6 +156,11 @@ const styleEvidenceRows = computed(() => {
 
 <style scoped>
 .section-title { margin: 20px 0 8px; font-size: 14px; color: #625a6b; }
+.sub-title { margin: 12px 0 6px; font-size: 13px; color: #625a6b; font-weight: 500; }
 .info-block { margin-bottom: 8px; }
 .image-text { white-space: pre-wrap; word-break: break-word; }
+.reaction-row, .user-tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.reaction-chip, .user-tag-chip { padding: 2px 9px; border-radius: 12px; background: #f3eef8; color: #6b5784; font-size: 12px; }
+.user-tag-chip { background: #eef4fb; color: #4a6a8a; }
+.empty-hint { color: #9a94a3; font-size: 12px; padding: 4px 0 8px; }
 </style>

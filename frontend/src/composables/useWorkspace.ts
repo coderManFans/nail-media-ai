@@ -32,6 +32,21 @@ async function cloudDeleteAssets(shas:string[]){
   }catch(e){cloudError.value='删除失败：'+String(e).slice(0,160)}
   finally{cloudBusy.value=false}
 }
+// --- 用户互动热度（匿名汇总，从本地库读取；工作台定时同步云端）---
+// 素材 image_sha 是 64 位 sha，小程序作品 id 为 cloud_<sha前12位>。
+const interactions=ref<Record<string,any>>({})
+const interactionLoaded=ref(false)
+function workIdOfSha(sha:string){return 'cloud_'+String(sha||'').slice(0,12)}
+function interactionFor(sha:string){return interactions.value[workIdOfSha(sha)]||null}
+async function loadInteractions(){
+  try{
+    const data=await request('/interactions')
+    const works=data?.works||{}
+    interactions.value=works
+    interactionLoaded.value=true
+  }catch(e){/* 互动数据不可用时静默，不影响素材详情 */}
+}
+
 const page=ref('数据总览'),busy=ref(false),error=ref('')
 const stats=ref<Record<string,number>>({}),items=ref<Item[]>([]),reviews=ref<any[]>([]),runs=ref<any[]>([]),steps=ref<any[]>([])
 type DictTag={category:string;code:string;label:string;enabled:boolean|number;builtin:boolean|number}
@@ -64,7 +79,7 @@ async function backfillTags(){
   finally{tagBusy.value=false}
 }
 const provenance=ref<any[]>([]),provenanceTotal=ref(0)
-async function openItem(item:Item){provenance.value=[];provenanceTotal.value=0;selected.value=item;const tags={...item.tags};for(const key of ['need_review','review_reasons','recommendation_eligible'])delete tags[key];draft.value=JSON.stringify(tags,null,2);formTags.value=tags;advanced.value=false;await action(async()=>{schema.value=(await request('/tag-schema')).properties;const result=await request('/assets/'+item.image_sha+'/provenance');provenance.value=result.items;provenanceTotal.value=result.total})}
+async function openItem(item:Item){provenance.value=[];provenanceTotal.value=0;selected.value=item;const tags={...item.tags};for(const key of ['need_review','review_reasons','recommendation_eligible'])delete tags[key];draft.value=JSON.stringify(tags,null,2);formTags.value=tags;advanced.value=false;void loadInteractions();await action(async()=>{schema.value=(await request('/tag-schema')).properties;const result=await request('/assets/'+item.image_sha+'/provenance');provenance.value=result.items;provenanceTotal.value=result.total})}
 async function saveReview(){if(!selected.value)return;await action(async()=>{const tags=await request('/assets/'+selected.value!.image_sha+'/review',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(advanced.value?JSON.parse(draft.value):formTags.value)});selected.value!.tags=tags;selected.value!.status='manual';selected.value=null})}
 const assetFilters=ref({platform:'',keyword:'',task_id:'',run_id:'',start:'',end:''})
 const total=ref(0),current=ref(1),state=ref(''),q=ref(''),imageText=ref(''),color=ref(''),style=ref(''),shape=ref(''),include=ref(false),selected=ref<Item|null>(null)
@@ -103,4 +118,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions}}

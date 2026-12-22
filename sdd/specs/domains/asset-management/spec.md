@@ -87,3 +87,15 @@
   - 证据（草案）：`tests/test_asset_cloud_actions.py::test_delete_assets_dry_run_no_write`、`tests/test_asset_cloud_actions.py::test_delete_assets_requires_authorization`
 - ASSETCLOUD-BR-004 云端上传能力并入素材管理页（移除独立菜单）；列表支持勾选批量上传/删除与单条操作，详情弹窗支持单条上传与删除（删云端+小程序端），均需二次确认。
   - 证据（草案）：`tests/test_asset_cloud_actions.py::test_frontend_cloud_actions_registered`、`tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend`
+- INTERACT-BR-001 小程序互动数据匿名汇总：只按作品 id 记录点赞/喜欢/收藏/评分次数与用户标签，不含用户身份；用户标签单独存 userTags，不混入作品 tags 权威源（不与 AI 标签混用）。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_normalize_cloud_payload_fills_missing_fields`、`tests/test_interaction_sync.py::test_view_record_computes_avg_and_heat`（userTags 独立保留）
+- INTERACT-BR-002 云函数 reportInteraction 用 wx-server-sdk 临时凭证读写 meta/interactions.json，源码不含 COS 密钥；事件白名单校验（reaction key/delta、评分 1-5、标签长度），单次上限 100 条，作品条目上限 5000。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_normalize_cloud_payload_filters_bad_keys`（workId 白名单）、`tests/test_interaction_sync.py::test_normalize_cloud_payload_fills_missing_fields`（字段规范化）；云函数 node 单测见 verification.md
+- INTERACT-BR-003 工作台把云端互动聚合规范化后整表替换落本地 SQLite（interactions.sqlite3），过滤非法 workId、补齐缺字段、去非正值；整表替换保证与云端一致、不残留陈旧作品。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_repository_replace_all_clears_stale`、`tests/test_interaction_sync.py::test_run_sync_writes_local`
+- INTERACT-BR-004 工作台定时任务：服务启动时立即同步一次，此后每小时一次；守护线程 + 锁防重入；工作台未启动时数据先落云端，启动即补同步。可用 NAIL_MEDIA_DISABLE_SCHEDULER=1 关闭。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_scheduler_handle_exists_and_runs`、`tests/test_interaction_sync.py::test_scheduler_is_idempotent_lock`
+- INTERACT-BR-005 GET /api/interactions 读取本地互动库（可按 workId 过滤），返回热度（反应+收藏）、平均分与用户反馈标签；手动同步 POST /api/interactions/sync 受 dry-run 与写保护 + 显式授权闸门约束。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_get_interactions`、`tests/test_interaction_sync.py::test_manual_sync_real_requires_authorization`
+- INTERACT-BR-006 素材详情弹窗展示用户互动热度（喜欢/不喜欢/好看/不好看/收藏/平均分）与独立的用户反馈标签区，明确标注来自小程序匿名汇总、与 AI 识别标签分开；image_sha 按 cloud_<前12位> 映射到作品 id。
+  - 证据（草案）：`tests/test_interaction_sync.py::test_frontend_interaction_display_registered`

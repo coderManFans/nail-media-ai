@@ -156,4 +156,5 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261221-003 云端删除新增 2 个操作（objects + delete）。
     # CHG-20261222-002 工作台删除标记同步新增 2 个操作（deleted-marks + permanent-delete）。
     # CHG-20261222-003 素材云端操作新增 1 个操作（delete-assets）。
-    assert len(operations) == 48, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261222-004 互动数据同步新增 2 个操作（interactions GET + sync POST）。
+    assert len(operations) == 50, f"HTTP 契约操作数变化：{len(operations)}"
