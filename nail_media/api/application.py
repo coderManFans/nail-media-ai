@@ -22,6 +22,7 @@ ROUTERS = (jobs, review, collection, dictionary, assets, search, recognition, cl
 
 
 
+
 def create_app(root=None):
     root = Path(root or os.environ.get("NAIL_MEDIA_ROOT", "runtime/media-library")).resolve()
     app = FastAPI(title="Nail Media AI")
