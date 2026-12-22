@@ -12,6 +12,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -127,9 +128,18 @@ class InteractionRepository:
 
 # ---------- INTERACT-BR-003 拉取与编排 ----------
 def fetch_interactions(url: str = INTERACTIONS_URL) -> dict:
-    """从公有读直链拉取云端互动聚合；404/空/网络异常视为空。"""
+    """从公有读直链拉取云端互动聚合；404/空/网络异常视为空。
+
+    COS 公有读直链经 CDN 缓存，云函数刚写入的新数据可能被旧缓存遮蔽，
+    导致真机已上报但工作台同步为 0。因此加时间戳 query + no-cache 请求头绕过 CDN。
+    """
     try:
-        with urllib.request.urlopen(url, timeout=15) as resp:
+        sep = "&" if "?" in url else "?"
+        bust_url = url + sep + "_t=" + str(int(time.time() * 1000))
+        req = urllib.request.Request(
+            bust_url, headers={"Cache-Control": "no-cache", "Pragma": "no-cache"}
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         return data if isinstance(data, dict) else {}
     except Exception:
