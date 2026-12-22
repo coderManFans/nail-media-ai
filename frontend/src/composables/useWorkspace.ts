@@ -1,7 +1,37 @@
 import {ref} from 'vue'
 import {ElMessageBox,ElMessage} from 'element-plus'
 type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>;source_url?:string|null}
-const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置','云端上传']
+// 云端上传能力已并入「素材管理」，不再有独立菜单
+const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置']
+
+// --- 云端操作（素材列表单条/批量上传 + 详情单条上传/删除，云端与小程序端同步）---
+const cloudBusy=ref(false),cloudError=ref('')
+const cloudNote=ref('')
+async function cloudUpload(shas:string[]){
+  if(!shas.length){cloudError.value='请先选择素材';return}
+  cloudBusy.value=true;cloudError.value='';cloudNote.value=''
+  try{
+    const r=await request('/cloud/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dry_run:false,confirm_authorized:true,limit:Math.max(shas.length,1),shas})})
+    cloudNote.value='上传完成：'+r.uploaded+' 张成功，'+r.skipped+' 张跳过，'+r.failed.length+' 张失败'
+  }catch(e){cloudError.value='上传失败：'+String(e).slice(0,160)}
+  finally{cloudBusy.value=false}
+}
+async function cloudDeleteAssets(shas:string[]){
+  if(!shas.length){cloudError.value='请先选择素材';return}
+  try{
+    await ElMessageBox.confirm(
+      '将删除 '+shas.length+' 个素材：云端图片与小程序端同步下架（写入删除标记，小程序下次打开即不可见），此操作不可撤销。确认继续？',
+      '删除云端与小程序端',{type:'warning',confirmButtonText:'确认删除',cancelButtonText:'取消'})
+  }catch{return}
+  cloudBusy.value=true;cloudError.value='';cloudNote.value=''
+  try{
+    const r=await request('/cloud/delete-assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shas,dry_run:false,confirm_authorized:true,delete_objects:true})})
+    cloudNote.value='已删除：云端 '+r.deleted_cloud+' 张，小程序端下架 '+r.removed_works+' 个，标记 '+r.marked+' 条'
+    selected.value=null
+    await load()
+  }catch(e){cloudError.value='删除失败：'+String(e).slice(0,160)}
+  finally{cloudBusy.value=false}
+}
 const page=ref('数据总览'),busy=ref(false),error=ref('')
 const stats=ref<Record<string,number>>({}),items=ref<Item[]>([]),reviews=ref<any[]>([]),runs=ref<any[]>([]),steps=ref<any[]>([])
 type DictTag={category:string;code:string;label:string;enabled:boolean|number;builtin:boolean|number}
@@ -73,4 +103,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets}}

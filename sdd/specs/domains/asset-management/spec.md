@@ -79,3 +79,11 @@
   - 证据（草案）：`tests/test_workbench_permanent_delete.py::test_permanent_delete_dry_run_does_not_write`、`tests/test_workbench_permanent_delete.py::test_permanent_delete_requires_authorization`、`tests/test_workbench_permanent_delete.py::test_permanent_delete_real_writes_and_deletes`
 - PERMDEL-BR-004 前端展示删除标记与待永久删除作品，真实永久删除须二次确认，并结构化展示剔除数、消费标记数与云端残留清理数。
   - 证据（草案）：`tests/test_workbench_permanent_delete.py::test_frontend_permanent_delete_ui_registered`
+- ASSETCLOUD-BR-001 云端上传支持按 sha 列表上传单条/批量，指定时只上传这些素材且保持请求顺序、未知 sha 忽略；不传时保持全量 + limit 的既有行为。
+  - 证据（草案）：`tests/test_asset_cloud_actions.py::test_upload_with_shas_only_uploads_selected`、`tests/test_asset_cloud_actions.py::test_upload_without_shas_keeps_full_list`
+- ASSETCLOUD-BR-002 按 sha 删除素材须同时覆盖云端与小程序端：删 nails/ 云端对象、从权威源剔除并重发 works.json、追加 deleted_marks 标记（小程序按 sha 过滤防复活）。
+  - 证据（草案）：`tests/test_asset_cloud_actions.py::test_run_delete_assets_real_writes_both_sides`、`tests/test_asset_cloud_actions.py::test_delete_assets_real`
+- ASSETCLOUD-BR-003 素材删除须受 dry-run 与写保护 + 显式授权闸门约束：dry-run 不写任何端，真实未授权返回 403，空 sha 返回 400。
+  - 证据（草案）：`tests/test_asset_cloud_actions.py::test_delete_assets_dry_run_no_write`、`tests/test_asset_cloud_actions.py::test_delete_assets_requires_authorization`
+- ASSETCLOUD-BR-004 云端上传能力并入素材管理页（移除独立菜单）；列表支持勾选批量上传/删除与单条操作，详情弹窗支持单条上传与删除（删云端+小程序端），均需二次确认。
+  - 证据（草案）：`tests/test_asset_cloud_actions.py::test_frontend_cloud_actions_registered`、`tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend`

@@ -70,6 +70,26 @@ def shas_from_deleted_marks(marks: Iterable[dict]) -> list[str]:
     return out
 
 
+def append_deleted_marks(marks: Iterable[dict], entries: Iterable[dict]) -> tuple[list[dict], int]:
+    """ASSETCLOUD-BR-002：追加云端删除标记（按 sha 去重），返回 (标记列表, 新增条数)。
+
+    工作台删除时写入，供小程序端 refreshWorksFromCloud 按 sha 过滤防复活。
+    """
+    result = [dict(m or {}) for m in (marks or [])]
+    seen = {str((m or {}).get("sha", "")).lower() for m in result}
+    added = 0
+    for entry in entries or []:
+        sha = str((entry or {}).get("sha", "")).lower()
+        if not sha or sha in seen:
+            continue
+        seen.add(sha)
+        result.append(dict(entry))
+        added += 1
+    if len(result) > 2000:
+        result = result[-2000:]
+    return result, added
+
+
 def consume_deleted_marks(marks: Iterable[dict], shas: Iterable[str]) -> tuple[list[dict], int]:
     """PERMDEL-BR-002/003：消费（移除）已永久删除的 sha 标记。
 

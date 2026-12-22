@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from nail_media.service.cloud.export_manifest import load_manifest_rows
 from nail_media.service.cloud.works_manifest import (
+    append_deleted_marks,
     build_works_payload,
     consume_deleted_marks,
     load_source_works,
@@ -39,6 +40,17 @@ class CloudUploadInput(BaseModel):
     dry_run: bool = True
     confirm_authorized: bool = False
     limit: int = Field(default=10, ge=1, le=500)
+    # ASSETCLOUD-BR-001：指定 sha 列表时只上传这些素材（单条/批量）；
+    # 不传则走全量 + limit 的既有行为（向后兼容）。
+    shas: list[str] = Field(default_factory=list, max_length=500)
+
+
+class AssetDeleteInput(BaseModel):
+    shas: list[str] = Field(default_factory=list, max_length=500)
+    dry_run: bool = True
+    confirm_authorized: bool = False
+    # 默认同时删云端对象；关闭时只做端上下架（删清单+打标）
+    delete_objects: bool = True
 
 
 class CloudDeleteInput(BaseModel):
@@ -215,6 +227,92 @@ def run_permanent_delete(
     }
 
 
+def _cloud_keys_for_shas(works: list[dict], shas: set[str]) -> list[str]:
+    """从权威源作品的 images URL 提取这些 sha 对应的云端 key（nails/ 前缀）。"""
+    keys: list[str] = []
+    for w in works or []:
+        item_shas = {
+            s for url in (w.get("images") or [])
+            if (s := sha_from_image_url(url)) is not None
+        }
+        if not (item_shas & shas):
+            continue
+        for url in (w.get("images") or []):
+            sha = sha_from_image_url(url)
+            if sha in shas:
+                # 从 URL 路径取 nails/ 起始的 key
+                marker = "/nails/"
+                idx = (url or "").find(marker)
+                if idx >= 0:
+                    key = url[idx + 1:].split("?")[0]
+                    if key.startswith(PREFIX) and key not in keys:
+                        keys.append(key)
+    return keys
+
+
+def run_delete_assets(
+    shas: list[str], *, authorized: bool, dry_run: bool, delete_objects: bool = True,
+) -> dict:
+    """ASSETCLOUD-BR-002：从工作台按 sha 删除素材，覆盖云端 + 小程序端。
+
+    1) 从权威源剔除作品、重发 meta/works.json（小程序下次启动即下架）。
+    2) 追加 meta/deleted_marks.json（小程序本地按 sha 过滤，防止旧清单复活）。
+    3) 删除 nails/ 云端对象（可关闭，仅做端上下架）。
+    dry-run 只预览不写；真实执行必须 authorized。测试用 monkeypatch 替换本函数。
+    """
+    if not dry_run and not authorized:
+        raise PermissionError("真实删除需显式授权（authorized=True）")
+    targets = sorted({str(s).lower() for s in shas if s})
+    if not targets:
+        raise ValueError("未提供要删除的 sha")
+
+    source_path = _source_path()
+    source_works = load_source_works(str(source_path))
+    kept, removed = remove_works_by_sha(source_works, targets)
+    target_set = set(targets)
+    candidate_keys = _cloud_keys_for_shas(source_works, target_set)
+    if dry_run:
+        return {
+            "dry_run": True, "would_delete_cloud": len(candidate_keys) if delete_objects else 0,
+            "would_remove_works": removed, "would_mark": len(targets), "written": False,
+        }
+
+    # 真实：写回权威源并重发 works.json
+    source_path.write_text(json.dumps(kept, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    client = _build_client()
+    pub = publish_works(client, build_works_payload(kept), "meta/works.json",
+                        authorized=authorized, dry_run=False)
+
+    # 删除云端对象（只删远端仍存在的）
+    deleted_objects = 0
+    if delete_objects and candidate_keys:
+        remote = set(client.list_keys(PREFIX))
+        existing = [k for k in candidate_keys if k in remote]
+        if existing:
+            dr = delete_keys(existing, client, DeleteConfig(
+                dry_run=False, authorized=authorized,
+                prefix_whitelist=PREFIX, limit=0,
+            ))
+            deleted_objects = dr.deleted
+
+    # 追加删除标记（小程序端按 sha 过滤防复活）
+    marks = fetch_deleted_marks()
+    entries = [{
+        "sha": sha,
+        "key": candidate_keys[i] if i < len(candidate_keys) else "",
+        "deletedAt": int(__import__("time").time() * 1000),
+        "operator": "workbench",
+    } for i, sha in enumerate(targets)]
+    updated_marks, marked = append_deleted_marks(marks, entries)
+    put_json(client, MARKS_KEY, updated_marks)
+
+    return {
+        "dry_run": False, "deleted_cloud": deleted_objects,
+        "removed_works": removed, "remaining_works": len(kept),
+        "marked": marked, **pub,
+    }
+
+
 def register(app: FastAPI, ctx) -> None:
     @app.get("/api/cloud/status")
     def cloud_status():
@@ -239,6 +337,17 @@ def register(app: FastAPI, ctx) -> None:
                 raise HTTPException(403, "真实上传需显式确认已授权")
         db, image_dir = _paths(ctx)
         rows = load_manifest_rows(db, image_dir)
+        # ASSETCLOUD-BR-001：指定 shas 时只上传这些素材（单条/批量），顺序按请求；
+        # 不传时保持全量 + limit 的既有行为。未知 sha 静默忽略。
+        if body.shas:
+            by_sha = {str(r.get("sha256", "")).lower(): r for r in rows}
+            rows = []
+            seen: set[str] = set()
+            for raw in body.shas:
+                s = str(raw).lower()
+                if s and s in by_sha and s not in seen:
+                    rows.append(by_sha[s])
+                    seen.add(s)
         config = UploaderConfig(dry_run=body.dry_run, limit=body.limit)
         result = run_upload(rows, config)
         return {
@@ -354,6 +463,27 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(400, "未提供要永久删除的 sha")
         try:
             return run_permanent_delete(
+                body.shas,
+                authorized=body.confirm_authorized,
+                dry_run=body.dry_run,
+                delete_objects=body.delete_objects,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    @app.post("/api/cloud/delete-assets")
+    def cloud_delete_assets(body: AssetDeleteInput, request: Request):
+        """ASSETCLOUD-BR-002：按 sha 删除素材，覆盖云端 + 小程序端（两侧同步下架）。"""
+        if not body.dry_run:
+            ctx.check_write(request)
+            if not body.confirm_authorized:
+                raise HTTPException(403, "真实删除需显式确认已授权")
+        if not body.shas:
+            raise HTTPException(400, "未提供要删除的 sha")
+        try:
+            return run_delete_assets(
                 body.shas,
                 authorized=body.confirm_authorized,
                 dry_run=body.dry_run,

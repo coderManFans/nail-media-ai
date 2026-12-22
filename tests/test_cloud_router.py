@@ -130,13 +130,13 @@ def test_upload_respects_limit(client, monkeypatch):
     assert resp.json()["would_upload"] == 2
 
 
-# --- CLOUD-BR-004 菜单页已注册（静态契约）---
+# --- CLOUD-BR-004 云端上传入口已并入素材管理（静态契约）---
 def test_cloud_menu_registered_in_frontend():
-    """云端上传页须在前端菜单注册并挂载，否则用户看不到入口。"""
+    """云端上传能力已并入素材管理页，独立菜单移除，组件仍被挂载。"""
     from pathlib import Path
     frontend = Path(__file__).resolve().parent.parent / "frontend" / "src"
     ws = (frontend / "composables" / "useWorkspace.ts").read_text(encoding="utf-8")
-    app = (frontend / "App.vue").read_text(encoding="utf-8")
-    assert "云端上传" in ws
-    assert "CloudUpload" in app and "云端上传" in app
+    media = (frontend / "views" / "Media.vue").read_text(encoding="utf-8")
+    assert "'云端上传'" not in ws          # 独立菜单已移除
+    assert "CloudUpload" in media          # 组件嵌在素材管理页
     assert (frontend / "views" / "CloudUpload.vue").is_file()

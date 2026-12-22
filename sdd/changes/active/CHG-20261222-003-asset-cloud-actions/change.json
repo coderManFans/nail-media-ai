@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261222-003-asset-cloud-actions",
+  "title": "素材管理集成云端上传与单条/批量删除",
+  "status": "verified",
+  "base_commit": "8d0846e27cb88a7e5f6c81841f764592b4f97f44",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "ASSETCLOUD-BR-001",
+    "ASSETCLOUD-BR-002",
+    "ASSETCLOUD-BR-003",
+    "ASSETCLOUD-BR-004"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "按用户要求把独立的「云端上传」能力并入素材管理页：菜单移除，素材管理页底部嵌入 CloudUpload 组件（保留上传与删除标记管理）。素材列表改为表格，支持勾选批量上传/删除与每行单条上传/删除；详情弹窗增加单条上传与删除（删云端+小程序端）。后端 /api/cloud/upload 增加可选 shas 参数支持单条/批量（不传保持全量，向后兼容）；新增 /api/cloud/delete-assets 按 sha 删除：删 nails/ 云端对象 + 从权威源剔除并重发 works.json + 追加 deleted_marks 标记（小程序端按 sha 过滤防复活），dry-run 与写保护+显式授权闸门齐备。HTTP 契约 47→48。不含真实云端删除/上传（默认 dry-run 与显式授权才写）。"
+}

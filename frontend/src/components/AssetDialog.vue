@@ -3,7 +3,7 @@ import {computed, ref} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
 import {zh} from '../labels'
 
-const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl} = useWorkspace()
+const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl, cloudBusy, cloudUpload, cloudDeleteAssets} = useWorkspace()
 const viewerUrl = ref('')
 
 // 只读/技术字段只在下方信息区展示；值仍保留在 formTags 中，保存时不丢失、不覆盖。
@@ -112,6 +112,8 @@ const styleEvidenceRows = computed(() => {
     </template>
     <template #footer>
       <el-button @click="selected=null">取消</el-button>
+      <el-button :loading="cloudBusy" :disabled="!selected" @click="cloudUpload(selected?[selected.image_sha]:[])">上传到云端</el-button>
+      <el-button type="danger" plain :loading="cloudBusy" :disabled="!selected" @click="cloudDeleteAssets(selected?[selected.image_sha]:[])">删除云端与小程序端</el-button>
       <el-button type="primary" :loading="busy" @click="saveReview">保存人工标签</el-button>
     </template>
   </el-dialog>
