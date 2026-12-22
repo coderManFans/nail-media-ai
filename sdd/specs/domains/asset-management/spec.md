@@ -71,3 +71,11 @@
   - 证据（草案）：`tests/test_admin_cloud_delete.py::test_store_filters_deleted_sha_on_refresh`、`tests/test_admin_cloud_delete.py::test_admin_delete_calls_cloud_function`
 - DELCLOUD-BR-004 工作台可拉取 meta/deleted_marks.json 剔除权威源 config/works-source.json 中已删作品，dry-run 默认不写。
   - 证据（草案）：`tests/test_admin_cloud_delete.py::test_workbench_sync_removes_marked_works`、`tests/test_admin_cloud_delete.py::test_workbench_sync_dry_run_no_write`
+- PERMDEL-BR-001 工作台删除视为永久删除：真实删除经写保护与显式授权，删云端对象后联动剔除权威源并重发 works.json，小程序下次启动即下架，免重新提审。
+  - 证据（草案）：`tests/test_cloud_delete_sync.py::test_sync_real_delete_requires_authorization`、`tests/test_cloud_delete_sync.py::test_sync_only_removes_deleted_keys_not_failed_or_rejected`
+- PERMDEL-BR-002 工作台从公有读直链拉取云端删除标记，去重并忽略无效 sha，标出权威源中尚未永久删除的作品。
+  - 证据（草案）：`tests/test_workbench_permanent_delete.py::test_deleted_marks_endpoint_returns_pending`、`tests/test_workbench_permanent_delete.py::test_pending_works_only_matches_authoritative_source`
+- PERMDEL-BR-003 永久删除须经写保护与显式授权；dry-run 只预览不写；真实执行剔除权威源、重发 works.json、清理云端残留对象并消费已处理标记。
+  - 证据（草案）：`tests/test_workbench_permanent_delete.py::test_permanent_delete_dry_run_does_not_write`、`tests/test_workbench_permanent_delete.py::test_permanent_delete_requires_authorization`、`tests/test_workbench_permanent_delete.py::test_permanent_delete_real_writes_and_deletes`
+- PERMDEL-BR-004 前端展示删除标记与待永久删除作品，真实永久删除须二次确认，并结构化展示剔除数、消费标记数与云端残留清理数。
+  - 证据（草案）：`tests/test_workbench_permanent_delete.py::test_frontend_permanent_delete_ui_registered`

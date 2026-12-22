@@ -29,6 +29,29 @@ type DeleteResult = {
   failed: {key?: string; error?: string}[]
   manifest_sync?: ManifestSync
 }
+type PendingMark = {
+  sha: string
+  key: string
+  work: {id: string; title: string; images?: string[]}
+}
+type MarksData = {
+  configured: boolean
+  marks_count: number
+  deleted_shas: string[]
+  pending_count: number
+  pending: PendingMark[]
+  hint?: string
+}
+type PermResult = {
+  dry_run: boolean
+  would_remove_works?: number
+  removed_works?: number
+  remaining_works: number
+  consumed_marks?: number
+  deleted_objects?: number
+  written?: boolean
+  key?: string
+}
 
 const status = ref<Status>({configured: false, eligible_count: 0, required_env: []})
 const result = ref<Result | null>(null)
@@ -50,6 +73,17 @@ const deleteResult = ref<DeleteResult | null>(null)
 const deleteBusy = ref(false)
 const deleteError = ref('')
 const visibleObjects = computed(() => onlyOrphans.value ? objects.value.filter(o => o.orphan) : objects.value)
+
+// 小程序后台删除标记 + 永久删除
+const marks = ref<MarksData>({configured: false, marks_count: 0, deleted_shas: [], pending_count: 0, pending: []})
+const marksBusy = ref(false)
+const marksError = ref('')
+const selectedShas = ref<string[]>([])
+const permAuthorized = ref(false)
+const permDeleteObjects = ref(true)
+const permResult = ref<PermResult | null>(null)
+const permBusy = ref(false)
+const permError = ref('')
 
 async function request(path: string, options?: RequestInit) {
   const r = await fetch('/api' + path, options)
@@ -130,7 +164,51 @@ async function runDelete(dryRun: boolean) {
   finally { deleteBusy.value = false }
 }
 
-onMounted(loadStatus)
+async function loadDeletedMarks() {
+  marksBusy.value = true; marksError.value = ''
+  try {
+    marks.value = await request('/cloud/deleted-marks')
+    selectedShas.value = []
+  } catch (e) { marksError.value = String(e) }
+  finally { marksBusy.value = false }
+}
+
+async function runPermanentDelete(dryRun: boolean) {
+  if (!selectedShas.value.length) {
+    permError.value = '请先勾选要永久删除的标记作品'
+    return
+  }
+  if (!dryRun && !permAuthorized.value) {
+    permError.value = '请先勾选「我已确认有权永久删除这些作品」'
+    return
+  }
+  if (!dryRun) {
+    try {
+      await ElMessageBox.confirm(
+        '即将永久删除 ' + selectedShas.value.length + ' 个作品：剔除权威源并重发云端清单，小程序下次打开即下架，此操作不可撤销。确认继续？',
+        '二次确认：永久删除',
+        {type: 'warning', confirmButtonText: '确认永久删除', cancelButtonText: '取消'},
+      )
+    } catch { return }
+  }
+  permBusy.value = true; permError.value = ''
+  try {
+    permResult.value = await request('/cloud/permanent-delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        shas: selectedShas.value,
+        dry_run: dryRun,
+        confirm_authorized: permAuthorized.value,
+        delete_objects: permDeleteObjects.value,
+      }),
+    })
+    if (!dryRun) await loadDeletedMarks()
+  } catch (e) { permError.value = String(e) }
+  finally { permBusy.value = false }
+}
+
+onMounted(() => { loadStatus(); loadDeletedMarks() })
 </script>
 
 <template>
@@ -234,6 +312,42 @@ onMounted(loadStatus)
       </div>
     </div>
   </div>
+
+  <div class="perm-zone">
+    <h4>小程序后台删除标记 · 永久删除</h4>
+    <p class="delete-note">美甲师在小程序后台删除时，云端图片与作品清单已即时下架，并写入删除标记。这里同步标记后可永久删除：从本地权威源剔除并重发云端清单，标记消费后不再显示为待处理。永久删除不可撤销。</p>
+    <el-alert v-if="marksError" :title="marksError" type="error" show-icon :closable="false"/>
+    <div class="actions">
+      <el-button :loading="marksBusy" @click="loadDeletedMarks">刷新删除标记</el-button>
+    </div>
+    <p v-if="marks.hint" class="delete-note">{{ marks.hint }}</p>
+    <p class="delete-note">云端标记 <b>{{ marks.marks_count }}</b> 条 · 待永久删除 <b>{{ marks.pending_count }}</b> 个作品</p>
+    <div v-if="marks.pending.length" class="controls">
+      <el-checkbox v-model="permDeleteObjects">同时清理云端残留图片</el-checkbox>
+      <el-checkbox v-model="permAuthorized">我已确认有权永久删除这些作品</el-checkbox>
+    </div>
+    <div v-if="marks.pending.length" class="actions">
+      <el-button :loading="permBusy" @click="runPermanentDelete(true)">预览永久删除（dry-run）</el-button>
+      <el-button :loading="permBusy" type="danger" @click="runPermanentDelete(false)">永久删除</el-button>
+    </div>
+    <el-table v-if="marks.pending.length" :data="marks.pending" size="small" max-height="320" @selection-change="(rows: PendingMark[]) => selectedShas = rows.map(r => r.sha)">
+      <el-table-column type="selection" width="42"/>
+      <el-table-column prop="work.title" label="待永久删除作品" min-width="180"/>
+      <el-table-column prop="work.id" label="作品 ID" min-width="140"/>
+      <el-table-column prop="sha" label="SHA256" min-width="180"/>
+    </el-table>
+    <div v-if="permResult" class="result">
+      <h4>{{ permResult.dry_run ? '永久删除预览结果' : '永久删除结果' }}</h4>
+      <p v-if="permResult.dry_run">将剔除 <b>{{ permResult.would_remove_works }}</b> 个作品 · 剩余 <b>{{ permResult.remaining_works }}</b> 个（未写入）</p>
+      <p v-else>
+        已剔除 <b>{{ permResult.removed_works }}</b> 个作品 ·
+        剩余 <b>{{ permResult.remaining_works }}</b> 个 ·
+        消费标记 <b>{{ permResult.consumed_marks }}</b> 条 ·
+        清理云端残留 <b>{{ permResult.deleted_objects }}</b> 张 ·
+        {{ permResult.written ? 'works.json 已发布' : '清单未发布' }}
+      </p>
+    </div>
+  </div>
 </div>
 </template>
 
@@ -247,7 +361,8 @@ onMounted(loadStatus)
 .result h4{margin:0 0 10px}
 .fail-list{margin:8px 0 0;padding-left:20px;color:#c0392b;font-size:12px}
 .delete-zone{margin-top:28px;padding-top:20px;border-top:1px solid #e5e7eb}
-.delete-zone h4{margin:0 0 8px}
+.perm-zone{margin-top:28px;padding-top:20px;border-top:1px solid #e5e7eb}
+.delete-zone h4,.perm-zone h4{margin:0 0 8px}
 .delete-note{color:#6b7280;font-size:12px;line-height:1.6;margin:6px 0}
 .sync-result{margin-top:12px;padding:10px 12px;background:#eef7f0;border-radius:8px;color:#276749;font-size:13px}
 </style>

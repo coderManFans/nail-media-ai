@@ -154,4 +154,5 @@ def test_api_routes_are_split_into_router_modules():
     # 采集侧新增平台登录能力：查询状态 + 拉起扫码登录 + 取消登录（共 3 个）。
     # CHG-20261221-002 云端上传新增 2 个操作（status + upload）。
     # CHG-20261221-003 云端删除新增 2 个操作（objects + delete）。
-    assert len(operations) == 45, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261222-002 工作台删除标记同步新增 2 个操作（deleted-marks + permanent-delete）。
+    assert len(operations) == 47, f"HTTP 契约操作数变化：{len(operations)}"

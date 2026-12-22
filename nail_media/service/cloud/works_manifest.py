@@ -70,6 +70,42 @@ def shas_from_deleted_marks(marks: Iterable[dict]) -> list[str]:
     return out
 
 
+def consume_deleted_marks(marks: Iterable[dict], shas: Iterable[str]) -> tuple[list[dict], int]:
+    """PERMDEL-BR-002/003：消费（移除）已永久删除的 sha 标记。
+
+    同一 sha 可能有多条来源不同的标记（小程序后台删除 + 工作台删除），全部移除。
+    返回 (保留标记列表, 移除条数)。
+    """
+    target = {str(s).lower() for s in shas if s}
+    kept: list[dict] = []
+    removed = 0
+    for m in marks or []:
+        sha = str((m or {}).get("sha", "")).lower()
+        if sha in target:
+            removed += 1
+        else:
+            kept.append(dict(m or {}))
+    return kept, removed
+
+
+def works_pending_permanent_delete(works: Iterable[dict], shas: Iterable[str]) -> list[dict]:
+    """PERMDEL-BR-002：返回权威源中命中删除标记、尚未永久删除的作品。
+
+    与 remove_works_by_sha 的匹配语义一致（sha 命中任一 images URL 即命中），
+    但保留作品完整字段供前端展示。
+    """
+    target = {str(s).lower() for s in shas if s}
+    pending: list[dict] = []
+    for w in works or []:
+        item_shas = {
+            s for url in (w.get("images") or [])
+            if (s := sha_from_image_url(url)) is not None
+        }
+        if target & item_shas:
+            pending.append(dict(w))
+    return pending
+
+
 def load_source_works(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
