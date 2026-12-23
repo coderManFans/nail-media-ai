@@ -127,12 +127,16 @@ def test_editing_view_has_three_panes_and_stops_polling_on_unmount():
 def test_compare_viewer_uses_two_real_images_in_shared_coordinates():
     source = read("components/editing/CompareViewer.vue")
     template = template_of(source)
-    assert template.count(":src=\"originalUrl\"") == 1
-    assert ":src=\"derivativeUrl\"" in template
+    # 默认左右并排两张独立图片 + 可切滑杆分屏，两处都使用真实图片地址
+    assert template.count(":src=\"originalUrl\"") == 2
+    assert template.count(":src=\"derivativeUrl\"") == 2
+    assert "compare-side" in template and "side-panel" in template
     assert "compare-stage" in template and "compare-layer" in template
     assert "clipPath" in source and "inset(0 0 0" in source
     assert "Math.round(zoom.value * 100) + '%'" in source
     assert "zoom = ref(1)" in source                       # 初始不加缩放
+    assert "ref<'side' | 'split'>('side')" in source      # 默认并排模式
+    assert "左右并排" in template and "滑杆分屏" in template
     assert "两张图同步" in template
     assert "还没有成品" in template
 

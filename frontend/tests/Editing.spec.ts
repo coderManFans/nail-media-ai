@@ -247,18 +247,36 @@ describe('CompareViewer', () => {
     expect(wrapper.findAll('.el-slider').length).toBe(0)
   })
 
-  it('有成品时两张真实图片同坐标系，滑杆只移动成品层裁切，缩放同步作用于两图', async () => {
+  it('有成品默认左右并排两张独立图片，缩放同步作用于两图', async () => {
     const wrapper = mount(CompareViewer, {
       props: {originalUrl: '/api/images/a', derivativeUrl: '/api/editing/derivatives/d1/image'},
     })
-    const images = wrapper.findAll('img')
+    const panels = wrapper.findAll('.side-panel')
+    expect(panels.length).toBe(2)
+    const images = wrapper.findAll('.side-image')
     expect(images.map((i) => i.attributes('src'))).toEqual([
       '/api/images/a', '/api/editing/derivatives/d1/image',
     ])
-    const overlay = wrapper.find('.compare-overlay')
-    expect(overlay.attributes('style')).toContain('inset(0 0 0 50%)')
+    expect(panels[0].find('.side-cap').text()).toBe('原图')
+    expect(panels[1].find('.side-cap').text()).toBe('成品')
+    expect(wrapper.find('.compare-stage').exists()).toBe(false)
+    expect(wrapper.text()).toContain('左右两张独立图片')
+    const sliders = wrapper.findAllComponents({name: 'ElSlider'})
+    expect(sliders.length).toBe(1)
+    await sliders[0].vm.$emit('update:modelValue', 2)
+    expect(wrapper.findAll('.side-image').map((i) => i.attributes('style')))
+      .toEqual(['width: 200%;', 'width: 200%;'])
+  })
+
+  it('切到滑杆分屏后两图同坐标系，滑杆只移动成品层裁切，分界线跟随', async () => {
+    const wrapper = mount(CompareViewer, {
+      props: {originalUrl: '/api/images/a', derivativeUrl: '/api/editing/derivatives/d1/image'},
+    })
+    const splitButton = wrapper.findAll('button').find((b) => b.text() === '滑杆分屏')!
+    await splitButton.trigger('click')
     // 两图都在同一 .compare-stage 容器内（共享坐标与缩放）
     expect(wrapper.find('.compare-stage').findAll('img').length).toBe(2)
+    expect(wrapper.find('.compare-overlay').attributes('style')).toContain('inset(0 0 0 50%)')
     const sliders = wrapper.findAllComponents({name: 'ElSlider'})
     expect(sliders.length).toBe(2)
     // 分界线可见且跟随滑杆，并说明左右各是什么
