@@ -11,15 +11,15 @@
     "task-management"
   ],
   "affected_rules": [
-    "EDIT-BR-001",
-    "EDIT-BR-002",
-    "EDIT-BR-003",
-    "EDIT-BR-004",
-    "EDIT-BR-005",
-    "EDIT-BR-006",
-    "EDIT-BR-007",
-    "EDIT-BR-008",
-    "EDIT-BR-009"
+    "EDIT1-BR-001",
+    "EDIT1-BR-002",
+    "EDIT1-BR-003",
+    "EDIT1-BR-004",
+    "EDIT1-BR-005",
+    "EDIT1-BR-006",
+    "EDIT1-BR-007",
+    "EDIT1-BR-008",
+    "EDIT1-BR-009"
   ],
   "verification": "NOT_RUN",
   "acceptance_scope": "第一期 E01–E09：基线治理、迁移与仓储、工具协议、超分 adapter、任务运行时、API 与审核、发布与删除兼容、工作台、验收与交付。详见 requirements.md 与 acceptance.feature。默认 feature flag 关闭，不触碰原图、作品 ID、互动同步、V3 默认识别策略。"

@@ -1,4 +1,4 @@
-"""EDIT-BR-001：media-editing 领域与规则注册、变更集治理元数据、既有基线记录。
+"""EDIT1-BR-001：media-editing 领域与规则注册、变更集治理元数据、既有基线记录。
 
 这些断言全部是"可重复"的：不联网、不读真实凭证、不需要模型。
 它们守的是三件事——
@@ -20,8 +20,8 @@ BASELINE = CHANGE / "E01-baseline.json"
 MIGRATION = CHANGE / "migration" / "001.sql"
 
 # 现有 validator 的规则 ID 形状：首段与次段只能是字母
-RULE = re.compile(r"^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b", re.M)
-PHASE1_RULES = [f"EDIT-BR-{n:03d}" for n in range(1, 10)]
+RULE = re.compile(r"^\s*-\s+([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", re.M)
+PHASE1_RULES = [f"EDIT1-BR-{n:03d}" for n in range(1, 10)]
 TRACE_STATES = {"gap", "partial", "pending_verification", "verified"}
 
 
@@ -76,11 +76,11 @@ def test_traceability_and_acceptance_cover_every_rule():
     meta = load(CHANGE / "change.json")
     trace = load(CHANGE / "traceability.json")["rules"]
     assert set(trace) == set(meta["affected_rules"]) == set(PHASE1_RULES)
-    tags = set(re.findall(r"@([A-Z]+-[A-Z]+-\d{3})\b", (CHANGE / "acceptance.feature").read_text()))
+    tags = set(re.findall(r"@([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", (CHANGE / "acceptance.feature").read_text()))
     assert tags == set(PHASE1_RULES)
     for rule, item in trace.items():
         assert item["status"] in TRACE_STATES, (rule, item["status"])
-        if rule == "EDIT-BR-001":
+        if rule == "EDIT1-BR-001":
             assert item["status"] == "verified" and item["tests"]
         else:
             # 未实施步骤允许 pending_verification 且暂无测试节点（validator 只给 warning）
@@ -103,7 +103,7 @@ def test_tasks_record_every_phase1_step_and_evidence():
 
 def test_recorded_baseline_is_present_and_reproducible():
     base = load(BASELINE)
-    assert base["rule"] == "EDIT-BR-001"
+    assert base["rule"] == "EDIT1-BR-001"
     assert re.fullmatch(r"[0-9a-f]{40}", base["git"]["head"])
     assert base["http"]["count"] == 50 == len(base["http"]["operations"])
     assert "GET /api/health" in base["http"]["operations"]

@@ -1,6 +1,6 @@
 {
   "rules": {
-    "EDIT-BR-001": {
+    "EDIT1-BR-001": {
       "status": "verified",
       "tests": [
         "tests/test_editing_baseline.py::test_domain_and_rules_are_registered_in_index",
@@ -11,35 +11,35 @@
         "tests/test_editing_baseline.py::test_existing_http_operations_are_all_still_registered"
       ]
     },
-    "EDIT-BR-002": {
+    "EDIT1-BR-002": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-003": {
+    "EDIT1-BR-003": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-004": {
+    "EDIT1-BR-004": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-005": {
+    "EDIT1-BR-005": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-006": {
+    "EDIT1-BR-006": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-007": {
+    "EDIT1-BR-007": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-008": {
+    "EDIT1-BR-008": {
       "tests": [],
       "status": "pending_verification"
     },
-    "EDIT-BR-009": {
+    "EDIT1-BR-009": {
       "tests": [],
       "status": "pending_verification"
     }

@@ -32,14 +32,15 @@
 处理：第一期变更集导入到真实路径 `sdd/changes/active/CHG-20261223-001-media-editing/`；
 领域规格新建 `sdd/specs/domains/media-editing/spec.md`；包目录保留为来源存档，不改动。
 
-**D-02 规则 ID 与现有 validator 不兼容（硬冲突，已按治理要求改元数据）**
+**D-02 规则 ID 与现有 validator 不兼容（硬冲突；已获用户决策「保留原编号」）**
 `sdd/scripts/validate.py` 的规则正则为 `^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b`，首段不允许数字。
 实测 `findall("- EDIT1-BR-001：…")` → `[]`，`findall("- EDIT-BR-001：…")` → `['EDIT-BR-001']`。
 后果：`EDIT1-BR-*` 会被判为"无规则领域"，`change.json` 的 `affected_rules` 全部报 `Invalid affected rule`。
-处理：不改 validator（按 `CODING_AGENT.md`「按照现有 validator 要求调整元数据」），
-第一期规则统一编号 `EDIT-BR-001`–`EDIT-BR-009`（对应包内 `EDIT1-BR-001`–`009`），
-第二期预留 `SEDIT-BR-*`（对应 `EDIT2-BR-*`）。映射写在领域规格与 requirements.md。
-**需人工确认**：若坚持保留 `EDIT1-BR-*` 字面，则必须改 validator 正则（属治理文件变更）。
+**用户 2026-12-23 决策：保留包内编号 `EDIT1-BR-*`。** 因此扩展治理脚本的两处正则：
+`[A-Z]+-[A-Z]+-\d{3}` → `[A-Z][A-Z0-9]*-[A-Z]+-\d{3}`（`sdd/scripts/validate.py` 的 `RULE` 与 acceptance
+标签正则），对全部既有规则 ID 向后兼容（实测 0 error，warnings 与改前一致）。
+这是本期唯一一处治理脚本改动，已获用户授权；`sdd/governance/**`、`sdd/config.json`、
+`governance_revision` 均未改动。
 
 **D-03 traceability 元数据不合法**
 包内 `"status": "planned"` 不在 validator 允许集合 `{gap, partial, pending_verification, verified}`；

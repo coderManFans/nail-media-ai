@@ -4,14 +4,14 @@
 
 | 步骤 | 规则 | 状态 | 证据 |
 |---|---|---|---|
-| E01 基线与治理 | EDIT-BR-001 | PASS（局部） | `evidence/E01.md` |
-| E02 迁移与仓储 | EDIT-BR-002 | NOT_RUN | — |
-| E03 工具与 schema | EDIT-BR-003 | NOT_RUN | — |
-| E04 超分 adapter | EDIT-BR-004 | NOT_RUN | — |
-| E05 任务运行时 | EDIT-BR-005 | NOT_RUN | — |
-| E06 API 与审核 | EDIT-BR-006 | NOT_RUN | — |
-| E07 发布与删除兼容 | EDIT-BR-007 | NOT_RUN | — |
-| E08 工作台 | EDIT-BR-008 | NOT_RUN | — |
-| E09 验收与交付 | EDIT-BR-009 | NOT_RUN | — |
+| E01 基线与治理 | EDIT1-BR-001 | PASS（局部） | `evidence/E01.md` |
+| E02 迁移与仓储 | EDIT1-BR-002 | NOT_RUN | — |
+| E03 工具与 schema | EDIT1-BR-003 | NOT_RUN | — |
+| E04 超分 adapter | EDIT1-BR-004 | NOT_RUN | — |
+| E05 任务运行时 | EDIT1-BR-005 | NOT_RUN | — |
+| E06 API 与审核 | EDIT1-BR-006 | NOT_RUN | — |
+| E07 发布与删除兼容 | EDIT1-BR-007 | NOT_RUN | — |
+| E08 工作台 | EDIT1-BR-008 | NOT_RUN | — |
+| E09 验收与交付 | EDIT1-BR-009 | NOT_RUN | — |
 
 未执行项目全量验证、真实模型或云端发布。本规格生成及 E01 注册不构成业务验收。

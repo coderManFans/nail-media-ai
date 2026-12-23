@@ -1,5 +1,5 @@
 {
-  "rule": "EDIT-BR-001",
+  "rule": "EDIT1-BR-001",
   "recorded_at": "2026-12-23",
   "git": {
     "branch": "feat/media-editing-phase1",
@@ -144,6 +144,6 @@
     "governance_revision": "1.0.0",
     "baseline": "baseline-001",
     "validator_rule_regex": "^\\s*-\\s+([A-Z]+-[A-Z]+-\\d{3})\\b",
-    "rule_id_mapping": "包内 EDIT1-BR-00n -> 项目内 EDIT-BR-00n（validator 不接受首段含数字）"
+    "rule_id_mapping": "包内 EDIT1-BR-00n -> 项目内 EDIT1-BR-00n（validator 不接受首段含数字）"
   }
 }
