@@ -1,4 +1,4 @@
-import {mount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import Media from '../src/views/Media.vue'
 import {useWorkspace} from '../src/composables/useWorkspace'
@@ -16,15 +16,21 @@ function seed(overrides: Record<string, unknown> = {}) {
   workspace.total.value = 1
 }
 
+// 每个用例结束后卸载组件：useWorkspace 是模块级单例，
+// 残留的挂载实例会在下一个用例改数据时重新渲染，触发 element-plus 内部报错。
+enableAutoUnmount(afterEach)
+
 afterEach(() => {
   useWorkspace().items.value = []
   vi.unstubAllGlobals()
 })
 
 describe('Media gallery cards', () => {
-  it('keeps only the image and colour/style tags on the card', () => {
+  it('keeps only the image and colour/style tags on the card', async () => {
     seed()
-    const text = mount(Media).text()
+    const wrapper = mount(Media)
+    await flushPromises()          // 表格行是异步渲染的，同步取 text 会拿到空表体
+    const text = wrapper.text()
     expect(text).toContain('裸粉色')
     expect(text).toContain('猫眼')
     // 采集时间/描述/状态只在素材详情里展示（负责人要求）
@@ -33,20 +39,21 @@ describe('Media gallery cards', () => {
     expect(text).not.toContain('成功')
   })
 
-  it('explains why a card has no tags instead of a generic placeholder', () => {
-    seed({tags: {}})
-    expect(mount(Media).text()).toContain('无颜色/款式信息')
+  it('explains why a card has no tags instead of a generic placeholder', async () => {
+    const textOf = async (overrides: Record<string, unknown> = {}) => {
+      seed(overrides)
+      const wrapper = mount(Media)
+      await flushPromises()
+      const text = wrapper.text()
+      wrapper.unmount()
+      return text
+    }
+    expect(await textOf({tags: {}})).toContain('无颜色/款式信息')
+    expect(await textOf({tags: {}, status: 'pending'})).toContain('待打标签')
+    expect(await textOf({tags: {}, status: 'review'})).toContain('待人工复核')
+    expect(await textOf({tags: {}, status: 'failed'})).toContain('打标失败')
 
-    seed({tags: {}, status: 'pending'})
-    expect(mount(Media).text()).toContain('待打标签')
-
-    seed({tags: {}, status: 'review'})
-    expect(mount(Media).text()).toContain('待人工复核')
-
-    seed({tags: {}, status: 'failed'})
-    expect(mount(Media).text()).toContain('打标失败')
-
-    const text = mount(Media).text()
+    const text = await textOf()
     expect(text).not.toContain(SHA.slice(0, 12))
   })
 })

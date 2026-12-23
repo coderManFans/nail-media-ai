@@ -167,7 +167,13 @@ async function runDelete(dryRun: boolean) {
 async function loadDeletedMarks() {
   marksBusy.value = true; marksError.value = ''
   try {
-    marks.value = await request('/cloud/deleted-marks')
+    const data = await request('/cloud/deleted-marks')
+    // 服务端字段缺失时不能把渲染打断：逐字段兜底（空/未知状态要能正常显示）
+    marks.value = {
+      configured: !!data?.configured, marks_count: data?.marks_count ?? 0,
+      deleted_shas: data?.deleted_shas ?? [], pending_count: data?.pending_count ?? 0,
+      pending: data?.pending ?? [], hint: data?.hint,
+    }
     selectedShas.value = []
   } catch (e) { marksError.value = String(e) }
   finally { marksBusy.value = false }

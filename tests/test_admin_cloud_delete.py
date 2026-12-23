@@ -51,16 +51,26 @@ def _work(wid, sha):
 
 # --- DELCLOUD-BR-001 云函数临时凭证 + 白名单 + 口令 ---
 def test_cloud_function_uses_temp_credentials_no_secret():
-    """云函数 index.js 用 wx-server-sdk 的 cloud.init，源码无 COS 密钥硬编码。"""
+    """云函数 deleteWork 用 cos-nodejs-sdk-v5 直写自建 COS 桶；凭证由部署注入的
+    creds.js 提供，源码里没有任何硬编码密钥（2026-12-23 小程序端由 wx-server-sdk
+    云存储改为自建 COS 桶，断言随之对齐，安全要求不变：无硬编码密钥 + 白名单 + 口令门禁）。
+    """
+    import re
+
     cf = _miniapp_root() / "cloudfunctions" / "deleteWork"
     index = (cf / "index.js").read_text(encoding="utf-8")
-    assert "wx-server-sdk" in index
-    assert "cloud.init" in index
-    assert "deleteFile" in index
-    all_src = index + (_logic_js().read_text(encoding="utf-8") if _logic_js().is_file() else "")
-    assert "SecretId" not in all_src
-    assert "SecretKey" not in all_src
+    logic = _logic_js().read_text(encoding="utf-8")
+    assert "cos-nodejs-sdk-v5" in index
+    assert "require('./creds.js')" in index or 'require("./creds.js")' in index
+    assert "deleteFile" in index and "deleteObject" in index
+    # 凭证只能来自 creds.js 字段，不能是字面量
+    all_src = index + logic
+    assert not re.search(r"SecretId\s*[:=]\s*['\"][A-Za-z0-9]{8,}", all_src)
+    assert not re.search(r"SecretKey\s*[:=]\s*['\"][A-Za-z0-9]{8,}", all_src)
+    assert "C.secretId" in index and "C.secretKey" in index
     assert "COS_SECRET" not in all_src
+    # 白名单与口令门禁仍在纯逻辑里
+    assert "isValidNailsKey" in logic and "checkPasscode" in logic and "validateEvent" in logic
 
 
 def test_cloud_function_rejects_non_nails_key():

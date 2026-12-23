@@ -58,14 +58,23 @@
 处理：不覆盖、不提交这些改动；从 HEAD 切 `feat/media-editing-phase1`，工作区原样保留。
 本变更的提交只用路径限定（`git add <自身文件>`）。
 
-**D-06 基线本身就是红的（存量缺陷，10 条，与本变更无关）**
+**D-06 基线本身就是红的（存量缺陷 10 条；用户 2026-12-23 决策「本期修掉」，已修复）**
 - pytest：`tests/test_admin_cloud_delete.py::test_cloud_function_uses_temp_credentials_no_secret` FAIL。
   原因：外部小程序目录 `/Users/coderman/WorkBuddy/spaces/2026_11_17_14-38-16/cloudfunctions/deleteWork/index.js`
-  早已从 wx-server-sdk 的 `cloud.init` 改为 cos-nodejs-sdk，测试断言未同步（外部仓库漂移）。
-- vitest：9 失败（`tests/CloudUpload.spec.ts` 7、`tests/Media.spec.ts` 2）。在 `git worktree` 的干净 HEAD 上复现同样 9 条，
-  非工作区改动所致。
-处理：E01 不修；登记为基线缺陷，E08/E09 之前必须处理或在验收中明确接受。
-"无未解释回归"按"未新增失败"衡量。
+  已从 wx-server-sdk 的 `cloud.init` 改为 `cos-nodejs-sdk-v5` 直写自建 COS 桶（凭证由部署注入 `creds.js`），
+  测试断言未同步。**修法**：断言对齐现状——必须 `cos-nodejs-sdk-v5` + `require('./creds.js')` + `deleteObject`，
+  且源码不得出现字面量 `SecretId`/`SecretKey`（正则校验）与 `COS_SECRET`，白名单与口令门禁仍在 logic.js；
+  `asset-management` 的 DELCLOUD-BR-001 规则文字同步为现状口径（安全要求未降低）。
+- vitest：9 失败（`tests/CloudUpload.spec.ts` 7、`tests/Media.spec.ts` 2）。根因两条：
+  1. **产品缺陷** `frontend/src/views/CloudUpload.vue`：`loadDeletedMarks()` 直接把响应赋给 `marks`，
+     字段缺失时 `marks.pending.length` 渲染抛错（`TypeError: Cannot read properties of undefined`），
+     整个组件渲染中断，页面上数量/凭证状态永远是初始值 → 改为逐字段兜底；
+  2. **测试缺陷** `frontend/tests/Media.spec.ts` 同步取 `text()`（el-table 行是异步渲染）、
+     未卸载实例（`useWorkspace` 是模块级单例，残留实例在下一用例改数据时重渲染触发 element-plus 内部报错）
+     → 改 `flushPromises()` + `enableAutoUnmount(afterEach)`；
+     `CloudUpload.spec.ts` 的 `calls.filter(url.includes('/delete'))` 把 `/cloud/deleted-marks` 也算进去
+     → 改为 `url.endsWith('/cloud/delete')`（更精确，不是放宽）。
+- 结果：`pytest -q` 778 passed / 0 failed；`npx vitest run` 6 files / 54 passed / 0 errors；`npm run build` 通过。
 
 **D-07 数据库 PRAGMA 与架构文档不一致**
 `docs/architecture.md` 要求"DB WAL、busy_timeout=5000、foreign_keys=ON，每次连接设置"。

@@ -106,7 +106,7 @@ describe('CloudUpload 云端删除入口', () => {
     const preview = buttons.find(b => b.text().includes('预览删除'))!
     await preview.trigger('click')
     await flushPromises()
-    expect(calls.filter(c => c.url.includes('/delete')).length).toBe(0)
+    expect(calls.filter(c => c.url.endsWith('/cloud/delete')).length).toBe(0)
     expect(wrapper.text()).toContain('请先勾选要删除的云端对象')
     wrapper.unmount()
   })
@@ -121,7 +121,7 @@ describe('CloudUpload 云端删除入口', () => {
     const del = buttons.find(b => b.text().includes('确认删除'))!
     await del.trigger('click')
     await flushPromises()
-    expect(calls.filter(c => c.url.includes('/delete')).length).toBe(0)
+    expect(calls.filter(c => c.url.endsWith('/cloud/delete')).length).toBe(0)
     expect(wrapper.text()).toContain('我已确认有权删除')
     wrapper.unmount()
   })
@@ -137,7 +137,7 @@ describe('CloudUpload 云端删除入口', () => {
     const preview = buttons.find(b => b.text().includes('预览删除'))!
     await preview.trigger('click')
     await flushPromises()
-    const deleteCall = calls.find(c => c.url.includes('/delete'))!
+    const deleteCall = calls.find(c => c.url.endsWith('/cloud/delete'))!
     expect(deleteCall.body.sync_manifest).toBe(true)
     expect(wrapper.text()).toContain('作品清单联动')
     expect(wrapper.text()).toContain('将剔除')
