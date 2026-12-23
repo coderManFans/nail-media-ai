@@ -13,7 +13,7 @@
 
 ## E02 迁移与仓储（EDIT1-BR-002）
 
-- [ ] 前置：EDIT1-BR-001 通过；规则 EDIT1-BR-002
+- [x] 前置：EDIT1-BR-001 通过；规则 EDIT1-BR-002
 - 文件：`nail_media/repository/{editing_tasks,editing_runs,asset_derivatives,editing_publications}.py`
 - 实现：迁移备份、事务、幂等、版本、fence 与分页。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_migration.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E02.md`（红灯、绿灯、命令、退出码、commit、风险）。

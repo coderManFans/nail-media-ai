@@ -12,8 +12,32 @@
       ]
     },
     "EDIT1-BR-002": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_migration.py::test_migration_is_additive_backed_up_and_idempotent",
+        "tests/test_editing_migration.py::test_migration_refuses_an_empty_database",
+        "tests/test_editing_migration.py::test_migration_refuses_a_foreign_primary_key",
+        "tests/test_editing_migration.py::test_migration_schema_matches_the_checked_in_script",
+        "tests/test_editing_migration.py::test_migration_holds_the_production_lock",
+        "tests/test_editing_migration.py::test_wal_switch_keeps_the_api_readonly_connection_working",
+        "tests/test_editing_migration.py::test_rollback_requires_confirmation_and_no_publications",
+        "tests/test_editing_migration.py::test_rollback_refuses_when_publications_exist",
+        "tests/test_editing_migration.py::test_recipe_versions_are_allocated_per_name",
+        "tests/test_editing_migration.py::test_recipe_must_end_with_exactly_one_display_export",
+        "tests/test_editing_migration.py::test_concurrent_recipe_versions_do_not_collide",
+        "tests/test_editing_migration.py::test_task_request_key_is_idempotent_and_conflicts_on_other_content",
+        "tests/test_editing_migration.py::test_task_pagination_and_status_filter",
+        "tests/test_editing_migration.py::test_cancel_and_finish_are_state_guarded",
+        "tests/test_editing_migration.py::test_execution_key_is_stable_and_nonce_breaks_it",
+        "tests/test_editing_migration.py::test_duplicate_execution_key_is_refused_unless_forced",
+        "tests/test_editing_migration.py::test_claim_bumps_fence_and_stale_worker_cannot_commit",
+        "tests/test_editing_migration.py::test_expired_lease_recovery_requeues_only_expired_runs",
+        "tests/test_editing_migration.py::test_steps_are_recorded_and_ordered",
+        "tests/test_editing_migration.py::test_derivative_versions_per_source_and_path_safety",
+        "tests/test_editing_migration.py::test_parent_must_belong_to_the_same_source",
+        "tests/test_editing_migration.py::test_review_state_machine_and_publish_lock",
+        "tests/test_editing_migration.py::test_publication_journal_transitions_and_pagination"
+      ]
     },
     "EDIT1-BR-003": {
       "tests": [],

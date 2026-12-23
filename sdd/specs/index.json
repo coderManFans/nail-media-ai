@@ -168,10 +168,18 @@
         "nail_media/repository/catalog.py",
         "nail_media/service/cloud/works_manifest.py",
         "nail_media/task/local_jobs.py",
-        "sdd/changes/active/CHG-20261223-001-media-editing/E01-baseline.json"
+        "sdd/changes/active/CHG-20261223-001-media-editing/E01-baseline.json",
+        "nail_media/repository/editing_common.py",
+        "nail_media/repository/editing_migration.py",
+        "nail_media/repository/editing_tasks.py",
+        "nail_media/repository/editing_runs.py",
+        "nail_media/repository/asset_derivatives.py",
+        "nail_media/repository/editing_publications.py",
+        "sdd/changes/active/CHG-20261223-001-media-editing/migration/001.sql"
       ],
       "test_paths": [
-        "tests/test_editing_baseline.py"
+        "tests/test_editing_baseline.py",
+        "tests/test_editing_migration.py"
       ]
     }
   }

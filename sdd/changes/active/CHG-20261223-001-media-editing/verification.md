@@ -5,7 +5,7 @@
 | 步骤 | 规则 | 状态 | 证据 |
 |---|---|---|---|
 | E01 基线与治理 | EDIT1-BR-001 | PASS（局部） | `evidence/E01.md` |
-| E02 迁移与仓储 | EDIT1-BR-002 | NOT_RUN | — |
+| E02 迁移与仓储 | EDIT1-BR-002 | PASS（局部） | `evidence/E02.md` |
 | E03 工具与 schema | EDIT1-BR-003 | NOT_RUN | — |
 | E04 超分 adapter | EDIT1-BR-004 | NOT_RUN | — |
 | E05 任务运行时 | EDIT1-BR-005 | NOT_RUN | — |
@@ -14,4 +14,4 @@
 | E08 工作台 | EDIT1-BR-008 | NOT_RUN | — |
 | E09 验收与交付 | EDIT1-BR-009 | NOT_RUN | — |
 
-未执行项目全量验证、真实模型或云端发布。本规格生成及 E01 注册不构成业务验收。
+第 1 期为进行中：E01、E02 已有局部证据；E03–E09 未执行。真实模型、用户真机验收与云端发布未执行，不构成业务验收。

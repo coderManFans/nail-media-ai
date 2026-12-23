@@ -30,6 +30,9 @@ ALLOWED_EDGES = {
     ("task", "service"), ("task", "repository"), ("task", "tool"), ("task", "common"),
     ("service", "task"), ("service", "repository"), ("service", "tool"), ("service", "model"), ("service", "common"),
     ("repository", "model"),
+    # ("repository","common")：CHG-20261223-001 编辑域迁移在 repository/editing_migration.py 内
+    # 直接复用 common.production_lock，保证迁移与采集/打标共用同一把生产锁（不复制实现）。
+    ("repository", "common"),
     ("tool", "service"), ("tool", "repository"), ("tool", "model"), ("tool", "common"),
     ("model", "tool"),
 }
