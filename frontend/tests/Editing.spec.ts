@@ -6,7 +6,7 @@ import RecipeEditor from '../src/components/editing/RecipeEditor.vue'
 import PublishPreview from '../src/components/editing/PublishPreview.vue'
 import DerivativeReview from '../src/components/editing/DerivativeReview.vue'
 import RunTimeline from '../src/components/editing/RunTimeline.vue'
-import {useEditing, POLL_INTERVAL_MS, TERMINAL_TASK_STATES} from '../src/composables/useEditing'
+import {recipeScaleHint, useEditing, POLL_INTERVAL_MS, TERMINAL_TASK_STATES} from '../src/composables/useEditing'
 import {EditingApiError, previewPublish} from '../src/api/editing'
 
 const DIALOG_STUB = {global: {stubs: {'el-dialog': {template: '<div class="dialog-stub"><slot/></div>'}}}}
@@ -216,6 +216,32 @@ describe('useEditing', () => {
     expect(state.recipeSteps.value.map((s) => s.tool)).toEqual(['quality_inspect', 'display_export'])
   })
 
+  it('差异提示：超分后被导出上限缩回原尺寸、或未裁剪缩放超分时提示', () => {
+    const srSteps = [
+      {tool: 'quality_inspect', params: {}},
+      {tool: 'super_resolution', params: {scale: 2}},
+      {tool: 'sharpen', params: {amount: 2}},
+      {tool: 'display_export', params: {format: 'png', quality: 100, max_side: 1024}},
+    ]
+    const warn = recipeScaleHint(srSteps, 720, 960)
+    expect(warn).toContain('1024')
+    expect(warn).toContain('1920')
+    expect(warn).toContain('缩回')
+    const okSteps = srSteps.map((s) => s.tool === 'display_export'
+      ? {...s, params: {...s.params, max_side: 1920}} : s)
+    expect(recipeScaleHint(okSteps, 720, 960)).toBe('')
+    const plain = [
+      {tool: 'quality_inspect', params: {}},
+      {tool: 'sharpen', params: {amount: 0.5}},
+      {tool: 'display_export', params: {format: 'webp', quality: 85, max_side: 1024}},
+    ]
+    expect(recipeScaleHint(plain, 720, 960)).toContain('差异会很小')
+    const resized = plain.map((s) => s.tool === 'display_export'
+      ? {...s, params: {...s.params, max_side: 512}} : s)
+    expect(recipeScaleHint(resized, 720, 960)).toBe('')
+    expect(recipeScaleHint(plain)).toBe('')                // 未知原图尺寸不胡乱提示
+  })
+
   it('方案校验：首步质量检查、末步唯一导出', () => {
     const state = useEditing()
     expect(state.recipeProblem([
@@ -257,8 +283,8 @@ describe('CompareViewer', () => {
     expect(images.map((i) => i.attributes('src'))).toEqual([
       '/api/images/a', '/api/editing/derivatives/d1/image',
     ])
-    expect(panels[0].find('.side-cap').text()).toBe('原图')
-    expect(panels[1].find('.side-cap').text()).toBe('成品')
+    expect(panels[0].find('.side-cap').text()).toContain('原图')
+    expect(panels[1].find('.side-cap').text()).toContain('成品')
     expect(wrapper.find('.compare-stage').exists()).toBe(false)
     expect(wrapper.text()).toContain('左右两张独立图片')
     const sliders = wrapper.findAllComponents({name: 'ElSlider'})

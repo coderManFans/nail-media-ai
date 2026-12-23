@@ -139,6 +139,7 @@ def test_compare_viewer_uses_two_real_images_in_shared_coordinates():
     assert "左右并排" in template and "滑杆分屏" in template
     assert "两张图同步" in template
     assert "还没有成品" in template
+    assert "originalMeta" in source and "derivativeMeta" in source
 
 
 def test_recipe_editor_structured_params_and_unavailable_tool_blocked():

@@ -5,7 +5,7 @@
  */
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
-import {useEditing} from '../composables/useEditing'
+import {recipeScaleHint, useEditing} from '../composables/useEditing'
 import {editingImageUrl, type EditingDerivative} from '../api/editing'
 import CompareViewer from '../components/editing/CompareViewer.vue'
 import RecipeEditor from '../components/editing/RecipeEditor.vue'
@@ -52,6 +52,13 @@ const outputEstimate = computed(() => {
   return '预计输出：' + parts.join(' · ')
 })
 const selectedAsset = computed(() => assets.value.find((item) => item.image_sha === selectedSha.value) || null)
+const scaleHint = computed(() => recipeScaleHint(
+  recipeSteps.value, Number(selectedAsset.value?.width) || undefined,
+  Number(selectedAsset.value?.height) || undefined))
+const originalMeta = computed(() => selectedAsset.value
+  ? `${selectedAsset.value.width}×${selectedAsset.value.height}` : '')
+const derivativeMeta = computed(() => selectedDerivative.value
+  ? `${selectedDerivative.value.width}×${selectedDerivative.value.height} · 第 ${selectedDerivative.value.version} 版` : '')
 const originalUrl = computed(() => selectedSha.value ? imageUrl(selectedSha.value) : '')
 const derivativeUrl = computed(() => selectedDerivativeId.value ? editingImageUrl(selectedDerivativeId.value) : '')
 const processingCount = computed(() =>
@@ -146,7 +153,8 @@ watch(() => props.refreshKey, () => { void refreshAll() })
           </div>
           <el-empty v-if="!selectedSha" description="从左侧选择一张素材开始加工"/>
           <template v-else>
-            <CompareViewer :original-url="originalUrl" :derivative-url="derivativeUrl || undefined"/>
+            <CompareViewer :original-url="originalUrl" :derivative-url="derivativeUrl || undefined"
+                           :original-meta="originalMeta" :derivative-meta="derivativeMeta"/>
             <div v-if="derivativesTotal > 0" class="review-block">
               <h4 class="block-title">版本与审核（共 {{ derivativesTotal }} 个成品）</h4>
               <DerivativeReview :derivatives="derivatives" :selected-id="selectedDerivativeId"
@@ -180,6 +188,8 @@ watch(() => props.refreshKey, () => { void refreshAll() })
           <el-alert v-if="recipeError" :title="recipeError" type="error" show-icon :closable="false"/>
           <RecipeEditor v-model="recipeSteps" :tools="tools"/>
           <p class="estimate">{{ outputEstimate }}</p>
+          <el-alert v-if="scaleHint" class="scale-hint" type="warning" show-icon :closable="false"
+                    :title="scaleHint"/>
           <el-alert v-if="pendingSources.length" type="info" show-icon :closable="false"
                     :title="'已从素材管理选中 ' + pendingSources.length + ' 张素材，点击开始加工将一起提交'"/>
           <el-button type="primary" class="run-btn" :loading="submitBusy" :disabled="submitBusy"
@@ -225,6 +235,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
 .empty-hint{margin:0}
 .recipe-head{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .recipe-hint{margin:0 0 8px;font-size:12px;line-height:1.5}
+.scale-hint{margin-bottom:8px}
 .run-btn{width:100%}
 .estimate{margin:0;font-size:12px;color:#625a6b;background:#f6f4f8;border-radius:8px;padding:8px 10px}
 @media(max-width:1180px){.editing-grid{grid-template-columns:1fr}.recipe-head{grid-template-columns:1fr}}

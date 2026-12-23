@@ -253,6 +253,33 @@ function selectRecipe(recipeId: string): void {
   }
 }
 
+/** 成品与原图差异提示：避免"超分后又被导出上限缩回原尺寸"等看不出效果的参数组合。 */
+export function recipeScaleHint(
+  steps: RecipeStep[], width?: number, height?: number,
+): string {
+  const exportStep = steps.find((s) => s.tool === 'display_export')
+  if (!exportStep) return ''
+  const exportMax = Number(exportStep.params.max_side ?? 1024)
+  const sr = steps.find((s) => s.tool === 'super_resolution')
+  const scale = sr ? Number(sr.params.scale ?? 2) : 0
+  const resize = steps.find((s) => s.tool === 'resize')
+  const hasCrop = steps.some((s) => s.tool === 'crop')
+  const originalLong = width && height ? Math.max(width, height) : 0
+  if (scale && originalLong) {
+    let longSide = resize ? Math.min(originalLong, Number(resize.params.max_side ?? originalLong)) : originalLong
+    longSide = Math.round(longSide * scale)
+    if (exportMax < longSide) {
+      return `导出长边上限 ${exportMax} 小于超分后的 ${longSide} 像素，成品会被缩回接近原图尺寸，几乎看不出超分效果；` +
+        `建议把导出长边上限调到 ${longSide} 或更大`
+    }
+  }
+  if (originalLong && !scale && !resize && !hasCrop && exportMax >= originalLong) {
+    return `当前方案未裁剪、未缩放也未超分，导出尺寸与原图相同（${width}×${height}），` +
+      '只做画质处理时左右差异会很小；想看出明显变化可加「裁剪」或调小「导出长边上限」'
+  }
+  return ''
+}
+
 function recipeProblem(steps: RecipeStep[]): string {
   if (!steps.length) return '至少需要一步处理'
   if (steps[0].tool !== 'quality_inspect') return '第一步必须是质量检查'

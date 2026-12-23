@@ -12,6 +12,8 @@ const props = defineProps<{
   derivativeUrl?: string
   originalAlt?: string
   derivativeAlt?: string
+  originalMeta?: string
+  derivativeMeta?: string
 }>()
 
 const mode = ref<'side' | 'split'>('side')
@@ -28,14 +30,14 @@ const sideImageStyle = computed(() => ({width: Math.round(zoom.value * 100) + '%
     <!-- 左右并排：两张独立图片 -->
     <div v-if="mode === 'side'" class="compare-side">
       <figure class="side-panel">
-        <figcaption class="side-cap">原图</figcaption>
+        <figcaption class="side-cap">原图<span v-if="originalMeta" class="side-meta">{{ originalMeta }}</span></figcaption>
         <div class="side-scroll">
           <img class="side-image" :style="sideImageStyle" :src="originalUrl"
                :alt="originalAlt || '原图'" draggable="false"/>
         </div>
       </figure>
       <figure v-if="hasDerivative" class="side-panel">
-        <figcaption class="side-cap">成品</figcaption>
+        <figcaption class="side-cap">成品<span v-if="derivativeMeta" class="side-meta">{{ derivativeMeta }}</span></figcaption>
         <div class="side-scroll">
           <img class="side-image" :style="sideImageStyle" :src="derivativeUrl"
                :alt="derivativeAlt || '成品图'" draggable="false"/>
@@ -72,6 +74,9 @@ const sideImageStyle = computed(() => ({width: Math.round(zoom.value * 100) + '%
       <el-slider v-model="zoom" :min="1" :max="3" :step="0.1" aria-label="对比缩放"/>
       <p v-if="mode === 'side'" class="compare-hint">
         左右两张独立图片：<b>左侧是原图</b>、<b>右侧是成品</b>；拖动缩放会让两张图同步放大。
+        <span v-if="originalMeta || derivativeMeta" class="side-dims">
+          尺寸：原图 {{ originalMeta || '—' }} → 成品 {{ derivativeMeta || '—' }}
+        </span>
       </p>
       <p v-else class="compare-hint">
         同一张照片、同一坐标系：分界线<b>左侧是原图</b>、<b>右侧是成品</b>，拖动滑杆移动分界线即可对齐看细节差异；缩放会让两张图同步放大。
@@ -85,7 +90,9 @@ const sideImageStyle = computed(() => ({width: Math.round(zoom.value * 100) + '%
 .compare-viewer{display:flex;flex-direction:column;gap:12px;min-width:0}
 .compare-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
 .side-panel{margin:0;background:#f3f1f5;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
-.side-cap{font-size:12px;color:#514057;background:#ffffffdd;padding:4px 10px;border-bottom:1px solid #ebe7ee}
+.side-cap{font-size:12px;color:#514057;background:#ffffffdd;padding:4px 10px;border-bottom:1px solid #ebe7ee;display:flex;gap:6px;align-items:center}
+.side-meta{font-size:11px;color:#817989}
+.side-dims{display:block;margin-top:2px}
 .side-scroll{max-height:360px;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
 .side-image{display:block;height:auto;max-width:none;flex:0 0 auto;user-select:none}
 .compare-frame{position:relative;background:#f3f1f5;border-radius:10px;overflow:auto;max-height:460px;display:flex;justify-content:center;align-items:flex-start}
