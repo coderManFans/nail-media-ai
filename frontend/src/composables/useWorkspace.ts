@@ -85,6 +85,10 @@ async function saveReview(){if(!selected.value)return;await action(async()=>{con
 const assetFilters=ref({platform:'',keyword:'',task_id:'',run_id:'',start:'',end:''})
 const total=ref(0),current=ref(1),state=ref(''),q=ref(''),imageText=ref(''),color=ref(''),style=ref(''),shape=ref(''),include=ref(false),selected=ref<Item|null>(null)
 // 素材列表「素材范围」：原始素材 / 加工成品（只读列出已批准成品；功能关闭时不显示入口）
+const VIEW_STORAGE_KEY='nail-media:media-view'
+function initialViewMode():'list'|'cards'{try{return localStorage.getItem(VIEW_STORAGE_KEY)==='cards'?'cards':'list'}catch{return 'list'}}
+const viewMode=ref<'list'|'cards'>(initialViewMode())
+function toggleViewMode(){viewMode.value=viewMode.value==='list'?'cards':'list';try{localStorage.setItem(VIEW_STORAGE_KEY,viewMode.value)}catch{/* 忽略存储不可用，仅影响记忆 */}}
 const mediaScope=ref<'assets'|'derivatives'>('assets')
 const approvedItems=ref<ApprovedDerivative[]>([]),approvedTotal=ref(0),approvedBusy=ref(false),approvedError=ref('')
 const names:Record<string,string>={crawler_assets:'图片素材',video_assets:'视频素材',image_clusters:'图片聚类',image_tags:'标签记录',image_vectors:'视觉向量',tag_review_queue:'复核任务'}
@@ -130,4 +134,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}}

@@ -27,6 +27,8 @@ afterEach(() => {
   workspace.approvedItems.value = []
   workspace.approvedTotal.value = 0
   workspace.approvedError.value = ''
+  workspace.viewMode.value = 'list'
+  try { localStorage.removeItem('nail-media:media-view') } catch { /* jsdom 可用 */ }
   vi.unstubAllGlobals()
 })
 
@@ -215,6 +217,80 @@ describe('material list approved derivatives view', () => {
     const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
     await flushPromises()
     expect(wrapper.html()).not.toContain('加工成品（已通过）')
+    // 仍停留在原始素材列表视图
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(true)
+    expect(useWorkspace().mediaScope.value).toBe('assets')
+  })
+})
+
+describe('material list view mode toggle', () => {
+  it('shows only the table in list mode and only cards after switching', async () => {
+    seed()
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(true)
+    expect(wrapper.find('.gallery').exists()).toBe(false)
+
+    const toggle = wrapper.findAll('button').find((b) => b.text().trim() === '切换为卡片视图')
+    expect(toggle).toBeTruthy()
+    await toggle!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.gallery').exists()).toBe(true)
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(false)
     expect(wrapper.text()).toContain('裸粉色')
+    // 卡片模式不显示依赖勾选的云端批量操作条
+    expect(wrapper.text()).not.toContain('批量上传选中')
+
+    const back = wrapper.findAll('button').find((b) => b.text().trim() === '切换为列表视图')
+    expect(back).toBeTruthy()
+    await back!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(true)
+    expect(wrapper.find('.gallery').exists()).toBe(false)
+    expect(useWorkspace().viewMode.value).toBe('list')
+  })
+
+  it('switches approved derivatives between table and cards and opens compare from card', async () => {
+    const derivative = {
+      id: 'd1', source_sha: SHA, parent_id: null, output_sha: 'e'.repeat(64), version: 2,
+      derivative_type: 'edited', width: 768, height: 1024, file_size: 123456,
+      review_status: 'APPROVED', reviewed_at: '2026-12-23T12:30:24+00:00',
+      recipe_name: '素材列表测试方案', publication_status: null,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      const url = String(input)
+      if (url.includes('/editing/capabilities')) {
+        return {ok: true, json: async () => ({enabled: true, tools: []}), text: async () => '{}'} as any
+      }
+      if (url.includes('/editing/derivatives?')) {
+        return {ok: true, json: async () => ({total: 1, limit: 24, offset: 0, items: [derivative]}),
+                text: async () => '{}'} as any
+      }
+      return {ok: true, json: async () => ({total: 0, items: []}), text: async () => '{}'} as any
+    }))
+    seed()
+    const workspace = useWorkspace()
+    workspace.mediaScope.value = 'derivatives'
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    await workspace.load()
+    await flushPromises()
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(true)
+    expect(wrapper.find('.gallery').exists()).toBe(false)
+
+    await wrapper.findAll('button').find((b) => b.text().trim() === '切换为卡片视图')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.cloud-table-wrap').exists()).toBe(false)
+    const gallery = wrapper.find('.gallery')
+    expect(gallery.exists()).toBe(true)
+    expect(gallery.text()).toContain('第 2 版 · 精修')
+    expect(gallery.text()).toContain('素材列表测试方案')
+    expect(gallery.text()).toContain('已批准')
+
+    await gallery.find('article').trigger('click')
+    await flushPromises()
+    const viewer = wrapper.findComponent({name: 'CompareViewer'})
+    expect(viewer.exists()).toBe(true)
+    expect(viewer.props('derivativeUrl')).toBe('/api/editing/derivatives/d1/image')
   })
 })

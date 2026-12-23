@@ -5,18 +5,19 @@ import {useEditing, PUBLICATION_LABELS, REVIEW_LABELS, VERSION_TYPE_LABELS} from
 import {editingImageUrl, type EditingDerivative} from '../api/editing'
 import CompareViewer from '../components/editing/CompareViewer.vue'
 import CloudUpload from './CloudUpload.vue'
-const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError}=useWorkspace()
+const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}=useWorkspace()
 // 素材加工入口：单选（表格行）与多选（勾选后批量送入加工工作台），仅在功能开启时显示
 const {enabled:editingEnabled,loadCapabilities,queueSources}=useEditing()
 onMounted(async()=>{await loadCapabilities();if(!editingEnabled.value&&mediaScope.value==='derivatives'){mediaScope.value='assets';current.value=1;void load()}})
 
 // 素材列表「加工成品」视图：只读展示已通过审核的本地成品，不复制原图、不发布云端
-const compareTarget=ref<EditingDerivative|null>(null)
+type DerivativeSummary=Pick<EditingDerivative,'id'|'source_sha'|'version'|'derivative_type'|'width'|'height'|'review_status'|'reviewed_at'|'recipe_name'|'publication_status'>
+const compareTarget=ref<DerivativeSummary|null>(null)
 const compareOriginalUrl=computed(()=>compareTarget.value?imageUrl(compareTarget.value.source_sha):'')
 const compareDerivativeUrl=computed(()=>compareTarget.value?editingImageUrl(compareTarget.value.id):'')
 const versionTypeText=(value:string)=>VERSION_TYPE_LABELS[value]||'成品'
 const reviewText=(value:string)=>REVIEW_LABELS[value]||'未知状态'
-const publicationText=(row:EditingDerivative)=>row.publication_status?(PUBLICATION_LABELS[row.publication_status]||'发布状态未知'):'未发布'
+const publicationText=(row:Pick<DerivativeSummary,'publication_status'>)=>row.publication_status?(PUBLICATION_LABELS[row.publication_status]||'发布状态未知'):'未发布'
 const formatTime=(value?:string|null)=>{
   if(!value)return '—'
   const date=new Date(value)
@@ -52,6 +53,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
    <el-option label="原始素材" value="assets"/>
    <el-option label="加工成品（已通过）" value="derivatives"/>
   </el-select>
+  <el-button @click="toggleViewMode">{{ viewMode==='list' ? '切换为卡片视图' : '切换为列表视图' }}</el-button>
   <template v-if="mediaScope==='assets'">
    <el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span><template v-if="pendingTags"><span class="muted">还有 {{pendingTags}} 张未打标签（下次采集后会自动补齐）</span><el-button plain :loading="tagBusy" @click="backfillTags">现在补打</el-button></template>
   </template>
@@ -64,7 +66,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
  <div class="panel toolbar" v-else><el-select v-model="color" placeholder="颜色" clearable><el-option v-for="x in colors" :key="x" :value="x"/></el-select><el-select v-model="style" placeholder="款式" clearable><el-option v-for="x in styles" :key="x" :value="x"/></el-select><el-select v-model="shape" placeholder="甲型" clearable><el-option v-for="x in shapes" :key="x" :value="x"/></el-select><el-input v-model="q" placeholder="画面描述，例如 裸粉色猫眼美甲" @keyup.enter="search"/><el-input v-model="imageText" placeholder="图片文字，例如 圣诞 / 教程（多个词用空格）" clearable @keyup.enter="search"/><el-checkbox v-model="include">包含未审核</el-checkbox><el-button type="primary" @click="search">搜索</el-button><label class="upload">上传图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="upload"/></label></div>
 
  <!-- 云端操作条：勾选批量上传/删除；单条在表格行与详情弹窗里 -->
- <div class="panel cloud-bar" v-if="page==='素材管理' && mediaScope==='assets'">
+ <div class="panel cloud-bar" v-if="page==='素材管理' && mediaScope==='assets' && viewMode==='list'">
    <span class="cloud-title">云端同步</span>
    <el-tag v-if="checked.length" type="primary" size="small">已选 {{checked.length}} 张</el-tag>
    <el-tag v-else size="small" type="info">勾选下方素材可批量上传/删除</el-tag>
@@ -76,7 +78,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
  </div>
 
  <!-- 素材管理：表格视图支持批量勾选与单条上传/删除 -->
- <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='assets'">
+ <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='assets' && viewMode==='list'">
   <el-table :data="items" size="small" max-height="420" @selection-change="onCheckedChange" @row-click="openItem">
    <el-table-column type="selection" width="42"/>
    <el-table-column label="缩略图" width="72">
@@ -102,10 +104,10 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
  </div>
 
  <!-- 素材管理·加工成品：只读列表（已通过审核） -->
- <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='derivatives'">
-  <el-alert v-if="approvedError" :title="approvedError" type="error" show-icon :closable="false"/>
-  <div v-else-if="approvedBusy" class="empty-hint">正在加载已通过的加工成品…</div>
-  <el-table v-else :data="approvedItems" size="small" max-height="420" empty-text="暂无已通过审核的加工成品">
+ <el-alert v-if="page==='素材管理' && mediaScope==='derivatives' && approvedError" :title="approvedError" type="error" show-icon :closable="false"/>
+ <div v-if="page==='素材管理' && mediaScope==='derivatives' && approvedBusy" class="empty-hint">正在加载已通过的加工成品…</div>
+ <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='derivatives' && viewMode==='list' && !approvedError && !approvedBusy">
+  <el-table :data="approvedItems" size="small" max-height="420" empty-text="暂无已通过审核的加工成品">
    <el-table-column label="成品" width="190">
     <template #default="scope">
      <div class="derivative-cell">
@@ -140,8 +142,23 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
   </el-table>
  </div>
 
+ <!-- 素材管理·加工成品卡片视图：只读，点击卡片打开对比 -->
+ <div class="gallery" v-if="page==='素材管理' && mediaScope==='derivatives' && viewMode==='cards' && !approvedError && !approvedBusy">
+  <article v-for="item in approvedItems" :key="item.id" @click="compareTarget=item">
+   <img :src="editingImageUrl(item.id)" loading="lazy" alt="加工成品"/>
+   <div class="meta">
+    <el-tag size="small" effect="plain">第 {{ item.version }} 版 · {{ versionTypeText(item.derivative_type) }}</el-tag>
+    <el-tag size="small" effect="plain">{{ item.recipe_name || '未记录方案' }}</el-tag>
+    <el-tag size="small" type="success" effect="plain">{{ reviewText(item.review_status) }}</el-tag>
+    <el-tag size="small" type="info" effect="plain">{{ publicationText(item) }}</el-tag>
+   </div>
+  </article>
+ </div>
+ <el-empty v-if="page==='素材管理' && mediaScope==='derivatives' && viewMode==='cards' && !approvedItems.length && !approvedBusy && !approvedError"
+           description="暂无已通过审核的加工成品"/>
+
  <!-- 智能检索页继续用卡片视图 -->
- <div class="gallery" v-else>
+ <div class="gallery" v-if="page!=='素材管理' || (mediaScope==='assets' && viewMode==='cards')">
   <article v-for="item in items" :key="item.image_sha" @click="openItem(item)">
     <img :src="imageUrl(item.image_sha)" loading="lazy" alt="美甲素材"/>
     <div class="meta">

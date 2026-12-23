@@ -227,7 +227,14 @@
         "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/tasks.md",
         "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/verification.md",
         "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/traceability.json",
-        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/acceptance.feature"
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/acceptance.feature",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/change.json",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/requirements.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/plan.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/tasks.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/verification.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/traceability.json",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/acceptance.feature"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",

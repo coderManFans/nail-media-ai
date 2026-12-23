@@ -305,3 +305,23 @@ def test_derivative_exposes_current_publication_status(tmp_path):
     # 变更过的任务状态聚合逻辑保持原样（终态集合仍包含 PARTIAL）
     detail = service.get_task(task["id"])
     assert detail["status"] == "SUCCEEDED"
+
+
+def test_material_list_has_list_card_view_toggle_and_mutually_exclusive_views():
+    """EDIT1-BR-014：素材管理列表/卡片互斥渲染，工具栏提供切换按钮。"""
+    media = (SRC / "views" / "Media.vue").read_text(encoding="utf-8")
+    workspace = (SRC / "composables" / "useWorkspace.ts").read_text(encoding="utf-8")
+    # 卡片区不能再使用绑定到加工成品表格上的 v-else（会导致列表与卡片同时显示）
+    assert '<div class="gallery" v-else>' not in media
+    # 列表与卡片条件都显式绑定 viewMode，二者互斥
+    assert "viewMode==='list'" in media and "viewMode==='cards'" in media
+    assert "mediaScope==='assets' && viewMode==='list'" in media
+    assert "mediaScope==='derivatives' && viewMode==='list'" in media
+    assert "mediaScope==='assets' && viewMode==='cards'" in media
+    assert "mediaScope==='derivatives' && viewMode==='cards'" in media
+    # 切换按钮中英文案
+    assert "切换为卡片视图" in media and "切换为列表视图" in media
+    # 卡片模式不显示依赖勾选的云端批量操作条
+    assert "mediaScope==='assets' && viewMode==='list'" in media
+    # 视图状态在 composable 中，带 localStorage 容错记忆，默认列表
+    assert "viewMode" in workspace and "localStorage" in workspace and "replace" not in workspace
