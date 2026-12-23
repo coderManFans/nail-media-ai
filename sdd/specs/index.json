@@ -158,6 +158,21 @@
         "tests/test_recognition_store.py",
         "tests/test_recognition_metrics.py"
       ]
+    },
+    "media-editing": {
+      "spec": "sdd/specs/domains/media-editing/spec.md",
+      "source_paths": [
+        "nail_media/api/application.py",
+        "nail_media/api/context.py",
+        "nail_media/common/production_lock.py",
+        "nail_media/repository/catalog.py",
+        "nail_media/service/cloud/works_manifest.py",
+        "nail_media/task/local_jobs.py",
+        "sdd/changes/active/CHG-20261223-001-media-editing/E01-baseline.json"
+      ],
+      "test_paths": [
+        "tests/test_editing_baseline.py"
+      ]
     }
   }
 }

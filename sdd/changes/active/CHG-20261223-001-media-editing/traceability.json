@@ -1,0 +1,47 @@
+{
+  "rules": {
+    "EDIT-BR-001": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_baseline.py::test_domain_and_rules_are_registered_in_index",
+        "tests/test_editing_baseline.py::test_spec_declares_exactly_the_phase1_rules",
+        "tests/test_editing_baseline.py::test_change_metadata_binds_real_base_commit_and_governance",
+        "tests/test_editing_baseline.py::test_traceability_and_acceptance_cover_every_rule",
+        "tests/test_editing_baseline.py::test_recorded_baseline_is_present_and_reproducible",
+        "tests/test_editing_baseline.py::test_existing_http_operations_are_all_still_registered"
+      ]
+    },
+    "EDIT-BR-002": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-003": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-004": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-005": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-006": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-007": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-008": {
+      "tests": [],
+      "status": "pending_verification"
+    },
+    "EDIT-BR-009": {
+      "tests": [],
+      "status": "pending_verification"
+    }
+  }
+}
