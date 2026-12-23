@@ -278,10 +278,12 @@ async function saveRecipe(): Promise<RecipeRecord | null> {
   }
   return guarded(recipeBusy, recipeError, async () => {
     const record = await createRecipe(name, {recipe_version: '1.0', steps: recipeSteps.value})
-    recipes.value = [record, ...recipes.value]
-    activeRecipeId.value = record.id
-    recipeName.value = record.name
-    return record
+    // 接口字段缺失时用提交的名称兜底，避免下拉出现 undefined
+    const saved = {...record, name: record.name || name}
+    recipes.value = [saved, ...recipes.value]
+    activeRecipeId.value = saved.id
+    recipeName.value = saved.name
+    return saved
   }, '保存方案')
 }
 

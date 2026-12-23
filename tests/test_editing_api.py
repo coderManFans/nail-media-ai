@@ -193,7 +193,8 @@ def test_create_recipe_returns_201_and_rejects_unknown_or_invalid(client):
                         headers=ORIGIN)
     assert created.status_code == 201
     body = created.json()
-    assert set(body) == {"id", "version", "recipe"}
+    assert set(body) == {"id", "name", "version", "recipe", "created_at"}
+    assert body["name"] == "基础"
     assert body["version"] == 2 and body["recipe"] == RECIPE       # fixture 已建 v1
 
     extra = http.post("/api/editing/recipes",

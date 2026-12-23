@@ -177,6 +177,23 @@ describe('useEditing', () => {
     vi.stubGlobal('fetch', originalFetch)
   })
 
+  it('保存方案后下拉名称有值（接口缺少 name 时用提交名兜底）', async () => {
+    const state = useEditing()
+    state.recipeName.value = '锐化方案'
+    state.recipeSteps.value = [
+      {tool: 'quality_inspect', params: {}},
+      {tool: 'display_export', params: {format: 'webp', quality: 85, max_side: 512}},
+    ]
+    routes.push((call) => call.url === '/api/editing/recipes' && call.method === 'POST'
+      ? okJson({id: 'r9', version: 1, recipe: {recipe_version: '1.0', steps: state.recipeSteps.value}})
+      : undefined)
+    const saved = await state.saveRecipe()
+    expect(saved?.name).toBe('锐化方案')
+    expect(state.recipes.value[0].name).toBe('锐化方案')
+    expect(state.activeRecipeId.value).toBe('r9')
+    expect(state.recipeName.value).toBe('锐化方案')
+  })
+
   it('没有已保存方案时预填默认方案名；有方案时默认选第一条', async () => {
     const state = useEditing()
     routes.push((call) => call.url.startsWith('/api/editing/recipes')

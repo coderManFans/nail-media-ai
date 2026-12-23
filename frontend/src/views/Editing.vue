@@ -172,7 +172,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
                        clearable size="small"
                        @update:model-value="(value: string) => value && selectRecipe(value)">
               <el-option v-for="record in recipes" :key="record.id"
-                         :label="record.name + '（第 ' + record.version + ' 版）'" :value="record.id"/>
+                         :label="(record.name || '未命名方案') + '（第 ' + record.version + ' 版）'" :value="record.id"/>
             </el-select>
             <el-input v-model="recipeName" placeholder="方案名称" maxlength="100" clearable size="small"/>
             <el-button size="small" :loading="recipeBusy" @click="saveRecipe">保存方案</el-button>

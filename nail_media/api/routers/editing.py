@@ -78,7 +78,7 @@ def register(app: FastAPI, ctx) -> None:
             created = service.create_recipe(body.name, body.recipe)
         except (EditingInvalid, EditingConflict, EditingNotFound) as error:
             raise _translate(error)
-        return {"id": created["id"], "version": created["version"], "recipe": created["recipe"]}
+        return created
 
     @app.get("/api/editing/recipes")
     def list_recipes(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
