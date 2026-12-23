@@ -261,8 +261,13 @@ describe('CompareViewer', () => {
     expect(wrapper.find('.compare-stage').findAll('img').length).toBe(2)
     const sliders = wrapper.findAllComponents({name: 'ElSlider'})
     expect(sliders.length).toBe(2)
+    // 分界线可见且跟随滑杆，并说明左右各是什么
+    expect(wrapper.find('.compare-divider').attributes('style')).toContain('left: 50%')
+    expect(wrapper.text()).toContain('左侧是原图')
+    expect(wrapper.text()).toContain('右侧是成品')
     await sliders[0].vm.$emit('update:modelValue', 20)
     expect(wrapper.find('.compare-overlay').attributes('style')).toContain('inset(0 0 0 20%)')
+    expect(wrapper.find('.compare-divider').attributes('style')).toContain('left: 20%')
     await sliders[1].vm.$emit('update:modelValue', 2)
     expect(wrapper.find('.compare-stage').attributes('style')).toContain('width: 200%')
   })
