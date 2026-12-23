@@ -37,7 +37,7 @@
 
 ## E05 任务运行时（EDIT1-BR-005）
 
-- [ ] 前置：EDIT1-BR-004 通过；规则 EDIT1-BR-005
+- [x] 前置：EDIT1-BR-004 通过；规则 EDIT1-BR-005
 - 文件：`nail_media/service/editing/{editing_service,executor,quality_gate}.py`、`nail_media/task/editing_worker.py`、`nail_media/task/local_jobs.py`
 - 实现：生产锁、持久 claim、取消、恢复、失败分类、文件原子提交。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_runtime.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E05.md`（红灯、绿灯、命令、退出码、commit、风险）。

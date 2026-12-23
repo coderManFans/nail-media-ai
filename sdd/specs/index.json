@@ -188,13 +188,18 @@
         "nail_media/tool/media/vision/__init__.py",
         "nail_media/tool/media/vision/super_resolution.py",
         "scripts/editing_model_setup.sh",
-        "models.lock.json"
+        "models.lock.json",
+        "nail_media/service/editing/editing_service.py",
+        "nail_media/service/editing/executor.py",
+        "nail_media/service/editing/quality_gate.py",
+        "nail_media/task/editing_worker.py"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
         "tests/test_editing_migration.py",
         "tests/test_editing_tools.py",
-        "tests/test_editing_super_resolution.py"
+        "tests/test_editing_super_resolution.py",
+        "tests/test_editing_runtime.py"
       ]
     }
   }

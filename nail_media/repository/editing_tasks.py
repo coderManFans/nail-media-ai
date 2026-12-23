@@ -48,6 +48,44 @@ def validate_recipe(recipe) -> dict:
     return recipe
 
 
+def aggregate_status(run_statuses) -> str:
+    """按运行聚合出任务状态。
+
+    - 还有 QUEUED/RUNNING → 有 RUNNING 则 RUNNING，否则 QUEUED；
+    - 全部终态：全 SUCCEEDED → SUCCEEDED；全 CANCELLED → CANCELLED；
+      有 SUCCEEDED 但也有失败/取消 → PARTIAL；没有成功的：有 FAILED → FAILED，否则 CANCELLED。
+    """
+    states = list(run_statuses)
+    if not states:
+        return "QUEUED"
+    if any(state == "RUNNING" for state in states):
+        return "RUNNING"
+    if any(state == "QUEUED" for state in states):
+        return "QUEUED"
+    if all(state == "SUCCEEDED" for state in states):
+        return "SUCCEEDED"
+    if all(state == "CANCELLED" for state in states):
+        return "CANCELLED"
+    if any(state == "SUCCEEDED" for state in states):
+        return "PARTIAL"
+    if any(state == "FAILED" for state in states):
+        return "FAILED"
+    return "CANCELLED"
+
+
+def refresh_task_in_tx(db: sqlite3.Connection, task_id: str) -> str:
+    """在调用方事务内按运行结果重算任务状态（幂等，可覆盖中间态）。"""
+    row = db.execute("SELECT status FROM editing_task WHERE id=?", (task_id,)).fetchone()
+    if row is None:
+        raise EditingNotFound("任务不存在")
+    states = [item[0] for item in db.execute(
+        "SELECT status FROM editing_run WHERE task_id=?", (task_id,))]
+    status = aggregate_status(states)
+    db.execute("UPDATE editing_task SET status=?, updated_at=? WHERE id=?",
+               (status, utc_now(), task_id))
+    return status
+
+
 class EditingTasks:
     def __init__(self, path):
         self.path = path
@@ -99,7 +137,8 @@ class EditingTasks:
             "SELECT source_sha FROM editing_run WHERE task_id=? ORDER BY source_sha", (task_id,))]
 
     def create_task(self, recipe_id: str, request_key: str, source_shas,
-                    *, tool_snapshot: dict | None = None, nonce: str = "") -> dict:
+                    *, tool_snapshot: dict | None = None, nonce: str = "",
+                    parent_id: str | None = None) -> dict:
         """建任务 + 每个素材一条运行（同一事务）。幂等：同键同内容返回原任务。"""
         if not isinstance(request_key, str) or not request_key.strip():
             raise EditingInvalid("request_key 不能为空")
@@ -132,11 +171,25 @@ class EditingTasks:
                     """INSERT INTO editing_task (id, recipe_id, status, request_key, created_at, updated_at)
                        VALUES (?,?,'QUEUED',?,?,?)""",
                     (task_id, recipe_id, request_key, stamp, stamp))
+                input_sha_by_source: dict[str, str | None] = {}
+                if parent_id is not None:
+                    if len(sources) != 1:
+                        raise EditingInvalid("带 parent_id 时只能针对 1 张素材")
+                    parent = db.execute(
+                        "SELECT source_sha, output_sha FROM asset_derivative WHERE id=?",
+                        (parent_id,)).fetchone()
+                    if parent is None:
+                        raise EditingNotFound("父版本不存在")
+                    if parent["source_sha"] != sources[0]:
+                        raise EditingInvalid("parent_id 必须属于该素材")
+                    input_sha_by_source[sources[0]] = parent["output_sha"]
                 recipe_snapshot = __import__("json").loads(recipe["recipe_json"])
                 runs = EditingRuns(self.path)
                 for sha in sources:
                     runs.insert_run(db, task_id, sha, recipe_snapshot=recipe_snapshot,
-                                    tool_snapshot=tools, nonce=nonce, now=stamp)
+                                    tool_snapshot=tools, nonce=nonce, now=stamp,
+                                    parent_id=parent_id,
+                                    input_sha=input_sha_by_source.get(sha))
                 return {"task": dict(db.execute("SELECT * FROM editing_task WHERE id=?",
                                                 (task_id,)).fetchone()),
                         "runs": self._runs_of(db, task_id), "created": True}
@@ -181,6 +234,14 @@ class EditingTasks:
                     "UPDATE editing_task SET cancel_requested=1, updated_at=? WHERE id=?",
                     (utc_now(), task_id))
                 return dict(db.execute("SELECT * FROM editing_task WHERE id=?", (task_id,)).fetchone())
+
+    def refresh_task(self, task_id: str) -> dict:
+        """独立事务版：按运行聚合改写任务状态。"""
+        with connect(self.path) as db:
+            with write_tx(db):
+                refresh_task_in_tx(db, task_id)
+                return dict(db.execute("SELECT * FROM editing_task WHERE id=?",
+                                       (task_id,)).fetchone())
 
     def finish_task(self, task_id: str, status: str) -> dict:
         """由运行聚合结果写回任务终态；不允许覆盖已有终态。"""

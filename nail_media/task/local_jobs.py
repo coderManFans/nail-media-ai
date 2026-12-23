@@ -63,6 +63,10 @@ class Jobs:
                 raise ValueError("Missing processing run")
             ProcessingRuns(self.root).config(task_id)
             args[kind]=["nail_media.task.postprocess","--root",str(self.root),"--resume",task_id]
+        if kind == "editing":
+            # 素材加工 worker：单机单 worker，--loop + --max-runs 处理上限即 limit（1..100）
+            args[kind] = ["nail_media.task.editing_worker", "--root", str(self.root),
+                          "--loop", "--max-runs", str(limit), "--poll-seconds", "1"]
         if kind not in args:
             raise ValueError("Unsupported job")
         with self.guard:

@@ -140,8 +140,11 @@ class EditingRuns:
     def record_step(self, run_id: str, step_no: int, *, tool_id: str, params: dict,
                     status: str = "PENDING", output_sha: str | None = None,
                     output_path: str | None = None, metrics: dict | None = None,
-                    error_code: str | None = None) -> None:
-        """登记 / 更新步骤结果（同一 (run_id, step_no) 幂等覆盖）。"""
+                    error_code: str | None = None, attempts: int | None = None) -> None:
+        """登记 / 更新步骤结果（同一 (run_id, step_no) 幂等覆盖）。
+
+        `attempts` 给了就写成该值（执行器按真实尝试次数记录），否则在旧值上 +1。
+        """
         if status not in STEP_STATES:
             raise EditingInvalid("未知步骤状态")
         if step_no < 0:
@@ -161,10 +164,11 @@ class EditingRuns:
                     """INSERT INTO editing_run_step
                        (run_id, step_no, tool_id, params_json, status, attempts, output_sha,
                         output_path, metrics_json, error_code, started_at, finished_at)
-                       VALUES (?,?,?,?,?,1,?,?,?,?,?,?)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                        ON CONFLICT(run_id, step_no) DO UPDATE SET
                          tool_id=excluded.tool_id, params_json=excluded.params_json,
-                         status=excluded.status, attempts=editing_run_step.attempts+1,
+                         status=excluded.status,
+                         attempts=COALESCE(?, editing_run_step.attempts+1),
                          output_sha=COALESCE(excluded.output_sha, editing_run_step.output_sha),
                          output_path=COALESCE(excluded.output_path, editing_run_step.output_path),
                          metrics_json=COALESCE(excluded.metrics_json, editing_run_step.metrics_json),
@@ -172,8 +176,10 @@ class EditingRuns:
                          started_at=COALESCE(excluded.started_at, editing_run_step.started_at),
                          finished_at=excluded.finished_at""",
                     (run_id, step_no, tool_id, canonical_json(params), status,
-                     output_sha, output_path, canonical_json(metrics) if metrics is not None else None,
-                     error_code, started, finished),
+                     attempts if attempts is not None else 1,
+                     output_sha, output_path,
+                     canonical_json(metrics) if metrics is not None else None,
+                     error_code, started, finished, attempts),
                 )
 
     # --- 读取 -------------------------------------------------------------

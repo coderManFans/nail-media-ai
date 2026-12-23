@@ -40,9 +40,29 @@ class AssetDerivatives:
     def __init__(self, path):
         self.path = path
 
-    def create(self, source_sha: str, *, parent_id: str | None, run_id: str, output_sha: str,
-               derivative_type: str, local_path: str, width: int, height: int, file_size: int,
-               quality_report: dict | None = None) -> dict:
+    def _insert(self, db, source_sha: str, *, parent_id: str | None, run_id: str,
+                output_sha: str, derivative_type: str, local_path: str,
+                width: int, height: int, file_size: int, quality_report: dict) -> dict:
+        """事务内插入成品行（调用方已校验参数与运行存在性）。"""
+        derivative_id = uuid.uuid4().hex
+        stamp = utc_now()
+        version = db.execute(
+            "SELECT COALESCE(MAX(version), 0) + 1 FROM asset_derivative WHERE source_sha=?",
+            (source_sha,)).fetchone()[0]
+        db.execute(
+            """INSERT INTO asset_derivative
+               (id, source_sha, parent_id, run_id, output_sha, version, derivative_type,
+                local_path, width, height, file_size, quality_report, review_status, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?)""",
+            (derivative_id, source_sha, parent_id, run_id, output_sha, version,
+             derivative_type, local_path, width, height, file_size,
+             canonical_json(quality_report), stamp))
+        return _decode(db.execute(
+            "SELECT * FROM asset_derivative WHERE id=?", (derivative_id,)).fetchone())
+
+    @staticmethod
+    def _validate_fields(source_sha: str, output_sha: str, derivative_type: str, local_path: str,
+                         width: int, height: int, file_size: int) -> dict:
         require_sha(source_sha, "source_sha")
         require_sha(output_sha, "output_sha")
         require_relative_path(local_path, "local_path")
@@ -50,9 +70,14 @@ class AssetDerivatives:
             raise EditingInvalid("未知派生类型")
         if width <= 0 or height <= 0 or file_size <= 0:
             raise EditingInvalid("尺寸与文件大小必须为正")
+        return {"source_sha": source_sha}
+
+    def create(self, source_sha: str, *, parent_id: str | None, run_id: str, output_sha: str,
+               derivative_type: str, local_path: str, width: int, height: int, file_size: int,
+               quality_report: dict | None = None) -> dict:
+        self._validate_fields(source_sha, output_sha, derivative_type, local_path,
+                              width, height, file_size)
         report = quality_report or {}
-        derivative_id = uuid.uuid4().hex
-        stamp = utc_now()
         with connect(self.path) as db:
             with write_tx(db):
                 if db.execute("SELECT 1 FROM editing_run WHERE id=?", (run_id,)).fetchone() is None:
@@ -66,19 +91,55 @@ class AssetDerivatives:
                         raise EditingNotFound("父版本不存在")
                     if parent["source_sha"] != source_sha:
                         raise EditingInvalid("parent_id 必须属于同一原图")
-                version = db.execute(
-                    "SELECT COALESCE(MAX(version), 0) + 1 FROM asset_derivative WHERE source_sha=?",
-                    (source_sha,)).fetchone()[0]
-                db.execute(
-                    """INSERT INTO asset_derivative
-                       (id, source_sha, parent_id, run_id, output_sha, version, derivative_type,
-                        local_path, width, height, file_size, quality_report, review_status, created_at)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?)""",
-                    (derivative_id, source_sha, parent_id, run_id, output_sha, version,
-                     derivative_type, local_path, width, height, file_size,
-                     canonical_json(report), stamp))
-                row = db.execute("SELECT * FROM asset_derivative WHERE id=?", (derivative_id,)).fetchone()
-                return _decode(row)
+                return self._insert(db, source_sha, parent_id=parent_id, run_id=run_id,
+                                    output_sha=output_sha, derivative_type=derivative_type,
+                                    local_path=local_path, width=width, height=height,
+                                    file_size=file_size, quality_report=report)
+
+    def create_for_run(self, run_id: str, fence: int, *, source_sha: str, parent_id: str | None,
+                       output_sha: str, derivative_type: str, local_path: str,
+                       width: int, height: int, file_size: int,
+                       quality_report: dict | None = None) -> dict:
+        """把"成品登记 + 运行成功"合成一个事务：先核对 fence，旧 worker 无法写入。
+
+        同一事务内还会按运行结果刷新任务状态，避免"运行成功但任务仍显示 RUNNING"。
+        """
+        from nail_media.repository.editing_tasks import refresh_task_in_tx
+
+        self._validate_fields(source_sha, output_sha, derivative_type, local_path,
+                              width, height, file_size)
+        report = quality_report or {}
+        with connect(self.path) as db:
+            with write_tx(db):
+                run = db.execute(
+                    "SELECT * FROM editing_run WHERE id=?", (run_id,)).fetchone()
+                if run is None:
+                    raise EditingNotFound("运行不存在")
+                if run["status"] != "RUNNING":
+                    raise EditingConflict(f"运行状态 {run['status']} 不可提交成品")
+                if int(run["fence"]) != int(fence):
+                    raise EditingConflict("fence 不匹配：旧 worker 无权提交")
+                if db.execute("SELECT 1 FROM crawler_assets WHERE sha256=?", (source_sha,)).fetchone() is None:
+                    raise EditingInvalid("原图不存在于 crawler_assets")
+                if parent_id is not None:
+                    parent = db.execute(
+                        "SELECT source_sha FROM asset_derivative WHERE id=?", (parent_id,)).fetchone()
+                    if parent is None:
+                        raise EditingNotFound("父版本不存在")
+                    if parent["source_sha"] != source_sha:
+                        raise EditingInvalid("parent_id 必须属于同一原图")
+                derivative = self._insert(db, source_sha, parent_id=parent_id, run_id=run_id,
+                                          output_sha=output_sha, derivative_type=derivative_type,
+                                          local_path=local_path, width=width, height=height,
+                                          file_size=file_size, quality_report=report)
+                changed = db.execute(
+                    """UPDATE editing_run SET status='SUCCEEDED', lease_until=NULL, worker_id=NULL,
+                       error_code=NULL, updated_at=? WHERE id=? AND fence=? AND status='RUNNING'""",
+                    (utc_now(), run_id, int(fence))).rowcount
+                if changed != 1:                                   # pragma: no cover - 同事务已校验
+                    raise EditingConflict("运行状态已变化")
+                refresh_task_in_tx(db, run["task_id"])
+                return derivative
 
     def get(self, derivative_id: str) -> dict:
         with connect(self.path, readonly=True) as db:
