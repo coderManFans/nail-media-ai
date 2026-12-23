@@ -184,12 +184,17 @@
         "nail_media/tool/media/editing/resize.py",
         "nail_media/tool/media/editing/sharpen.py",
         "nail_media/tool/media/editing/denoise.py",
-        "nail_media/tool/media/editing/export.py"
+        "nail_media/tool/media/editing/export.py",
+        "nail_media/tool/media/vision/__init__.py",
+        "nail_media/tool/media/vision/super_resolution.py",
+        "scripts/editing_model_setup.sh",
+        "models.lock.json"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
         "tests/test_editing_migration.py",
-        "tests/test_editing_tools.py"
+        "tests/test_editing_tools.py",
+        "tests/test_editing_super_resolution.py"
       ]
     }
   }

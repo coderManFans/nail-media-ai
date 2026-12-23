@@ -29,7 +29,7 @@
 
 ## E04 超分 adapter（EDIT1-BR-004）
 
-- [ ] 前置：EDIT1-BR-003 通过；规则 EDIT1-BR-004
+- [x] 前置：EDIT1-BR-003 通过；规则 EDIT1-BR-004
 - 文件：`nail_media/tool/media/vision/super_resolution.py`、`scripts/editing_model_setup.sh`、`models.lock.json`
 - 实现：本地模型能力探测、真实 smoke、资源限制、不可用阻断。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_super_resolution.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E04.md`（红灯、绿灯、命令、退出码、commit、风险）。

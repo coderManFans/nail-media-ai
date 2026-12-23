@@ -94,7 +94,10 @@ def test_capabilities_report_availability_and_versions():
     assert capabilities["denoise"]["resource_class"] == "cpu"
     assert capabilities["denoise"]["timeout_seconds"] == 30
     super_res = capabilities["super_resolution"]
-    assert super_res["available"] is False and "E04" in super_res["reason"]
+    # 是否可用取决于本机是否装了 Real-ESRGAN 权重；不可用时必须说明怎么装
+    assert isinstance(super_res["available"], bool)
+    if not super_res["available"]:
+        assert "editing_model_setup.sh" in super_res["reason"]
     assert super_res["resource_class"] == "ai" and super_res["timeout_seconds"] == 180
     for tool_id in ("quality_inspect", "crop", "resize", "sharpen", "display_export"):
         assert capabilities[tool_id]["available"] is True
@@ -359,13 +362,14 @@ def test_unregistered_tool_and_bad_params(tmp_path):
                {"format": "webp", "quality": "high", "max_side": 128}).error_code == "INVALID_PARAMS"
 
 
-def test_super_resolution_refuses_while_the_model_is_missing(tmp_path):
+def test_super_resolution_refuses_when_weights_are_missing(tmp_path, monkeypatch):
     artifact = make_image(tmp_path, "images/src.png", (32, 32))
     ctx = ctx_for(tmp_path)
+    assert run("super_resolution", ctx, artifact, {"scale": 3}).error_code == "INVALID_PARAMS"
+    monkeypatch.setenv("NAIL_MEDIA_MODEL_DIR", str(tmp_path / "no-models"))
     refused = run("super_resolution", ctx, artifact, {"scale": 2})
     assert (refused.status, refused.error_code) == ("FAILED", "MODEL_UNAVAILABLE")
-    assert "bicubic" in refused.message or "E04" in refused.message
-    assert run("super_resolution", ctx, artifact, {"scale": 3}).error_code == "INVALID_PARAMS"
+    assert "editing_model_setup.sh" in refused.message
 
 
 def test_deadline_and_cancel_token_stop_the_step_and_leave_no_files(tmp_path):

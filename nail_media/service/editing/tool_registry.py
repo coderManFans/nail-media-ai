@@ -18,24 +18,10 @@ from nail_media.model.editing_schema import (
 )
 from nail_media.tool.media.editing import crop, denoise, export, inspect as inspect_tool, resize, sharpen
 from nail_media.tool.media.editing.common import ToolContext, ToolFailure, cleanup_tmp, image_sha
+from nail_media.tool.media.vision import super_resolution
 
 Handler = Callable[[ToolContext, ImageArtifact, Mapping[str, Any]], ToolResult]
 Availability = Callable[[], "tuple[bool, str | None]"]
-
-# 超分（E04 接入真实 adapter）。第一期即使注册了也必须拒绝，不能用 bicubic 冒充。
-SUPER_RESOLUTION_SPEC = ToolSpec(
-    id="super_resolution",
-    version="1",
-    params_schema={
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {"scale": {"enum": [2, 4]}},
-        "required": ["scale"],
-    },
-    resource_class="ai",
-    timeout_seconds=180,
-)
-
 
 @dataclass(frozen=True)
 class ToolEntry:
@@ -45,14 +31,6 @@ class ToolEntry:
 
     def status(self) -> tuple[bool, str | None]:
         return self.availability()
-
-
-def _super_resolution_unavailable() -> tuple[bool, str | None]:
-    return False, "超分模型未接入（E04）；不使用 bicubic 冒充"
-
-
-def _super_resolution_handler(ctx: ToolContext, artifact: ImageArtifact, params: Mapping[str, Any]):
-    raise ToolFailure("MODEL_UNAVAILABLE", _super_resolution_unavailable()[1] or "超分模型未接入")
 
 
 def _available() -> tuple[bool, str | None]:
@@ -66,7 +44,7 @@ _ENTRIES: tuple[ToolEntry, ...] = (
     ToolEntry(resize.SPEC, resize.execute, resize.available),
     ToolEntry(sharpen.SPEC, sharpen.execute, sharpen.available),
     ToolEntry(denoise.SPEC, denoise.execute, denoise.available),
-    ToolEntry(SUPER_RESOLUTION_SPEC, _super_resolution_handler, _super_resolution_unavailable),
+    ToolEntry(super_resolution.SPEC, super_resolution.execute, super_resolution.available),
     ToolEntry(export.SPEC, export.execute, export.available),
 )
 

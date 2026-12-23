@@ -59,15 +59,28 @@
         "tests/test_editing_tools.py::test_input_checks_missing_changed_escape_and_oversized",
         "tests/test_editing_tools.py::test_output_over_sixteen_megapixels_is_refused",
         "tests/test_editing_tools.py::test_unregistered_tool_and_bad_params",
-        "tests/test_editing_tools.py::test_super_resolution_refuses_while_the_model_is_missing",
+        "tests/test_editing_tools.py::test_super_resolution_refuses_when_weights_are_missing",
         "tests/test_editing_tools.py::test_deadline_and_cancel_token_stop_the_step_and_leave_no_files",
         "tests/test_editing_tools.py::test_failure_after_write_removes_the_new_file_and_tmp_leftovers",
         "tests/test_editing_tools.py::test_result_and_artifact_contract_guards"
       ]
     },
     "EDIT1-BR-004": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_super_resolution.py::test_models_lock_is_the_single_source_for_weights",
+        "tests/test_editing_super_resolution.py::test_installed_weights_match_the_lock",
+        "tests/test_editing_super_resolution.py::test_setup_script_check_mode_is_offline_and_exit_codes_match",
+        "tests/test_editing_super_resolution.py::test_checksum_mismatch_and_size_mismatch_are_refused",
+        "tests/test_editing_super_resolution.py::test_capability_reports_unavailable_with_install_hint_and_never_downloads",
+        "tests/test_editing_super_resolution.py::test_unsupported_scale_and_output_budget_are_refused_before_model_load",
+        "tests/test_editing_super_resolution.py::test_single_concurrency_returns_resource_busy",
+        "tests/test_editing_super_resolution.py::test_spec_and_resource_limits",
+        "tests/test_editing_super_resolution.py::test_real_weights_load_strictly_and_shapes_match_architecture",
+        "tests/test_editing_super_resolution.py::test_real_inference_x4_and_x2_differ_from_bicubic",
+        "tests/test_editing_super_resolution.py::test_tiled_and_untiled_inference_agree",
+        "tests/test_editing_super_resolution.py::test_execute_writes_png_artifact_with_metrics"
+      ]
     },
     "EDIT1-BR-005": {
       "tests": [],

@@ -1,0 +1,46 @@
+{
+  "schema": "nail-media-models-lock/1",
+  "note": "本文件是模型权重的唯一锁：运行时只读它声明的 sha256，禁止运行时自动下载；安装走 scripts/editing_model_setup.sh 显式联网命令。",
+  "verified_at": "2026-12-23",
+  "verified_on": "macOS arm64 (Apple M5 Pro 48GB), torch 2.15.0 (CPU/MPS), Python 3.12.13",
+  "models": [
+    {
+      "id": "realesrgan_x4plus",
+      "tool": "super_resolution",
+      "scale": 4,
+      "filename": "RealESRGAN_x4plus.pth",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+      "bytes": 67040989,
+      "license": "BSD-3-Clause",
+      "upstream": "xinntao/Real-ESRGAN",
+      "release_tag": "v0.1.0",
+      "architecture": "RRDBNet(num_feat=64, num_block=23, num_grow_ch=32, scale=4)",
+      "state_dict_key": "params_ema",
+      "installed": "runtime/models/super_resolution/RealESRGAN_x4plus.pth",
+      "verified": true
+    },
+    {
+      "id": "realesrgan_x2plus",
+      "tool": "super_resolution",
+      "scale": 2,
+      "filename": "RealESRGAN_x2plus.pth",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
+      "sha256": "49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb",
+      "bytes": 67061725,
+      "license": "BSD-3-Clause",
+      "upstream": "xinntao/Real-ESRGAN",
+      "release_tag": "v0.2.1",
+      "architecture": "RRDBNet(num_feat=64, num_block=23, num_grow_ch=32, scale=2, pixel_unshuffle 输入)",
+      "state_dict_key": "params_ema",
+      "installed": "runtime/models/super_resolution/RealESRGAN_x2plus.pth",
+      "verified": true
+    }
+  ],
+  "not_installed": [
+    {
+      "id": "rembg",
+      "note": "第二期（智能层）能力，第一期不装不启用；需要时按同样方式登记 sha256 后显式预下载，禁止运行时自动下载。"
+    }
+  ]
+}
