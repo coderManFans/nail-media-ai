@@ -175,11 +175,21 @@
         "nail_media/repository/editing_runs.py",
         "nail_media/repository/asset_derivatives.py",
         "nail_media/repository/editing_publications.py",
-        "sdd/changes/active/CHG-20261223-001-media-editing/migration/001.sql"
+        "sdd/changes/active/CHG-20261223-001-media-editing/migration/001.sql",
+        "nail_media/model/editing_schema.py",
+        "nail_media/service/editing/tool_registry.py",
+        "nail_media/tool/media/editing/common.py",
+        "nail_media/tool/media/editing/inspect.py",
+        "nail_media/tool/media/editing/crop.py",
+        "nail_media/tool/media/editing/resize.py",
+        "nail_media/tool/media/editing/sharpen.py",
+        "nail_media/tool/media/editing/denoise.py",
+        "nail_media/tool/media/editing/export.py"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
-        "tests/test_editing_migration.py"
+        "tests/test_editing_migration.py",
+        "tests/test_editing_tools.py"
       ]
     }
   }

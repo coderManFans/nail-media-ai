@@ -13,6 +13,10 @@ ocr = ["pyobjc-framework-Vision>=10,<12", "pyobjc-framework-Quartz>=10,<12"]
 api = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "python-multipart>=0.0.18"]
 # 云存储批量上传（微信云开发/COS）；凭证只从环境变量读取
 cloud = ["cos-python-sdk-v5>=1.9,<2"]
+# 素材加工：denoise 需要 OpenCV（headless 版，无 GUI 依赖）；缺失时该工具明确不可用
+editing = ["opencv-python-headless>=4.9,<5"]
+# 加工智能层（第二期：rembg/mediapipe 等），第一期不安装也不启用
+editing-ai = []
 [tool.pytest.ini_options]
 pythonpath = ["."]
 

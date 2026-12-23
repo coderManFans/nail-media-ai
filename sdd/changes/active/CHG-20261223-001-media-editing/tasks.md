@@ -21,7 +21,7 @@
 
 ## E03 工具与 schema（EDIT1-BR-003）
 
-- [ ] 前置：EDIT1-BR-002 通过；规则 EDIT1-BR-003
+- [x] 前置：EDIT1-BR-002 通过；规则 EDIT1-BR-003
 - 文件：`nail_media/model/editing_schema.py`、`nail_media/service/editing/tool_registry.py`、`nail_media/tool/media/editing/{crop,resize,sharpen,denoise,export}.py`、`pyproject.toml`
 - 实现：实现协议、边界、EXIF、输出哈希、可选依赖。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_tools.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E03.md`（红灯、绿灯、命令、退出码、commit、风险）。

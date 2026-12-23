@@ -40,8 +40,30 @@
       ]
     },
     "EDIT1-BR-003": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_tools.py::test_recipe_schema_is_generated_from_the_registry_and_matches_the_contract",
+        "tests/test_editing_tools.py::test_capabilities_report_availability_and_versions",
+        "tests/test_editing_tools.py::test_pyproject_declares_editing_extras",
+        "tests/test_editing_tools.py::test_contract_example_recipe_is_accepted",
+        "tests/test_editing_tools.py::test_invalid_recipes_are_rejected",
+        "tests/test_editing_tools.py::test_recipe_must_not_exceed_twelve_steps",
+        "tests/test_editing_tools.py::test_inspect_reports_metrics_and_returns_the_same_artifact",
+        "tests/test_editing_tools.py::test_crop_requires_the_rectangle_inside_the_image",
+        "tests/test_editing_tools.py::test_resize_keeps_ratio_and_never_upscales",
+        "tests/test_editing_tools.py::test_sharpen_zero_is_noop_and_positive_changes_pixels",
+        "tests/test_editing_tools.py::test_denoise_runs_opencv_and_refuses_without_the_dependency",
+        "tests/test_editing_tools.py::test_export_formats_alpha_and_max_side",
+        "tests/test_editing_tools.py::test_export_preserves_icc_profile",
+        "tests/test_editing_tools.py::test_exif_orientation_is_applied_before_processing",
+        "tests/test_editing_tools.py::test_input_checks_missing_changed_escape_and_oversized",
+        "tests/test_editing_tools.py::test_output_over_sixteen_megapixels_is_refused",
+        "tests/test_editing_tools.py::test_unregistered_tool_and_bad_params",
+        "tests/test_editing_tools.py::test_super_resolution_refuses_while_the_model_is_missing",
+        "tests/test_editing_tools.py::test_deadline_and_cancel_token_stop_the_step_and_leave_no_files",
+        "tests/test_editing_tools.py::test_failure_after_write_removes_the_new_file_and_tmp_leftovers",
+        "tests/test_editing_tools.py::test_result_and_artifact_contract_guards"
+      ]
     },
     "EDIT1-BR-004": {
       "tests": [],
