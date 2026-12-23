@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "EDIT1-BR-010": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_extra_tools.py::test_new_tools_registered_with_contract_and_schema",
+        "tests/test_editing_extra_tools.py::test_recipe_validation_accepts_both_new_tools_and_limits_duplicates",
+        "tests/test_editing_extra_tools.py::test_watermark_params_validation",
+        "tests/test_editing_extra_tools.py::test_watermark_auto_removes_keyword_and_edge_text_but_keeps_body_text",
+        "tests/test_editing_extra_tools.py::test_watermark_auto_skips_when_no_watermark_text",
+        "tests/test_editing_extra_tools.py::test_watermark_auto_without_ocr_backend_is_model_unavailable",
+        "tests/test_editing_extra_tools.py::test_watermark_region_repairs_only_given_rectangle",
+        "tests/test_editing_extra_tools.py::test_watermark_region_bounds_and_area_guard",
+        "tests/test_editing_extra_tools.py::test_watermark_preserves_alpha_and_is_cancellable",
+        "tests/test_editing_extra_tools.py::test_ocr_text_boxes_api_contract_optional_smoke"
+      ]
+    },
+    "EDIT1-BR-011": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_extra_tools.py::test_new_tools_registered_with_contract_and_schema",
+        "tests/test_editing_extra_tools.py::test_recipe_validation_accepts_both_new_tools_and_limits_duplicates",
+        "tests/test_editing_extra_tools.py::test_background_blur_params_and_unavailable",
+        "tests/test_editing_extra_tools.py::test_background_blur_keeps_subject_and_blurs_background",
+        "tests/test_editing_extra_tools.py::test_background_blur_feather_softens_edge_transition",
+        "tests/test_editing_extra_tools.py::test_background_blur_no_subject_or_full_cover_is_skipped",
+        "tests/test_editing_extra_tools.py::test_background_blur_resizes_mismatched_mask_and_keeps_alpha",
+        "tests/test_editing_extra_tools.py::test_foreground_available_contract_and_optional_real_smoke"
+      ]
+    }
+  }
+}

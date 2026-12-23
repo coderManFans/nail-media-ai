@@ -206,7 +206,15 @@
         "frontend/src/components/editing/DerivativeReview.vue",
         "frontend/src/components/editing/PublishPreview.vue",
         "docs/EDITING.md",
-        "config/production.json"
+        "config/production.json",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/change.json",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/requirements.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/tasks.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/verification.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/traceability.json",
+        "nail_media/tool/media/editing/watermark.py",
+        "nail_media/tool/media/editing/background_blur.py",
+        "nail_media/tool/vision/foreground.py"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
@@ -218,7 +226,8 @@
         "tests/test_editing_publication.py",
         "tests/test_editing_ui.py",
         "frontend/tests/Editing.spec.ts",
-        "tests/test_editing_regression.py"
+        "tests/test_editing_regression.py",
+        "tests/test_editing_extra_tools.py"
       ]
     }
   }

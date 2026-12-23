@@ -169,7 +169,7 @@ def test_recipe_schema_matches_shared_contract():
     assert contract["$schema"].endswith("2020-12/schema")
     assert set(TOOLS) == {
         "quality_inspect", "crop", "resize", "sharpen", "denoise",
-        "super_resolution", "display_export"}
+        "super_resolution", "watermark_removal", "background_blur", "display_export"}
     assert len(schema.ERROR_CODES) == 9
     assert schema.RECIPE_VERSION == "1.0"
 

@@ -1,0 +1,17 @@
+{
+  "id": "CHG-20261223-004-editing-extra-tools",
+  "title": "素材加工新增工具：去水印与背景虚化",
+  "status": "verifying",
+  "base_commit": "91097e5bb04bc1fa291ac123eff5de780e71250c",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-010",
+    "EDIT1-BR-011"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "在既有素材加工工具协议内新增两个工具：watermark_removal（去水印：自动文字水印检测 + 手动区域，OpenCV 修复）与 background_blur（背景虚化：只保留主体清晰，macOS Vision 前景遮罩）。不改变原图、既有工作 ID、审核/发布/删除保护与默认关闭开关；不涉及第二期智能编辑。"
+}

@@ -155,7 +155,7 @@ def test_capabilities_lists_tools_and_enabled_flag(library, tmp_path):
     assert payload["enabled"] is False                        # 默认关闭
     assert {tool["id"] for tool in payload["tools"]} == {
         "quality_inspect", "crop", "resize", "sharpen", "denoise",
-        "super_resolution", "display_export"}
+        "super_resolution", "watermark_removal", "background_blur", "display_export"}
     config = tmp_path / "production.json"
     config.write_text(json.dumps({"editing": {"enabled": True}}), encoding="utf-8")
     enabled_service = EditingService(library["root"], config_path=config)

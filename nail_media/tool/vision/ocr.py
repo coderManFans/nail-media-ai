@@ -62,6 +62,50 @@ def _recognize_lines(path):
     return lines
 
 
+def text_boxes(path) -> list[dict] | None:
+    """返回 OCR 文本行及像素框（左上原点），用于水印检测；不可用时返回 None。"""
+    modules = _modules()
+    if modules is None:
+        return None
+    NSURL, Vision, source_with_url, image_at_index = modules
+    from Quartz import CGImageGetHeight, CGImageGetWidth
+
+    url = NSURL.fileURLWithPath_(str(path))
+    source = source_with_url(url, None)
+    if source is None:
+        return []
+    image = image_at_index(source, 0, None)
+    if image is None:
+        return []
+    width, height = CGImageGetWidth(image), CGImageGetHeight(image)
+    if not width or not height:
+        return []
+    request = Vision.VNRecognizeTextRequest.alloc().init()
+    request.setRecognitionLevel_(0)
+    request.setRecognitionLanguages_(["zh-Hans", "en-US"])
+    request.setUsesLanguageCorrection_(True)
+    handler = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(image, {})
+    handler.performRequests_error_([request], None)
+    boxes: list[dict] = []
+    for observation in request.results() or []:
+        candidates = observation.topCandidates_(1)
+        if not candidates:
+            continue
+        text = str(candidates[0].string()).strip()
+        confidence = float(candidates[0].confidence())
+        if not text or confidence < MIN_CONFIDENCE:
+            continue
+        rect = observation.boundingBox()
+        x = max(0, min(width - 1, int(round(rect.origin.x * width))))
+        # Vision 原点在左下角，转换为左上原点
+        y = max(0, min(height - 1, int(round((1.0 - rect.origin.y - rect.size.height) * height))))
+        box_w = max(1, min(width - x, int(round(rect.size.width * width))))
+        box_h = max(1, min(height - y, int(round(rect.size.height * height))))
+        boxes.append({"text": text, "confidence": confidence,
+                      "x": x, "y": y, "width": box_w, "height": box_h})
+    return boxes
+
+
 def recognize(path) -> dict:
     """返回 {"text", "lines", "backend"}；无法识别时 backend=unavailable。"""
     lines = _recognize_lines(path)

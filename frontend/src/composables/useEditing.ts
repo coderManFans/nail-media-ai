@@ -35,6 +35,8 @@ export const TOOL_LABELS: Record<string, string> = {
   sharpen: '锐化',
   denoise: '降噪',
   super_resolution: '超分辨率',
+  watermark_removal: '去水印',
+  background_blur: '背景虚化',
   display_export: '成品导出',
 }
 export const TASK_STATUS_LABELS: Record<string, string> = {

@@ -16,7 +16,16 @@ from nail_media.model.editing_schema import (
     validate_params,
     validate_recipe as _validate_recipe,
 )
-from nail_media.tool.media.editing import crop, denoise, export, inspect as inspect_tool, resize, sharpen
+from nail_media.tool.media.editing import (
+    background_blur,
+    crop,
+    denoise,
+    export,
+    inspect as inspect_tool,
+    resize,
+    sharpen,
+    watermark,
+)
 from nail_media.tool.media.editing.common import ToolContext, ToolFailure, cleanup_tmp, image_sha
 from nail_media.tool.media.vision import super_resolution
 
@@ -45,6 +54,8 @@ _ENTRIES: tuple[ToolEntry, ...] = (
     ToolEntry(sharpen.SPEC, sharpen.execute, sharpen.available),
     ToolEntry(denoise.SPEC, denoise.execute, denoise.available),
     ToolEntry(super_resolution.SPEC, super_resolution.execute, super_resolution.available),
+    ToolEntry(watermark.SPEC, watermark.execute, watermark.available),
+    ToolEntry(background_blur.SPEC, background_blur.execute, background_blur.available),
     ToolEntry(export.SPEC, export.execute, export.available),
 )
 

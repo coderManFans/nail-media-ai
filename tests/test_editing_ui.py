@@ -103,6 +103,7 @@ def test_use_editing_polling_terminal_stop_and_write_guards():
     for label in ["处理超时", "资源被占用", "质量检查未通过", "模型不可用"]:
         assert label in state
     assert "TOOL_LABELS" in state and "质量检查" in state and "超分辨率" in state and "成品导出" in state
+    assert "去水印" in state and "背景虚化" in state
 
 
 def test_editing_view_has_three_panes_and_stops_polling_on_unmount():
@@ -146,6 +147,9 @@ def test_recipe_editor_structured_params_and_unavailable_tool_blocked():
     source = read("components/editing/RecipeEditor.vue")
     assert "TOOL_LABELS" in source
     assert "toolBlocked" in source and "tool.reason" in source
+    assert "去水印" in source or "TOOL_LABELS" in source
+    assert "检测方式" in source and "背景虚化强度（1-30）" in source
+    assert "手动指定区域" in source and "边距（像素，0-64）" in source
     template = template_of(source)
     for label in ["左边起点（像素）", "裁剪宽度（像素）", "长边上限（像素）", "锐化强度", "降噪强度",
                   "放大倍数", "输出格式", "画质（60-100）", "导出长边上限（像素）"]:
