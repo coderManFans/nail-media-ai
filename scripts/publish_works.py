@@ -21,11 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from nail_media.common.production_lock import production_lock  # noqa: E402
 from nail_media.service.cloud.works_manifest import (  # noqa: E402
     DEFAULT_KEY,
     build_works_payload,
     load_source_works,
     publish_works,
+    validate_works,
 )
 from nail_media.tool.cloud.cos_uploader import (  # noqa: E402
     load_credentials_from_env,
@@ -42,6 +44,35 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def run_locked_publish(payload: str, key: str, *, authorized: bool, dry_run: bool,
+                       root: Path) -> dict:
+    """所有既有 publish 脚本统一走生产锁 + 清单文件锁（EDIT1-BR-007）。"""
+    import fcntl
+
+    # 与加工发布服务共用同一把生产锁与清单锁（同一个素材库根目录）
+    lock_dir = root / "runtime" / "media-library"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    client = None
+    if not dry_run:
+        try:
+            creds = load_credentials_from_env()
+            client = make_cos_client(creds)
+        except (ValueError, RuntimeError) as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            raise SystemExit(2)
+    with production_lock(lock_dir):
+        with (lock_dir / "works-manifest.lock").open("a") as fh:
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print("错误：清单发布锁被占用", file=sys.stderr)
+                raise SystemExit(2)
+            try:
+                return publish_works(client, payload, key, authorized=authorized, dry_run=dry_run)
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -55,23 +86,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"错误：{exc}", file=sys.stderr)
         return 2
 
+    problems = validate_works(works)
+    if problems:
+        print("错误：作品清单校验失败：" + "；".join(problems[:5]), file=sys.stderr)
+        return 2
+
     payload = build_works_payload(works)
 
-    client = None
-    if not args.dry_run:
-        try:
-            creds = load_credentials_from_env()
-            client = make_cos_client(creds)
-        except (ValueError, RuntimeError) as exc:
-            print(f"错误：{exc}", file=sys.stderr)
-            return 2
-
-    result = publish_works(
-        client,
+    result = run_locked_publish(
         payload,
         args.key,
         authorized=args.confirm_authorized,
         dry_run=args.dry_run,
+        root=ROOT,
     )
     print(json.dumps({"works": len(works), **result}, ensure_ascii=False))
     return 0

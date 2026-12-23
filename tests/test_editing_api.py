@@ -431,10 +431,13 @@ def test_editing_routes_are_registered_and_openapi_grew_by_eleven(client):
     http = client["client"]
     paths = http.get("/openapi.json").json()["paths"]
     editing = [path for path in paths if path.startswith("/api/editing")]
-    assert len(editing) == 9
+    # E06 注册 9 条路径 / 11 个操作；E07 追加 publish + rollback → 11 条路径 / 13 个操作
+    assert len(editing) == 11
     operations = [(method.upper(), path) for path, item in paths.items()
                   for method in item if method in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 61
+    assert len(operations) == 63
+    assert ("POST", "/api/editing/derivatives/{derivative_id}/publish") in operations
+    assert ("POST", "/api/editing/publications/{publication_id}/rollback") in operations
     assert ("POST", "/api/editing/tasks/{task_id}/cancel") in operations
     assert ("GET", "/api/editing/derivatives/{derivative_id}/image") in operations
 

@@ -95,3 +95,23 @@ class EditingReviewInput(BaseModel):
 
     decision: Literal["APPROVED", "REJECTED"]
     reason: str | None = Field(default=None, max_length=500)
+
+
+class EditingPublishInput(BaseModel):
+    """发布预演/真实提交（EDIT1-BR-007）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    work_id: str = Field(min_length=1, max_length=128)
+    slot: int = Field(ge=0, le=63)
+    dry_run: bool = True
+    confirm_authorized: bool = False
+    expected_manifest_sha: str | None = Field(default=None, max_length=128)
+
+
+class EditingRollbackInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dry_run: bool = True
+    confirm_authorized: bool = False
+    expected_manifest_sha: str | None = Field(default=None, max_length=128)

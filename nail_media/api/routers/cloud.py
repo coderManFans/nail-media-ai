@@ -14,9 +14,11 @@ from pydantic import BaseModel, Field
 
 from nail_media.service.cloud.export_manifest import load_manifest_rows
 from nail_media.service.cloud.works_manifest import (
+    DERIVATIVE_PREFIX,
     append_deleted_marks,
     build_works_payload,
     consume_deleted_marks,
+    derivative_keys_of_works,
     load_source_works,
     publish_works,
     remove_works_by_sha,
@@ -204,6 +206,8 @@ def run_permanent_delete(
         for m in marks:
             sha = str((m or {}).get("sha", "")).lower()
             key = str((m or {}).get("key", ""))
+            if key.startswith(DERIVATIVE_PREFIX):
+                continue
             if sha in targets and key.startswith(PREFIX) and key not in candidate_keys:
                 candidate_keys.append(key)
         if candidate_keys:
@@ -245,6 +249,9 @@ def _cloud_keys_for_shas(works: list[dict], shas: set[str]) -> list[str]:
                 idx = (url or "").find(marker)
                 if idx >= 0:
                     key = url[idx + 1:].split("?")[0]
+                    # 成品对象受保护：不随原图删除/永久删除一起删（EDIT1-BR-007）
+                    if key.startswith(DERIVATIVE_PREFIX):
+                        continue
                     if key.startswith(PREFIX) and key not in keys:
                         keys.append(key)
     return keys
@@ -283,11 +290,18 @@ def run_delete_assets(
     pub = publish_works(client, build_works_payload(kept), "meta/works.json",
                         authorized=authorized, dry_run=False)
 
-    # 删除云端对象（只删远端仍存在的）
+    # 删除云端对象（只删远端仍存在的原图对象；成品前缀受保护）
     deleted_objects = 0
-    if delete_objects and candidate_keys:
+    existing: list[str] = []
+    if delete_objects:
         remote = set(client.list_keys(PREFIX))
         existing = [k for k in candidate_keys if k in remote]
+        # 槽位被成品替换后，作品 URL 里已没有原图 key：按远端文件名 sha 找原图对象
+        for key in sorted(remote):
+            if key.startswith(DERIVATIVE_PREFIX) or key in existing:
+                continue
+            if sha_from_image_url(key) in target_set:
+                existing.append(key)
         if existing:
             dr = delete_keys(existing, client, DeleteConfig(
                 dry_run=False, authorized=authorized,
@@ -295,14 +309,21 @@ def run_delete_assets(
             ))
             deleted_objects = dr.deleted
 
+    # 每个原图 sha 记一个原图对象 key（优先远端实际匹配到的，其次 URL 推导的）
+    key_by_sha: dict[str, str] = {}
+    for key in list(existing) + list(candidate_keys):
+        sha = sha_from_image_url(key)
+        if sha and sha not in key_by_sha:
+            key_by_sha[sha] = key
+
     # 追加删除标记（小程序端按 sha 过滤防复活）
     marks = fetch_deleted_marks()
     entries = [{
         "sha": sha,
-        "key": candidate_keys[i] if i < len(candidate_keys) else "",
+        "key": key_by_sha.get(sha, ""),
         "deletedAt": int(__import__("time").time() * 1000),
         "operator": "workbench",
-    } for i, sha in enumerate(targets)]
+    } for sha in targets]
     updated_marks, marked = append_deleted_marks(marks, entries)
     put_json(client, MARKS_KEY, updated_marks)
 
@@ -311,6 +332,59 @@ def run_delete_assets(
         "removed_works": removed, "remaining_works": len(kept),
         "marked": marked, **pub,
     }
+
+
+def _protected_derivative_keys() -> set[str]:
+    """权威源当前引用的成品对象 key（孤儿检测/删除都必须保护）。"""
+    try:
+        works = load_source_works(str(_source_path()))
+    except (OSError, ValueError):
+        return set()
+    return derivative_keys_of_works(works)
+
+
+def _editing_blockers(db_path: str, shas: list[str]) -> list[dict]:
+    """EDIT1-BR-007：存在加工成品或发布记录的素材不许静默永久删除。"""
+    import sqlite3
+
+    targets = sorted({str(s).lower() for s in shas if s})
+    if not targets or not Path(db_path).is_file():
+        return []
+    marks = ",".join("?" for _ in targets)
+    blockers: list[dict] = []
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error:
+        return []
+    try:
+        tables = {row["name"] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if "asset_derivative" in tables:
+            for row in conn.execute(
+                    f"""SELECT source_sha, COUNT(*) AS n FROM asset_derivative
+                        WHERE source_sha IN ({marks}) GROUP BY source_sha""", targets):
+                blockers.append({"sha": row["source_sha"], "derivatives": row["n"],
+                                 "publications": 0})
+        if {"editing_publication", "asset_derivative"} <= tables:
+            counts: dict[str, int] = {}
+            for row in conn.execute(
+                    f"""SELECT d.source_sha AS sha, COUNT(*) AS n
+                        FROM editing_publication p
+                        JOIN asset_derivative d ON d.id = p.derivative_id
+                        WHERE d.source_sha IN ({marks}) GROUP BY d.source_sha""", targets):
+                counts[row["sha"]] = row["n"]
+            by_sha = {b["sha"]: b for b in blockers}
+            for sha, n in counts.items():
+                if sha in by_sha:
+                    by_sha[sha]["publications"] = n
+                else:
+                    blockers.append({"sha": sha, "derivatives": 0, "publications": n})
+    except sqlite3.Error:
+        return blockers
+    finally:
+        conn.close()
+    return blockers
 
 
 def register(app: FastAPI, ctx) -> None:
@@ -376,9 +450,11 @@ def register(app: FastAPI, ctx) -> None:
             manifest_keys = [r["cloud_key"] for r in rows]
         except FileNotFoundError:
             manifest_keys = []
-        orphans = set(diff_orphan_keys(remote, manifest_keys))
+        protected = _protected_derivative_keys()
+        orphans = set(diff_orphan_keys(remote, manifest_keys)) - protected
         objects = [
-            {"key": k, "sha256": k.rsplit("/", 1)[-1].rsplit(".", 1)[0], "orphan": k in orphans}
+            {"key": k, "sha256": k.rsplit("/", 1)[-1].rsplit(".", 1)[0],
+             "orphan": k in orphans, "protected": k in protected}
             for k in remote
         ]
         return {
@@ -395,20 +471,23 @@ def register(app: FastAPI, ctx) -> None:
             ctx.check_write(request)
             if not body.confirm_authorized:
                 raise HTTPException(403, "真实删除需显式确认已授权")
+        protected_keys = [k for k in body.keys if str(k).startswith(DERIVATIVE_PREFIX)]
+        allowed_keys = [k for k in body.keys if not str(k).startswith(DERIVATIVE_PREFIX)]
         config = DeleteConfig(
             dry_run=body.dry_run,
             authorized=body.confirm_authorized,
             prefix_whitelist=PREFIX,
             limit=body.limit,
         )
-        result = run_delete(body.keys, config)
+        result = run_delete(allowed_keys, config)
 
         response = {
             "dry_run": body.dry_run,
             "deleted": result.deleted,
             "skipped": result.skipped,
             "would_delete": result.would_delete,
-            "rejected": result.rejected,
+            "rejected": list(result.rejected) + [
+                {"key": k, "reason": "成品对象受保护，不能直接删除"} for k in protected_keys],
             "failed": result.failed,
         }
 
@@ -416,7 +495,8 @@ def register(app: FastAPI, ctx) -> None:
         if body.sync_manifest:
             failed_keys = {f["key"] for f in result.failed}
             rejected_keys = {r["key"] for r in result.rejected}
-            affected_keys = [k for k in body.keys if k not in failed_keys and k not in rejected_keys]
+            affected_keys = [k for k in allowed_keys
+                             if k not in failed_keys and k not in rejected_keys]
             if config.limit:
                 affected_keys = affected_keys[: config.limit]
             has_effect = result.deleted > 0 if not body.dry_run else result.would_delete > 0
@@ -461,8 +541,17 @@ def register(app: FastAPI, ctx) -> None:
                 raise HTTPException(403, "真实永久删除需显式确认已授权")
         if not body.shas:
             raise HTTPException(400, "未提供要永久删除的 sha")
+        db, _image_dir = _paths(ctx)
+        blockers = _editing_blockers(db, body.shas)
+        if blockers and not body.dry_run:
+            raise HTTPException(409, {
+                "code": "DERIVATIVE_EXISTS",
+                "message": "该素材存在加工成品或发布记录，请先在加工工作台人工处理（第一期不静默级联）",
+                "retryable": False,
+                "blockers": blockers,
+            })
         try:
-            return run_permanent_delete(
+            result = run_permanent_delete(
                 body.shas,
                 authorized=body.confirm_authorized,
                 dry_run=body.dry_run,
@@ -472,6 +561,9 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(403, str(exc))
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        if blockers:
+            result = {**result, "blockers": blockers}
+        return result
 
     @app.post("/api/cloud/delete-assets")
     def cloud_delete_assets(body: AssetDeleteInput, request: Request):

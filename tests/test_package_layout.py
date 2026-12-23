@@ -160,7 +160,9 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261222-002 工作台删除标记同步新增 2 个操作（deleted-marks + permanent-delete）。
     # CHG-20261222-003 素材云端操作新增 1 个操作（delete-assets）。
     # CHG-20261222-004 互动数据同步新增 2 个操作（interactions GET + sync POST）。
+    # CHG-20261223-001 素材加工（EDIT1-BR-007）再新增 2 个操作：
+    #   publish（成品发布预演/提交）+ rollback（发布回滚）。
     # CHG-20261223-001 素材加工（EDIT1-BR-006）新增 11 个操作：
     # capabilities / recipes(POST,GET) / tasks(POST,GET,GET-id,cancel) / runs retry /
     # derivatives(list,image,review)。发布与回滚在 E07 追加。
-    assert len(operations) == 61, f"HTTP 契约操作数变化：{len(operations)}"
+    assert len(operations) == 63, f"HTTP 契约操作数变化：{len(operations)}"

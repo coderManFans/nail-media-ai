@@ -53,7 +53,7 @@
 
 ## E07 发布与删除兼容（EDIT1-BR-007）
 
-- [ ] 前置：EDIT1-BR-006 通过；规则 EDIT1-BR-007
+- [x] 前置：EDIT1-BR-006 通过；规则 EDIT1-BR-007
 - 文件：`nail_media/service/editing/publication_service.py`、`nail_media/service/cloud/works_manifest.py`、`nail_media/api/routers/cloud.py`、`nail_media/tool/cloud/cos_uploader.py`、`scripts/publish_works.py`
 - 实现：稳定身份、journal、锁、dry-run、回滚、删除保护。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_publication.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E07.md`（红灯、绿灯、命令、退出码、commit、风险）。

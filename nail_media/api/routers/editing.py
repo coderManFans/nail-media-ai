@@ -18,9 +18,11 @@ from fastapi.responses import FileResponse
 
 from nail_media.api.schemas import (
     EditingCancelInput,
+    EditingPublishInput,
     EditingRecipeInput,
     EditingRetryInput,
     EditingReviewInput,
+    EditingRollbackInput,
     EditingTaskInput,
 )
 from nail_media.repository.editing_common import (
@@ -28,6 +30,7 @@ from nail_media.repository.editing_common import (
     EditingInvalid,
     EditingNotFound,
 )
+from nail_media.service.editing import publication_service as publication_module
 from nail_media.service.editing.editing_service import EditingService
 
 
@@ -42,6 +45,8 @@ def _translate(error: Exception) -> HTTPException:
         return _error(409, "CONFLICT", str(error))
     if isinstance(error, EditingInvalid):
         return _error(422, "INVALID", str(error))
+    if isinstance(error, PermissionError):
+        return _error(403, "FORBIDDEN", str(error))
     return _error(500, "INTERNAL", f"{type(error).__name__}: {error}")
 
 
@@ -54,6 +59,7 @@ def _mime_for(path: Path) -> str:
 
 def register(app: FastAPI, ctx) -> None:
     service = EditingService(ctx.root)
+    library_root = Path(ctx.root)
 
     def require_enabled() -> None:
         if not service.capabilities()["enabled"]:
@@ -170,3 +176,37 @@ def register(app: FastAPI, ctx) -> None:
         return {"id": reviewed["id"], "review_status": reviewed["review_status"],
                 "review_reason": reviewed["review_reason"],
                 "reviewed_at": reviewed["reviewed_at"], "reviewed_by": reviewed["reviewed_by"]}
+
+    @app.post("/api/editing/derivatives/{derivative_id}/publish")
+    def publish_derivative(derivative_id: str, body: EditingPublishInput, request: Request):
+        require_enabled()
+        if not body.dry_run:
+            ctx.check_write(request)
+            if not body.confirm_authorized:
+                raise _error(403, "FORBIDDEN", "真实发布需显式确认已授权（confirm_authorized）")
+        publish_service = publication_module.default_service(library_root)
+        try:
+            result = publish_service.publish(
+                derivative_id, body.work_id, body.slot,
+                dry_run=body.dry_run, confirm_authorized=body.confirm_authorized,
+                expected_manifest_sha=body.expected_manifest_sha)
+        except (EditingInvalid, EditingConflict, EditingNotFound, PermissionError) as error:
+            raise _translate(error)
+        return result
+
+    @app.post("/api/editing/publications/{publication_id}/rollback")
+    def rollback_publication(publication_id: str, body: EditingRollbackInput, request: Request):
+        require_enabled()
+        if not body.dry_run:
+            ctx.check_write(request)
+            if not body.confirm_authorized:
+                raise _error(403, "FORBIDDEN", "真实回滚需显式确认已授权（confirm_authorized）")
+        publish_service = publication_module.default_service(library_root)
+        try:
+            result = publish_service.rollback(
+                publication_id, dry_run=body.dry_run,
+                confirm_authorized=body.confirm_authorized,
+                expected_manifest_sha=body.expected_manifest_sha)
+        except (EditingInvalid, EditingConflict, EditingNotFound, PermissionError) as error:
+            raise _translate(error)
+        return result

@@ -13,7 +13,11 @@ from typing import Any, Iterable, Protocol
 
 
 DEFAULT_KEY = "meta/works.json"
+DERIVATIVE_PREFIX = "nails/derivatives/"
 _SHA_RE = re.compile(r"/([0-9a-f]{64})\.(?:jpg|jpeg|png|webp)(?:\?|$)", re.I)
+_DERIVATIVE_RE = re.compile(
+    r"/nails/derivatives/([0-9a-f]{64})/([0-9a-f]{64})\.(?:jpg|jpeg|png|webp)(?:\?|$)", re.I)
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class PutClientProtocol(Protocol):
@@ -24,6 +28,114 @@ def sha_from_image_url(url: str) -> str | None:
     """从 COS 图片 URL 提取 64 位 sha；识别不了返回 None。"""
     match = _SHA_RE.search(url or "")
     return match.group(1).lower() if match else None
+
+
+def source_sha_from_image_url(url: str) -> str | None:
+    """取图片 URL 的**原图身份**：成品 URL 取路径里的 source_sha，普通 URL 取文件名 sha。"""
+    match = _DERIVATIVE_RE.search(url or "")
+    if match:
+        return match.group(1).lower()
+    return sha_from_image_url(url)
+
+
+def source_shas_of_work(work: dict) -> set[str]:
+    """作品的原图身份集合：imageSources 优先，旧作品从 URL 提取（含成品 URL 的源段）。"""
+    sources = work.get("imageSources")
+    shas: set[str] = set()
+    if isinstance(sources, list):
+        for item in sources:
+            sha = str((item or {}).get("sourceSha", "")).lower()
+            if _HEX64.match(sha):
+                shas.add(sha)
+    if not isinstance(sources, list) or len(sources) != len(work.get("images") or []):
+        for url in work.get("images") or []:
+            sha = source_sha_from_image_url(url)
+            if sha:
+                shas.add(sha)
+    return shas
+
+
+def derivative_keys_of_works(works: Iterable[dict]) -> set[str]:
+    """作品当前引用的成品对象 key（nails/derivatives/...），用于删除/孤儿保护。"""
+    keys: set[str] = set()
+    for work in works or []:
+        for url in work.get("images") or []:
+            marker = url.find("/" + DERIVATIVE_PREFIX)
+            if marker < 0:
+                continue
+            key = url[marker + 1:].split("?")[0]
+            if key.startswith(DERIVATIVE_PREFIX):
+                keys.add(key)
+    return keys
+
+
+def apply_image_source(work: dict, slot: int, *, source_sha: str, derivative_id: str,
+                       output_sha: str, new_url: str) -> dict:
+    """返回替换了第 slot 张图片及其 imageSources 条目的新作品（不改原对象）。
+
+    旧作品没有 imageSources 时按旧 URL 补齐同序数组；sourceSha 必须与该位置一致，
+    绝不用成品 output_sha 当作品身份。
+    """
+    images = list(work.get("images") or [])
+    if not 0 <= slot < len(images):
+        raise ValueError("slot 超出作品图片范围")
+    existing = work.get("imageSources")
+    entries: list[dict] = []
+    for index, url in enumerate(images):
+        current = existing[index] if isinstance(existing, list) and index < len(existing) else None
+        if isinstance(current, dict) and current.get("sourceSha"):
+            entries.append(dict(current))
+            continue
+        entries.append({
+            "sourceSha": source_sha_from_image_url(url) or "",
+            "derivativeId": None,
+            "outputSha": sha_from_image_url(url) or "",
+        })
+    if entries[slot]["sourceSha"] and entries[slot]["sourceSha"] != source_sha:
+        raise ValueError("slot 的原图身份与待发布成品不一致")
+    entries[slot] = {"sourceSha": source_sha, "derivativeId": derivative_id,
+                     "outputSha": output_sha}
+    images[slot] = new_url
+    updated = dict(work)
+    updated["images"] = images
+    updated["imageSources"] = entries
+    return updated
+
+
+def validate_works(works: Iterable[dict]) -> list[str]:
+    """校验作品清单的图片身份字段；返回问题列表（空 = 通过）。"""
+    problems: list[str] = []
+    for work in works or []:
+        work_id = str((work or {}).get("id", ""))
+        images = (work or {}).get("images") or []
+        sources = (work or {}).get("imageSources")
+        if sources is None:
+            for index, url in enumerate(images):
+                if DERIVATIVE_PREFIX in (url or ""):
+                    problems.append(
+                        f"{work_id}: images[{index}] 是成品 URL 但缺少 imageSources，"
+                        "禁止按成品 SHA 认作品")
+            continue
+        if not isinstance(sources, list) or len(sources) != len(images):
+            problems.append(f"{work_id}: imageSources 必须与 images 等长同序")
+            continue
+        for index, (url, item) in enumerate(zip(images, sources)):
+            if not isinstance(item, dict):
+                problems.append(f"{work_id}: imageSources[{index}] 必须是对象")
+                continue
+            source_sha = str(item.get("sourceSha", "")).lower()
+            output_sha = str(item.get("outputSha", "")).lower()
+            if not _HEX64.match(source_sha):
+                problems.append(f"{work_id}: imageSources[{index}].sourceSha 非 64 位 hex")
+            if output_sha and not _HEX64.match(output_sha):
+                problems.append(f"{work_id}: imageSources[{index}].outputSha 非 64 位 hex")
+            url_source = source_sha_from_image_url(url)
+            if url_source and url_source != source_sha:
+                problems.append(
+                    f"{work_id}: imageSources[{index}].sourceSha 与 URL 原图身份不一致")
+            if DERIVATIVE_PREFIX in (url or "") and not item.get("derivativeId"):
+                problems.append(f"{work_id}: imageSources[{index}] 缺少 derivativeId")
+    return problems
 
 
 def build_works_payload(works: Iterable[dict]) -> str:
@@ -38,10 +150,7 @@ def remove_works_by_sha(works: Iterable[dict], shas: Iterable[str]) -> tuple[lis
     kept: list[dict] = []
     removed = 0
     for w in works:
-        item_shas = {
-            s for url in (w.get("images") or [])
-            if (s := sha_from_image_url(url)) is not None
-        }
+        item_shas = source_shas_of_work(w)
         if target & item_shas:
             removed += 1
         else:
@@ -117,10 +226,7 @@ def works_pending_permanent_delete(works: Iterable[dict], shas: Iterable[str]) -
     target = {str(s).lower() for s in shas if s}
     pending: list[dict] = []
     for w in works or []:
-        item_shas = {
-            s for url in (w.get("images") or [])
-            if (s := sha_from_image_url(url)) is not None
-        }
+        item_shas = source_shas_of_work(w)
         if target & item_shas:
             pending.append(dict(w))
     return pending
