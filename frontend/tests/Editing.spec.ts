@@ -177,6 +177,28 @@ describe('useEditing', () => {
     vi.stubGlobal('fetch', originalFetch)
   })
 
+  it('没有已保存方案时预填默认方案名；有方案时默认选第一条', async () => {
+    const state = useEditing()
+    routes.push((call) => call.url.startsWith('/api/editing/recipes')
+      ? okJson({total: 0, items: []}) : undefined)
+    await state.loadRecipes()
+    expect(state.recipes.value).toEqual([])
+    expect(state.activeRecipeId.value).toBe('')
+    expect(state.recipeName.value).toBe('默认方案')
+    expect(state.recipeSteps.value.length).toBeGreaterThan(0)
+
+    useEditing().resetEditingState()
+    routes = [(call) => call.url.startsWith('/api/editing/recipes')
+      ? okJson({total: 1, items: [{id: 'r1', name: '基础方案', version: 2,
+          recipe: {recipe_version: '1.0', steps: [{tool: 'quality_inspect', params: {}},
+            {tool: 'display_export', params: {format: 'webp'}}]}}]})
+      : undefined]
+    await state.loadRecipes()
+    expect(state.activeRecipeId.value).toBe('r1')
+    expect(state.recipeName.value).toBe('基础方案')
+    expect(state.recipeSteps.value.map((s) => s.tool)).toEqual(['quality_inspect', 'display_export'])
+  })
+
   it('方案校验：首步质量检查、末步唯一导出', () => {
     const state = useEditing()
     expect(state.recipeProblem([

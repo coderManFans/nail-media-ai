@@ -26,6 +26,7 @@ import {
 } from '../api/editing'
 
 export const TERMINAL_TASK_STATES = ['SUCCEEDED', 'FAILED', 'CANCELLED', 'PARTIAL']
+export const DEFAULT_RECIPE_NAME = '默认方案'
 export const POLL_INTERVAL_MS = 2000
 export const TOOL_LABELS: Record<string, string> = {
   quality_inspect: '质量检查',
@@ -233,9 +234,13 @@ async function loadRecipes(): Promise<void> {
       recipeSteps.value = recipes.value[0].recipe?.steps?.map((s) => ({
         tool: s.tool, params: {...s.params},
       })) || emptySteps()
+    } else if (!recipes.value.length && !recipeName.value.trim()) {
+      // 还没有任何已保存方案时给默认名称，用户可直接保存/提交，无需先想名字
+      recipeName.value = DEFAULT_RECIPE_NAME
     }
   } catch {
     recipes.value = []
+    if (!recipeName.value.trim()) recipeName.value = DEFAULT_RECIPE_NAME
   }
 }
 

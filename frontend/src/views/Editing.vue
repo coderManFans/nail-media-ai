@@ -162,10 +162,14 @@ watch(() => props.refreshKey, () => { void refreshAll() })
         <section class="panel editing-col recipe-col">
           <div class="col-head">
             <h3>处理方案</h3>
-            <el-button size="small" link @click="loadDerivatives()">刷新版本</el-button>
+            <el-button size="small" link @click="loadDerivatives()">刷新成品版本</el-button>
           </div>
+          <p class="muted recipe-hint">处理方案 = 对所选素材按顺序执行的步骤与参数（如质量检查 → 锐化 → 导出），保存后可重复使用；不选已有方案也会用当前步骤。</p>
           <div class="recipe-head">
-            <el-select :model-value="activeRecipeId" placeholder="选择已保存方案" clearable size="small"
+            <el-select :model-value="activeRecipeId"
+                       :placeholder="recipes.length ? '选择已保存方案' : '暂无已保存方案（可直接保存当前方案）'"
+                       no-data-text="还没有保存过方案：填好名称后点「保存方案」，或直接点「开始加工」自动保存"
+                       clearable size="small"
                        @update:model-value="(value: string) => value && selectRecipe(value)">
               <el-option v-for="record in recipes" :key="record.id"
                          :label="record.name + '（第 ' + record.version + ' 版）'" :value="record.id"/>
@@ -220,6 +224,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
 .block-title{margin:4px 0 0;font-size:14px;color:#514057}
 .empty-hint{margin:0}
 .recipe-head{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.recipe-hint{margin:0 0 8px;font-size:12px;line-height:1.5}
 .run-btn{width:100%}
 .estimate{margin:0;font-size:12px;color:#625a6b;background:#f6f4f8;border-radius:8px;padding:8px 10px}
 @media(max-width:1180px){.editing-grid{grid-template-columns:1fr}.recipe-head{grid-template-columns:1fr}}
