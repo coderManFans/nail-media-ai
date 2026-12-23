@@ -235,6 +235,18 @@ class EditingTasks:
                     (utc_now(), task_id))
                 return dict(db.execute("SELECT * FROM editing_task WHERE id=?", (task_id,)).fetchone())
 
+    def clear_cancel(self, task_id: str) -> dict:
+        """任务取消已落定后清掉取消意图（重试运行时用，否则新运行会被立刻取消）。"""
+        with connect(self.path) as db:
+            with write_tx(db):
+                row = db.execute("SELECT * FROM editing_task WHERE id=?", (task_id,)).fetchone()
+                if row is None:
+                    raise EditingNotFound("任务不存在")
+                db.execute("UPDATE editing_task SET cancel_requested=0, updated_at=? WHERE id=?",
+                           (utc_now(), task_id))
+                return dict(db.execute("SELECT * FROM editing_task WHERE id=?",
+                                       (task_id,)).fetchone())
+
     def refresh_task(self, task_id: str) -> dict:
         """独立事务版：按运行聚合改写任务状态。"""
         with connect(self.path) as db:

@@ -9,9 +9,9 @@
 | E03 工具与 schema | EDIT1-BR-003 | PASS（局部） | `evidence/E03.md` |
 | E04 超分 adapter | EDIT1-BR-004 | PASS（局部） | `evidence/E04.md` |
 | E05 任务运行时 | EDIT1-BR-005 | PASS（局部） | `evidence/E05.md` |
-| E06 API 与审核 | EDIT1-BR-006 | NOT_RUN | — |
+| E06 API 与审核 | EDIT1-BR-006 | PASS（局部） | `evidence/E06.md` |
 | E07 发布与删除兼容 | EDIT1-BR-007 | NOT_RUN | — |
 | E08 工作台 | EDIT1-BR-008 | NOT_RUN | — |
 | E09 验收与交付 | EDIT1-BR-009 | NOT_RUN | — |
 
-第 1 期为进行中：E01–E05 已有局部证据；E06–E09 未执行。真实模型、用户真机验收与云端发布未执行，不构成业务验收。
+第 1 期为进行中：E01–E06 已有局部证据；E07–E09 未执行。真实模型、用户真机验收与云端发布未执行，不构成业务验收。

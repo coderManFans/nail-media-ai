@@ -45,7 +45,7 @@
 
 ## E06 API 与审核（EDIT1-BR-006）
 
-- [ ] 前置：EDIT1-BR-005 通过；规则 EDIT1-BR-006
+- [x] 前置：EDIT1-BR-005 通过；规则 EDIT1-BR-006
 - 文件：`nail_media/api/routers/editing.py`、`nail_media/api/application.py`、`nail_media/api/context.py`、`nail_media/api/schemas.py`、`tests/test_package_layout.py`
 - 实现：注册路由、写保护、审核状态、图片读取、契约基线。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_api.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E06.md`（红灯、绿灯、命令、退出码、commit、风险）。

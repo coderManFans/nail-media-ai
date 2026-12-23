@@ -144,9 +144,9 @@ def test_key_modules_live_in_expected_packages():
 def test_api_routes_are_split_into_router_modules():
     """api 层按域拆分为 routers/*，且 HTTP 契约操作数不变（R01 基线 35 个操作）。"""
     from nail_media.api.application import create_app
-    from nail_media.api.routers import assets, cloud, collection, dictionary, jobs, recognition, review, search
+    from nail_media.api.routers import assets, cloud, collection, dictionary, editing, jobs, recognition, review, search
 
-    for module in (jobs, review, collection, dictionary, assets, search, recognition, cloud):
+    for module in (jobs, review, collection, dictionary, assets, search, recognition, cloud, editing):
         assert callable(getattr(module, "register", None)), f"{module.__name__} 缺少 register"
 
     operations = [(method.upper(), path)
@@ -160,4 +160,7 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261222-002 工作台删除标记同步新增 2 个操作（deleted-marks + permanent-delete）。
     # CHG-20261222-003 素材云端操作新增 1 个操作（delete-assets）。
     # CHG-20261222-004 互动数据同步新增 2 个操作（interactions GET + sync POST）。
-    assert len(operations) == 50, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261223-001 素材加工（EDIT1-BR-006）新增 11 个操作：
+    # capabilities / recipes(POST,GET) / tasks(POST,GET,GET-id,cancel) / runs retry /
+    # derivatives(list,image,review)。发布与回滚在 E07 追加。
+    assert len(operations) == 61, f"HTTP 契约操作数变化：{len(operations)}"

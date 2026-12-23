@@ -141,8 +141,28 @@
       ]
     },
     "EDIT1-BR-006": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_api.py::test_capabilities_is_readable_even_when_disabled",
+        "tests/test_editing_api.py::test_feature_off_returns_503_for_every_other_endpoint",
+        "tests/test_editing_api.py::test_env_flag_values",
+        "tests/test_editing_api.py::test_writes_require_env_and_allowed_origin",
+        "tests/test_editing_api.py::test_create_recipe_returns_201_and_rejects_unknown_or_invalid",
+        "tests/test_editing_api.py::test_list_recipes_pagination_and_bounds",
+        "tests/test_editing_api.py::test_create_task_returns_202_and_is_idempotent",
+        "tests/test_editing_api.py::test_create_task_validation_errors",
+        "tests/test_editing_api.py::test_get_task_detail_and_404",
+        "tests/test_editing_api.py::test_list_tasks_filters_and_pagination",
+        "tests/test_editing_api.py::test_cancel_task_202_then_409_when_terminal",
+        "tests/test_editing_api.py::test_retry_run_requires_failed_or_cancelled",
+        "tests/test_editing_api.py::test_derivatives_list_and_bounds",
+        "tests/test_editing_api.py::test_derivative_image_serves_bytes_and_blocks_traversal",
+        "tests/test_editing_api.py::test_review_endpoint_states_and_validation",
+        "tests/test_editing_api.py::test_review_is_blocked_while_publishing",
+        "tests/test_editing_api.py::test_editing_routes_are_registered_and_openapi_grew_by_eleven",
+        "tests/test_editing_api.py::test_structured_errors_never_leak_tracebacks",
+        "tests/test_editing_api.py::test_existing_endpoints_still_work_with_editing_enabled"
+      ]
     },
     "EDIT1-BR-007": {
       "tests": [],

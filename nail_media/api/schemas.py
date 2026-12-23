@@ -1,6 +1,6 @@
 """HTTP 请求体模型（对外契约，字段顺序与约束不可随意变更）。"""
-from pydantic import BaseModel, Field
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Any, Literal
 
 
 class DictionaryEdit(BaseModel):
@@ -59,3 +59,39 @@ class CollectionTask(BaseModel):
     # 不抽帧就没有可打标的图片；一次到位，用户不必再手动补。
     postprocess: list[Literal['frames','cluster','primary_tags','recommendation','index']] = Field(
         default_factory=lambda: ['frames', 'cluster', 'primary_tags'], max_length=5)
+
+# --- 素材加工（CHG-20261223-001 / EDIT1-BR-006）------------------------------
+# 契约要求"未知字段拒绝"：所有加工请求体都 extra="forbid"。
+
+class EditingRecipeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    recipe: dict[str, Any]
+
+
+class EditingTaskInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_shas: list[str] = Field(min_length=1, max_length=100)
+    recipe_id: str = Field(min_length=1, max_length=64)
+    request_key: str = Field(min_length=1, max_length=200)
+    parent_id: str | None = Field(default=None, max_length=64)
+    force: bool = False
+
+
+class EditingRetryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_key: str = Field(min_length=1, max_length=200)
+
+
+class EditingCancelInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class EditingReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["APPROVED", "REJECTED"]
+    reason: str | None = Field(default=None, max_length=500)

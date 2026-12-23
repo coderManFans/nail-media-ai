@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from pathlib import Path
 from typing import Any, Iterable
@@ -22,7 +23,11 @@ from nail_media.repository.editing_common import (
 )
 from nail_media.repository.editing_runs import EditingRuns
 from nail_media.model.editing_schema import RecipeError
-from nail_media.repository.editing_tasks import EditingTasks, MAX_SOURCE_PER_TASK
+from nail_media.repository.editing_tasks import (
+    TERMINAL_TASK_STATES,
+    EditingTasks,
+    MAX_SOURCE_PER_TASK,
+)
 from nail_media.service.editing import tool_registry as registry
 from nail_media.tool.media.editing.common import image_sha
 
@@ -32,7 +37,14 @@ DERIVATIVE_TYPE_DEFAULT = "edited"
 
 
 def feature_enabled(config_path: Path | str | None = None) -> bool:
-    """功能开关：默认关闭；读 config/production.json 的 editing.enabled。"""
+    """功能开关：默认关闭。
+
+    优先看环境变量 NAIL_MEDIA_EDITING_ENABLED（1/true/yes/on 视为开启），
+    否则读 config/production.json 的 editing.enabled（E09 落默认关闭的配置项）。
+    """
+    override = os.environ.get("NAIL_MEDIA_EDITING_ENABLED")
+    if override is not None:
+        return override.strip().lower() in ("1", "true", "yes", "on")
     path = Path(config_path) if config_path else DEFAULT_PRODUCTION_CONFIG
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -145,8 +157,12 @@ class EditingService:
         if original["status"] not in ("FAILED", "CANCELLED"):
             raise EditingConflict(f"只有失败或取消的运行可以重试（当前 {original['status']}）")
         task = self.tasks.get_task(original["task_id"])["task"]
+        # 取消意图还在、任务又没结束 → 重试会被立刻取消，直接拒绝；
+        # 任务已落定（如整体 CANCELLED）时允许重试，并清掉旧的取消意图。
+        if task["cancel_requested"] and task["status"] not in TERMINAL_TASK_STATES:
+            raise EditingConflict("任务已请求取消且尚未结束，不能重试运行")
         if task["cancel_requested"]:
-            raise EditingConflict("任务已请求取消，不能重试运行")
+            self.tasks.clear_cancel(original["task_id"])
         recipe = json.loads(original["recipe_snapshot"])
         tools = json.loads(original["tool_snapshot"])
         created = self.runs.create_run(

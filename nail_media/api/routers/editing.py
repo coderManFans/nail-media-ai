@@ -1,0 +1,172 @@
+"""素材加工路由（EDIT1-BR-006）：能力、方案、任务、取消/重试、成品读取与审核。
+
+约定（contracts/api.md）：
+- 统一 JSON；领域错误 detail={code,message,retryable}；
+- 写接口（POST）必须过 ctx.check_write（写保护 + 来源白名单）；
+- 未知字段拒绝（请求体模型 extra="forbid"）；
+- 列表分页 limit 1..100、offset>=0，返回 {items,total,limit,offset}；
+- 功能开关默认关闭：除 /capabilities 外一律 503（detail.code=FEATURE_DISABLED）；
+- 成品图片只按成品 ID 解析路径，绝不接受任意路径/URL/命令输入。
+"""
+from __future__ import annotations
+
+import mimetypes
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+
+from nail_media.api.schemas import (
+    EditingCancelInput,
+    EditingRecipeInput,
+    EditingRetryInput,
+    EditingReviewInput,
+    EditingTaskInput,
+)
+from nail_media.repository.editing_common import (
+    EditingConflict,
+    EditingInvalid,
+    EditingNotFound,
+)
+from nail_media.service.editing.editing_service import EditingService
+
+
+def _error(status: int, code: str, message: str, *, retryable: bool = False) -> HTTPException:
+    return HTTPException(status, {"code": code, "message": message, "retryable": retryable})
+
+
+def _translate(error: Exception) -> HTTPException:
+    if isinstance(error, EditingNotFound):
+        return _error(404, "NOT_FOUND", str(error))
+    if isinstance(error, EditingConflict):
+        return _error(409, "CONFLICT", str(error))
+    if isinstance(error, EditingInvalid):
+        return _error(422, "INVALID", str(error))
+    return _error(500, "INTERNAL", f"{type(error).__name__}: {error}")
+
+
+def _mime_for(path: Path) -> str:
+    suffix = path.suffix.lower()
+    known = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg",
+             ".jpeg": "image/jpeg"}
+    return known.get(suffix) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+def register(app: FastAPI, ctx) -> None:
+    service = EditingService(ctx.root)
+
+    def require_enabled() -> None:
+        if not service.capabilities()["enabled"]:
+            raise _error(503, "FEATURE_DISABLED", "素材加工功能当前未开启")
+
+    @app.get("/api/editing/capabilities")
+    def capabilities():
+        # 能力接口始终可用：界面靠 enabled=false 决定是否展示入口
+        return service.capabilities()
+
+    @app.post("/api/editing/recipes", status_code=201)
+    def create_recipe(body: EditingRecipeInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            created = service.create_recipe(body.name, body.recipe)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+        return {"id": created["id"], "version": created["version"], "recipe": created["recipe"]}
+
+    @app.get("/api/editing/recipes")
+    def list_recipes(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
+        require_enabled()
+        try:
+            return service.list_recipes(limit=limit, offset=offset)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.post("/api/editing/tasks", status_code=202)
+    def create_task(body: EditingTaskInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return service.create_task(
+                body.source_shas, body.recipe_id, body.request_key,
+                parent_id=body.parent_id, force=body.force)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.get("/api/editing/tasks")
+    def list_tasks(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+                   status: str | None = None):
+        require_enabled()
+        try:
+            return service.list_tasks(limit=limit, offset=offset, status=status)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.get("/api/editing/tasks/{task_id}")
+    def get_task(task_id: str):
+        require_enabled()
+        try:
+            return service.get_task(task_id)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.post("/api/editing/tasks/{task_id}/cancel", status_code=202)
+    def cancel_task(task_id: str, request: Request, body: EditingCancelInput | None = None):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return service.cancel_task(task_id)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.post("/api/editing/runs/{run_id}/retry", status_code=202)
+    def retry_run(run_id: str, body: EditingRetryInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return service.retry_run(run_id, body.request_key)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.get("/api/editing/assets/{sha}/derivatives")
+    def list_derivatives(sha: str, limit: int = Query(20, ge=1, le=100),
+                         offset: int = Query(0, ge=0)):
+        require_enabled()
+        try:
+            return service.list_derivatives(sha, limit=limit, offset=offset)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    @app.get("/api/editing/derivatives/{derivative_id}/image")
+    def derivative_image(derivative_id: str):
+        require_enabled()
+        try:
+            derivative = service.get_derivative(derivative_id)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+        # 只按仓储登记的相对路径解析，且必须落在 root/derivatives 内、不得是 symlink
+        relative = str(derivative["local_path"])
+        candidate = Path(relative)
+        if candidate.is_absolute() or ".." in candidate.parts:
+            raise _error(404, "NOT_FOUND", "成品文件不可用")
+        root = ctx.root.resolve()
+        path = root / candidate
+        if path.is_symlink():
+            raise _error(404, "NOT_FOUND", "成品文件不可用")
+        resolved = path.resolve()
+        if not resolved.is_relative_to((root / "derivatives").resolve()) or not resolved.is_file():
+            raise _error(404, "NOT_FOUND", "成品文件不可用")
+        return FileResponse(resolved, media_type=_mime_for(resolved))
+
+    @app.post("/api/editing/derivatives/{derivative_id}/review")
+    def review_derivative(derivative_id: str, body: EditingReviewInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            reviewed = service.review_derivative(
+                derivative_id, body.decision, reason=body.reason, reviewed_by="local")
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+        return {"id": reviewed["id"], "review_status": reviewed["review_status"],
+                "review_reason": reviewed["review_reason"],
+                "reviewed_at": reviewed["reviewed_at"], "reviewed_by": reviewed["reviewed_by"]}
