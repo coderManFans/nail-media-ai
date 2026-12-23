@@ -196,7 +196,15 @@
         "nail_media/api/routers/editing.py",
         "nail_media/api/schemas.py",
         "nail_media/service/editing/publication_service.py",
-        "nail_media/api/routers/cloud.py"
+        "nail_media/api/routers/cloud.py",
+        "frontend/src/views/Editing.vue",
+        "frontend/src/api/editing.ts",
+        "frontend/src/composables/useEditing.ts",
+        "frontend/src/components/editing/RecipeEditor.vue",
+        "frontend/src/components/editing/CompareViewer.vue",
+        "frontend/src/components/editing/RunTimeline.vue",
+        "frontend/src/components/editing/DerivativeReview.vue",
+        "frontend/src/components/editing/PublishPreview.vue"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
@@ -205,7 +213,9 @@
         "tests/test_editing_super_resolution.py",
         "tests/test_editing_runtime.py",
         "tests/test_editing_api.py",
-        "tests/test_editing_publication.py"
+        "tests/test_editing_publication.py",
+        "tests/test_editing_ui.py",
+        "frontend/tests/Editing.spec.ts"
       ]
     }
   }

@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import {ref,computed} from 'vue'
+import {ref,computed,onMounted} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
+import {useEditing} from '../composables/useEditing'
 import CloudUpload from './CloudUpload.vue'
-const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets}=useWorkspace()
+const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate}=useWorkspace()
+// 素材加工入口：单选（表格行）与多选（勾选后批量送入加工工作台），仅在功能开启时显示
+const {enabled:editingEnabled,loadCapabilities,queueSources}=useEditing()
+onMounted(()=>{void loadCapabilities()})
+function openEditing(shas:string[]){
+  queueSources(shas.slice())
+  navigate('素材加工')
+}
 
 // 卡片只保留"看图 + 颜色/款式"；采集时间、描述、状态统一放在素材详情里
 const cardTags = (item: any) => [...(item.tags?.colors || []), ...(item.tags?.styles || [])]
@@ -32,6 +40,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
    <el-tag v-else size="small" type="info">勾选下方素材可批量上传/删除</el-tag>
    <el-button size="small" type="primary" :loading="cloudBusy" :disabled="!checked.length" @click="batchUpload">批量上传选中</el-button>
    <el-button size="small" type="danger" plain :loading="cloudBusy" :disabled="!checked.length" @click="batchDelete">批量删除选中</el-button>
+   <el-button v-if="editingEnabled" size="small" plain :disabled="!checked.length" @click="openEditing(checked)">加工选中素材</el-button>
    <el-alert v-if="cloudError" :title="cloudError" type="error" show-icon :closable="false"/>
    <el-alert v-if="cloudNote" :title="cloudNote" type="success" show-icon :closable="false"/>
  </div>
@@ -43,7 +52,6 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
    <el-table-column label="缩略图" width="72">
      <template #default="scope"><img class="thumb" :src="imageUrl(scope.row.image_sha)" loading="lazy" alt="美甲素材"/></template>
    </el-table-column>
-   <el-table-column prop="image_sha" label="SHA256" min-width="180"/>
    <el-table-column label="状态" width="100">
      <template #default="scope">{{ emptyLabel(scope.row) }}</template>
    </el-table-column>
@@ -53,8 +61,9 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
        <span v-if="!cardTags(scope.row).length">—</span>
      </template>
    </el-table-column>
-   <el-table-column label="操作" width="150" fixed="right">
+   <el-table-column label="操作" width="200" fixed="right">
      <template #default="scope">
+       <el-button v-if="editingEnabled" link type="primary" size="small" @click.stop="openEditing([scope.row.image_sha])">加工</el-button>
        <el-button link type="primary" size="small" :loading="cloudBusy" @click.stop="cloudUpload([scope.row.image_sha])">上传</el-button>
        <el-button link type="danger" size="small" :loading="cloudBusy" @click.stop="cloudDeleteAssets([scope.row.image_sha])">删除</el-button>
      </template>

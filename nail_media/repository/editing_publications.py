@@ -86,6 +86,12 @@ class EditingPublications:
             raise EditingNotFound("发布记录不存在")
         return dict(row)
 
+    def by_derivative(self, derivative_id: str) -> list[dict]:
+        with connect(self.path, readonly=True) as db:
+            return [dict(row) for row in db.execute(
+                """SELECT * FROM editing_publication WHERE derivative_id=?
+                   ORDER BY created_at DESC, id DESC""", (derivative_id,))]
+
     def by_work(self, work_id: str) -> list[dict]:
         with connect(self.path, readonly=True) as db:
             return [dict(row) for row in db.execute(

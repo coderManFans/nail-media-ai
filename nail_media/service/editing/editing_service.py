@@ -21,6 +21,7 @@ from nail_media.repository.editing_common import (
     EditingNotFound,
     require_sha,
 )
+from nail_media.repository.editing_publications import EditingPublications
 from nail_media.repository.editing_runs import EditingRuns
 from nail_media.model.editing_schema import RecipeError
 from nail_media.repository.editing_tasks import (
@@ -68,6 +69,7 @@ class EditingService:
         self.tasks = EditingTasks(self.db_path)
         self.runs = EditingRuns(self.db_path)
         self.derivatives = AssetDerivatives(self.db_path)
+        self.publications = EditingPublications(self.db_path)
 
     # --- 能力与方案 ---------------------------------------------------------
     def capabilities(self) -> dict[str, Any]:
@@ -195,11 +197,21 @@ class EditingService:
         return copied
 
     # --- 成品与审核 ---------------------------------------------------------
+    def _with_publication(self, derivative: dict) -> dict:
+        """附带最近一次发布记录状态，供工作台展示"当前发布状态"（不暴露技术字段）。"""
+        records = self.publications.by_derivative(derivative["id"])
+        latest = records[0] if records else None
+        return {**derivative,
+                "publication_status": latest["status"] if latest else None,
+                "publication_id": latest["id"] if latest else None,
+                "published_work_id": latest["work_id"] if latest else None}
+
     def list_derivatives(self, source_sha: str, *, limit: int = 20, offset: int = 0) -> dict:
-        return self.derivatives.list_by_source(source_sha, limit=limit, offset=offset)
+        page = self.derivatives.list_by_source(source_sha, limit=limit, offset=offset)
+        return {**page, "items": [self._with_publication(d) for d in page["items"]]}
 
     def get_derivative(self, derivative_id: str) -> dict:
-        return self.derivatives.get(derivative_id)
+        return self._with_publication(self.derivatives.get(derivative_id))
 
     def review_derivative(self, derivative_id: str, decision: str, *,
                           reason: str | None = None, reviewed_by: str = "local") -> dict:

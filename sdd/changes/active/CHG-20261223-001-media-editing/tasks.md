@@ -61,7 +61,7 @@
 
 ## E08 工作台（EDIT1-BR-008）
 
-- [ ] 前置：EDIT1-BR-007 通过；规则 EDIT1-BR-008
+- [x] 前置：EDIT1-BR-007 通过；规则 EDIT1-BR-008
 - 文件：`frontend/src/views/Editing.vue`、`frontend/src/components/editing/*`、`frontend/src/api/editing.ts`、`frontend/src/composables/useEditing.ts`、`App.vue`、`Assets.vue`、`AssetDialog.vue`、`CloudUpload.vue`
 - 实现：编辑、对比、任务、审核、发布预演。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_ui.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E08.md`（红灯、绿灯、命令、退出码、commit、风险）。

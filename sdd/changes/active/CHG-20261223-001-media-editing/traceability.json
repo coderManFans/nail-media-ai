@@ -210,8 +210,25 @@
       ]
     },
     "EDIT1-BR-008": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_ui.py::test_required_frontend_files_exist",
+        "tests/test_editing_ui.py::test_app_registers_editing_menu_only_when_enabled",
+        "tests/test_editing_ui.py::test_api_client_covers_all_editing_endpoints_and_hides_raw_errors",
+        "tests/test_editing_ui.py::test_use_editing_polling_terminal_stop_and_write_guards",
+        "tests/test_editing_ui.py::test_editing_view_has_three_panes_and_stops_polling_on_unmount",
+        "tests/test_editing_ui.py::test_compare_viewer_uses_two_real_images_in_shared_coordinates",
+        "tests/test_editing_ui.py::test_recipe_editor_structured_params_and_unavailable_tool_blocked",
+        "tests/test_editing_ui.py::test_run_timeline_shows_counts_readable_errors_and_actions",
+        "tests/test_editing_ui.py::test_derivative_review_requires_reason_and_select_does_not_publish",
+        "tests/test_editing_ui.py::test_publish_preview_requires_explicit_authorization_and_refreshes_on_409",
+        "tests/test_editing_ui.py::test_asset_dialog_shows_versions_publication_status_and_compare",
+        "tests/test_editing_ui.py::test_cloud_upload_shows_protection_conflict_and_navigates_to_workbench",
+        "tests/test_editing_ui.py::test_media_page_provides_single_and_batch_editing_entries",
+        "tests/test_editing_ui.py::test_no_raw_json_payload_or_technical_fields_in_new_templates",
+        "tests/test_editing_ui.py::test_ui_validate_reports_no_findings_for_repo",
+        "tests/test_editing_ui.py::test_derivative_exposes_current_publication_status"
+      ]
     },
     "EDIT1-BR-009": {
       "tests": [],

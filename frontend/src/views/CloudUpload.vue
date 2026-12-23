@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {onMounted, ref, computed} from 'vue'
 import {ElMessageBox} from 'element-plus'
+import {useWorkspace} from '../composables/useWorkspace'
 
 type Status = {configured: boolean; eligible_count: number; required_env: string[]}
 type Result = {
@@ -10,7 +11,7 @@ type Result = {
   would_upload: number
   failed: {sha256?: string; cloud_key?: string; error?: string}[]
 }
-type CloudObject = {key: string; sha256: string; orphan: boolean}
+type CloudObject = {key: string; sha256: string; orphan: boolean; protected?: boolean}
 type Objects = {configured: boolean; objects: CloudObject[]; total: number; orphan_count: number; hint?: string}
 type ManifestSync = {
   dry_run: boolean
@@ -53,6 +54,7 @@ type PermResult = {
   key?: string
 }
 
+const {navigate} = useWorkspace()
 const status = ref<Status>({configured: false, eligible_count: 0, required_env: []})
 const result = ref<Result | null>(null)
 const busy = ref(false)
@@ -85,16 +87,36 @@ const permResult = ref<PermResult | null>(null)
 const permBusy = ref(false)
 const permError = ref('')
 
+// 错误只展示可理解的中文原因（领域错误的 message / 状态码提示），不把原始响应体写进界面
+const STATUS_HINTS: Record<number, string> = {
+  403: '写操作被拒绝：请确认已开启本地写入、从工作台页面访问，并已勾选授权确认',
+  409: '该操作与当前数据状态冲突，请刷新后重试',
+  422: '提交内容不符合要求，请检查后重试',
+  503: '服务暂不可用，请确认本地服务已启动',
+}
 async function request(path: string, options?: RequestInit) {
   const r = await fetch('/api' + path, options)
-  if (!r.ok) throw new Error('请求失败 HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200))
+  if (!r.ok) {
+    let message = ''
+    try {
+      const body = await r.json()
+      const detail = body?.detail
+      if (typeof detail === 'string') message = detail
+      else if (detail && typeof detail === 'object' && typeof detail.message === 'string') message = detail.message
+    } catch { /* 非结构化响应：只用状态码提示 */ }
+    throw new Error(message || STATUS_HINTS[r.status] || '请求失败，请稍后重试')
+  }
   return r.json()
+}
+
+function errorText(e: unknown, fallback: string): string {
+  return e instanceof Error && e.message ? e.message : fallback
 }
 
 async function loadStatus() {
   busy.value = true; error.value = ''
   try { status.value = await request('/cloud/status') }
-  catch (e) { error.value = String(e) }
+  catch (e) { error.value = errorText(e, '操作失败，请稍后重试') }
   finally { busy.value = false }
 }
 
@@ -110,7 +132,7 @@ async function run(dryRun: boolean) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({dry_run: dryRun, confirm_authorized: authorized.value, limit: limit.value}),
     })
-  } catch (e) { error.value = String(e) }
+  } catch (e) { error.value = errorText(e, '操作失败，请稍后重试') }
   finally { busy.value = false }
 }
 
@@ -121,7 +143,7 @@ async function loadObjects() {
     objects.value = data.objects || []
     objectsHint.value = data.hint || ''
     selectedKeys.value = []
-  } catch (e) { deleteError.value = String(e) }
+  } catch (e) { deleteError.value = errorText(e, '操作失败，请稍后重试') }
   finally { deleteBusy.value = false }
 }
 
@@ -160,7 +182,7 @@ async function runDelete(dryRun: boolean) {
       }),
     })
     if (!dryRun) await loadObjects()
-  } catch (e) { deleteError.value = String(e) }
+  } catch (e) { deleteError.value = errorText(e, '操作失败，请稍后重试') }
   finally { deleteBusy.value = false }
 }
 
@@ -175,7 +197,7 @@ async function loadDeletedMarks() {
       pending: data?.pending ?? [], hint: data?.hint,
     }
     selectedShas.value = []
-  } catch (e) { marksError.value = String(e) }
+  } catch (e) { marksError.value = errorText(e, '操作失败，请稍后重试') }
   finally { marksBusy.value = false }
 }
 
@@ -210,7 +232,10 @@ async function runPermanentDelete(dryRun: boolean) {
       }),
     })
     if (!dryRun) await loadDeletedMarks()
-  } catch (e) { permError.value = String(e) }
+  } catch (e) {
+    // 409 永久删除被拒（存在加工成品或发布记录）时展示服务端给出的中文原因与人工处理提示
+    permError.value = errorText(e, '永久删除失败，请稍后重试')
+  }
   finally { permBusy.value = false }
 }
 
@@ -284,7 +309,8 @@ onMounted(() => { loadStatus(); loadDeletedMarks() })
       <el-table-column prop="sha256" label="SHA256" min-width="180"/>
       <el-table-column label="类型" width="90">
         <template #default="scope">
-          <el-tag :type="scope.row.orphan ? 'warning' : 'info'" size="small">{{ scope.row.orphan ? '孤儿' : '在用' }}</el-tag>
+          <el-tag v-if="scope.row.protected" type="success" size="small">成品受保护</el-tag>
+          <el-tag v-else :type="scope.row.orphan ? 'warning' : 'info'" size="small">{{ scope.row.orphan ? '孤儿' : '在用' }}</el-tag>
         </template>
       </el-table-column>
     </el-table>
@@ -328,6 +354,11 @@ onMounted(() => { loadStatus(); loadDeletedMarks() })
     </div>
     <p v-if="marks.hint" class="delete-note">{{ marks.hint }}</p>
     <p class="delete-note">云端标记 <b>{{ marks.marks_count }}</b> 条 · 待永久删除 <b>{{ marks.pending_count }}</b> 个作品</p>
+    <el-alert v-if="permError" :title="permError" type="warning" show-icon :closable="false"/>
+    <div class="publish-conflict">
+      <p class="delete-note">成品对象（加工后的图）受保护，不会随删除/孤儿清理被删；有加工成品或发布记录的素材不能永久删除，需先在素材加工工作台人工处理（发布预演、回滚与授权确认也在那里）。</p>
+      <el-button size="small" plain @click="navigate('素材加工')">前往素材加工工作台</el-button>
+    </div>
     <div v-if="marks.pending.length" class="controls">
       <el-checkbox v-model="permDeleteObjects">同时清理云端残留图片</el-checkbox>
       <el-checkbox v-model="permAuthorized">我已确认有权永久删除这些作品</el-checkbox>

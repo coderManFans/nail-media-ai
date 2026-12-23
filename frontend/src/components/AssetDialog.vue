@@ -1,10 +1,41 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
+import {PUBLICATION_LABELS, REVIEW_LABELS} from '../composables/useEditing'
+import {editingImageUrl, listDerivatives, type EditingDerivative} from '../api/editing'
 import {zh} from '../labels'
+import CompareViewer from './editing/CompareViewer.vue'
 
 const {provenance, provenanceTotal, busy, schema, formTags, saveReview, selected, imageUrl, cloudBusy, cloudUpload, cloudDeleteAssets, interactionFor} = useWorkspace()
 const viewerUrl = ref('')
+
+// 加工版本：展示版本号、审核状态、当前发布状态；点击对比才打开原图/成品双视图。
+// 这里只读展示，切换版本不会触发发布（发布在素材加工工作台带授权确认）。
+const versions = ref<EditingDerivative[]>([])
+const versionsError = ref('')
+const comparing = ref<EditingDerivative | null>(null)
+const VERSION_TYPE_LABELS: Record<string, string> = {edited: '精修', upscaled: '超分', cropped: '裁剪', preview: '预览'}
+watch(() => selected.value?.image_sha, async (sha) => {
+  versions.value = []
+  versionsError.value = ''
+  comparing.value = null
+  if (!sha) return
+  try {
+    versions.value = (await listDerivatives(sha)).items
+  } catch {
+    versionsError.value = '加工版本加载失败，请稍后重试'
+  }
+})
+function reviewText(status: string): string {
+  return REVIEW_LABELS[status] || '未知状态'
+}
+function publicationText(derivative: EditingDerivative): string {
+  if (!derivative.publication_status) return '未发布'
+  return PUBLICATION_LABELS[derivative.publication_status] || '发布状态未知'
+}
+function versionTypeText(value: string): string {
+  return VERSION_TYPE_LABELS[value] || '成品'
+}
 
 // 用户互动热度（匿名汇总，来自小程序端上报 + 工作台定时同步）。与 AI 标签完全分开。
 const interaction = computed(() => selected.value ? interactionFor(selected.value.image_sha) : null)
@@ -114,6 +145,7 @@ const styleEvidenceRows = computed(() => {
       <h4 class="section-title">素材信息与识别依据（只读）</h4>
       <el-descriptions class="info-block" :column="1" border size="small">
         <el-descriptions-item label="识别状态">{{ statusText }}</el-descriptions-item>
+        <el-descriptions-item label="SHA256"><code class="sha-code">{{ selected.image_sha }}</code></el-descriptions-item>
         <el-descriptions-item label="最近采集">{{ collectedText }}</el-descriptions-item>
         <el-descriptions-item label="是否为美甲内容">{{ nailArtText }}</el-descriptions-item>
         <el-descriptions-item label="图片文字"><span class="image-text">{{ imageText }}</span></el-descriptions-item>
@@ -131,6 +163,30 @@ const styleEvidenceRows = computed(() => {
         </el-descriptions-item>
       </el-descriptions>
 
+      <h4 class="section-title">加工版本与发布状态（共 {{ versions.length }} 个成品）</h4>
+      <el-alert v-if="versionsError" :title="versionsError" type="error" show-icon :closable="false"/>
+      <el-table v-if="versions.length" :data="versions" size="small" class="version-table">
+        <el-table-column label="版本" width="120">
+          <template #default="scope">第 {{ scope.row.version }} 版 · {{ versionTypeText(scope.row.derivative_type) }}</template>
+        </el-table-column>
+        <el-table-column label="审核状态" width="100">
+          <template #default="scope">
+            <el-tag size="small" :type="scope.row.review_status === 'APPROVED' ? 'success' : scope.row.review_status === 'REJECTED' ? 'danger' : 'warning'">
+              {{ reviewText(scope.row.review_status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="发布状态">
+          <template #default="scope">{{ publicationText(scope.row) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="scope">
+            <el-button link type="primary" size="small" @click="comparing = scope.row">对比</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-else-if="!versionsError" class="empty-hint">该素材还没有加工成品</div>
+
       <h4 class="section-title">采集来源（最近 24 条，共 {{ provenanceTotal }} 条）</h4>
       <el-table :data="provenance" empty-text="历史来源未知" size="small">
         <el-table-column label="平台">
@@ -145,6 +201,17 @@ const styleEvidenceRows = computed(() => {
         </el-table-column>
       </el-table>
     </template>
+    <el-dialog append-to-body :model-value="!!comparing" title="原图 / 成品对比"
+               width="min(680px,92vw)" class="workspace-dialog" @close="comparing=null">
+      <template v-if="comparing && selected">
+        <el-descriptions :column="2" border size="small" class="info-block">
+          <el-descriptions-item label="版本">第 {{ comparing.version }} 版 · {{ versionTypeText(comparing.derivative_type) }}</el-descriptions-item>
+          <el-descriptions-item label="发布状态">{{ publicationText(comparing) }}</el-descriptions-item>
+        </el-descriptions>
+        <CompareViewer :original-url="imageUrl(selected.image_sha)"
+                       :derivative-url="editingImageUrl(comparing.id)"/>
+      </template>
+    </el-dialog>
     <template #footer>
       <el-button @click="selected=null">取消</el-button>
       <el-button :loading="cloudBusy" :disabled="!selected" @click="cloudUpload(selected?[selected.image_sha]:[])">上传到云端</el-button>
@@ -159,6 +226,7 @@ const styleEvidenceRows = computed(() => {
 .sub-title { margin: 12px 0 6px; font-size: 13px; color: #625a6b; font-weight: 500; }
 .info-block { margin-bottom: 8px; }
 .image-text { white-space: pre-wrap; word-break: break-word; }
+.sha-code { font-size: 12px; color: #6b5784; word-break: break-all; }
 .reaction-row, .user-tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .reaction-chip, .user-tag-chip { padding: 2px 9px; border-radius: 12px; background: #f3eef8; color: #6b5784; font-size: 12px; }
 .user-tag-chip { background: #eef4fb; color: #4a6a8a; }
