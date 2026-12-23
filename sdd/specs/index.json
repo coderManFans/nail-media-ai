@@ -204,7 +204,9 @@
         "frontend/src/components/editing/CompareViewer.vue",
         "frontend/src/components/editing/RunTimeline.vue",
         "frontend/src/components/editing/DerivativeReview.vue",
-        "frontend/src/components/editing/PublishPreview.vue"
+        "frontend/src/components/editing/PublishPreview.vue",
+        "docs/EDITING.md",
+        "config/production.json"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
@@ -215,7 +217,8 @@
         "tests/test_editing_api.py",
         "tests/test_editing_publication.py",
         "tests/test_editing_ui.py",
-        "frontend/tests/Editing.spec.ts"
+        "frontend/tests/Editing.spec.ts",
+        "tests/test_editing_regression.py"
       ]
     }
   }

@@ -12,6 +12,6 @@
 | E06 API 与审核 | EDIT1-BR-006 | PASS（局部） | `evidence/E06.md` |
 | E07 发布与删除兼容 | EDIT1-BR-007 | PASS（局部） | `evidence/E07.md` |
 | E08 工作台 | EDIT1-BR-008 | PASS（局部） | `evidence/E08.md` |
-| E09 验收与交付 | EDIT1-BR-009 | NOT_RUN | — |
+| E09 验收与交付 | EDIT1-BR-009 | PASS（局部） | `evidence/E09.md` |
 
-第 1 期为进行中：E01–E08 已有局部证据；E09 未执行。真实模型、用户真机验收与云端发布未执行，不构成业务验收。
+第 1 期为进行中：E01–E09 均已有局部证据。真实模型人工款式保真评价、用户真机验收与真实云端发布**未执行（BLOCKED）**，不构成业务验收；PR 未合并。

@@ -69,7 +69,7 @@
 
 ## E09 验收与交付（EDIT1-BR-009）
 
-- [ ] 前置：EDIT1-BR-008 通过；规则 EDIT1-BR-009
+- [x] 前置：EDIT1-BR-008 通过；规则 EDIT1-BR-009
 - 文件：`docs/`、`evidence/`、`config/production.json`
 - 实现：默认关闭开关、全量回归、真实模型实测、用户真机验收、PR。先补测试，确保失败原因对应需求；接口/状态/边界按 contracts/ 共享契约。
 - 验收：`python -m pytest -q tests/test_editing_regression.py`；前端任务额外执行 Vitest 与 build。证据写 `evidence/E09.md`（红灯、绿灯、命令、退出码、commit、风险）。

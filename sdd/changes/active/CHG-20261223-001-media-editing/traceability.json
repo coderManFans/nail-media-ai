@@ -231,8 +231,24 @@
       ]
     },
     "EDIT1-BR-009": {
-      "tests": [],
-      "status": "pending_verification"
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_regression.py::test_production_config_declares_editing_disabled",
+        "tests/test_editing_regression.py::test_env_override_wins_over_production_config",
+        "tests/test_editing_regression.py::test_feature_disabled_api_is_503_except_capabilities",
+        "tests/test_editing_regression.py::test_enabling_flag_exposes_capabilities_and_recipe_creation",
+        "tests/test_editing_regression.py::test_recipe_schema_matches_shared_contract",
+        "tests/test_editing_regression.py::test_models_lock_matches_installed_weights_when_present",
+        "tests/test_editing_regression.py::test_http_contract_baseline_and_write_protection",
+        "tests/test_editing_regression.py::test_fresh_migration_tables_idempotent_and_wal_message",
+        "tests/test_editing_regression.py::test_cli_help_entrypoints_exit_zero",
+        "tests/test_editing_regression.py::test_model_setup_script_check_and_unknown_arg",
+        "tests/test_editing_regression.py::test_end_to_end_edit_review_and_publish_preview",
+        "tests/test_editing_regression.py::test_cancel_then_retry_end_to_end",
+        "tests/test_editing_regression.py::test_docs_editing_documents_operational_gates",
+        "tests/test_editing_regression.py::test_ui_standards_validator_clean",
+        "tests/test_editing_regression.py::test_evidence_files_exist_for_every_step"
+      ]
     }
   }
 }

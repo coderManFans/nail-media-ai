@@ -1,0 +1,140 @@
+# 素材加工（editing，第一期）
+
+本地素材加工工作台：裁剪、缩放、锐化、降噪、超分辨率（Real-ESRGAN）、成品导出，
+人工审核后才允许发布到云端作品清单；不覆盖原图、不改小程序的既有作品 ID（`cloud_<原图 sha 前 12 位>`）。
+
+- 规则：`sdd/specs/domains/media-editing/spec.md`（EDIT1-BR-001..009）
+- 变更：`sdd/changes/active/CHG-20261223-001-media-editing/`
+- 第二期（自然语言智能裁剪）未注册、本版本不包含。
+
+## 1. 默认关闭与开启
+
+功能默认**关闭**（`config/production.json` 的 `"editing": {"enabled": false}`）。
+
+- 开启方式（二选一，环境变量优先）：
+  - 环境变量 `NAIL_MEDIA_EDITING_ENABLED=1`（临时调试）；
+  - 修改 `config/production.json` 的 `editing.enabled: true`（正式开启）。
+- 关闭时：`GET /api/editing/capabilities` 仍可读（返回 `enabled: false`），其余 `/api/editing/*`
+  返回 `503 {"detail": {"code": "FEATURE_DISABLED", ...}}`；工作台菜单与素材加工入口不显示。
+- 写入统一受既有写保护约束：需 `NAIL_MEDIA_ENABLE_WRITES=1` 且请求 Origin 在白名单内。
+
+## 2. 环境与模型
+
+```bash
+# 安装可选依赖（第一期只需 opencv，超分复用已装 torch/numpy/Pillow）
+.venv/bin/pip install -e '.[editing]'
+
+# 检查超分权重是否就绪（离线；缺失返回退出码 1，不创建任何文件）
+bash scripts/editing_model_setup.sh --check
+
+# 下载官方权重（需网络；按 models.lock.json 校验 sha256 与字节数，失败会清理临时文件）
+bash scripts/editing_model_setup.sh --download-super-resolution
+```
+
+- 权重位置：`runtime/models/super_resolution/`（已 gitignore）；可用 `NAIL_MEDIA_MODEL_DIR` 指定其它目录。
+- 设备：`NAIL_MEDIA_SR_DEVICE=cpu|mps`，默认 `mps`（Apple Silicon）。
+- 权重不可用 / sha 不匹配 / 缺少依赖时，`super_resolution` 明确不可用（`MODEL_UNAVAILABLE`），
+  **不会退回普通插值**；运行时不自动下载。
+- 其它工具（裁剪/缩放/锐化/降噪/导出）无模型依赖。
+
+## 3. 数据库迁移与运行
+
+```bash
+# 迁移（幂等；自动备份到 backups/；已有数据不受影响；会尝试切到 WAL）
+.venv/bin/python -m nail_media.repository.editing_migration \
+  --db runtime/media-library/catalog.sqlite3 --root runtime/media-library
+
+# 回滚（必须显式确认；先读输出再决定）
+.venv/bin/python -m nail_media.repository.editing_migration --rollback --confirm ...
+
+# 执行一次任务（前台）
+.venv/bin/python -m nail_media.task.editing_worker --root runtime/media-library --once
+
+# 常驻消费队列（建议由启动脚本设置硬超时看门狗）
+.venv/bin/python -m nail_media.task.editing_worker --root runtime/media-library \
+  --loop --poll-seconds 1 --max-seconds 1800
+```
+
+- 单机单 worker：执行时持有 `production.lock`，与采集/打标/发布互斥；被占用时返回 `blocked`（不是失败）。
+- 取消：`POST /api/editing/tasks/{id}/cancel` 写取消意图，worker 在步骤边界生效；
+  硬超时（`--max-seconds`）用 SIGKILL 结束进程，运行租约到期后由下一次 worker 恢复。
+- **WAL**：迁移会把库切到 WAL，需要素材库目录可写（`-wal`/`-shm` 文件同目录）。
+- 中间产物为无损 PNG，文件名 `<步骤号>-<sha256>.<扩展名>`，写入先 `.tmp-*` 再原子替换。
+
+## 4. 成品、审核与发布
+
+- 成品登记在 `asset_derivative`；人工审核 `PENDING → APPROVED / REJECTED`（拒绝必填原因）。
+  质量门只给软提示（模糊/亮度），不代替人工。
+- 发布预演：`POST /api/editing/derivatives/{id}/publish`（默认 `dry_run: true`）返回
+  旧/新图片 URL、作品编号、图片位置、成品对象 key、`expected_manifest_sha`（发布后整份清单的 sha256）。
+- 真实发布（必须同时满足）：
+  1. 成品 `APPROVED`；
+  2. 请求过写保护 + `confirm_authorized: true`；
+  3. 带预演返回的 `expected_manifest_sha`；
+  4. **环境闸门 `NAIL_MEDIA_PUBLICATION_ENABLE_REAL=1`**：外部写者（小程序云函数等）尚未统一走发布锁、
+     COS 不支持 CAS，未显式确认前真实写入一律被阻断（403）。
+- 真实发布协议：持生产锁 + `works-manifest.lock` → 核对远端清单与本地权威源一致、原图未被删除 →
+  备份旧清单到 `backups/works-manifest-*.json` → journal `PREPARED → UPLOADED → PUBLISHED` →
+  上传成品对象并 HEAD 校验 → 写远端 `meta/works.json` → 原子替换本地 `config/works-source.json`。
+- 远端成功而本地写入失败：发布记录进入 `RECONCILIATION_REQUIRED`，该作品后续发布被 409 阻断，
+  直到人工回滚或核对落定：
+  ```bash
+  # 人工核对后落定（PUBLISHED 或 ROLLED_BACK）
+  .venv/bin/python -m nail_media.service.editing.publication_service \
+    --root runtime/media-library --resolve <publication_id> PUBLISHED
+  ```
+- 回滚：`POST /api/editing/publications/{id}/rollback`（同样需写保护 + 授权 + `expected_manifest_sha`），
+  恢复旧 URL，**不删除成品对象**。
+- 作品身份：`works.json` 新增可选 `imageSources[]`（与 `images` 同序：`sourceSha`、`derivativeId`、`outputSha`）；
+  旧作品从 URL 推导原图身份。**禁止把成品输出 SHA 当作作品/原图身份**。
+- 成品对象地址：`nails/derivatives/<原图 sha>/<成品 sha>.<扩展名>`（扩展名随成品真实格式，通常 `.webp`）。
+
+## 5. 删除兼容
+
+- 云端孤儿检测与 `/api/cloud/delete` 保护被作品引用的 `nails/derivatives/` 对象（`protected: true` / `rejected`）。
+- 下架（`/api/cloud/delete-assets`）按原图身份下架作品并打原图 SHA 标记，不删成品对象。
+- 永久删除（`/api/cloud/permanent-delete`）：素材存在加工成品或发布记录时返回 **409 `DERIVATIVE_EXISTS`**，
+  不静默级联；需先在加工工作台人工处理。
+- 已删除（有删除标记）的原图禁止被重新发布。
+
+## 6. 环境变量
+
+| 变量 | 作用 | 默认 |
+|---|---|---|
+| `NAIL_MEDIA_EDITING_ENABLED` | 覆盖 `config/production.json` 的 `editing.enabled`（1/true/yes/on 为开） | 未设置（读配置，默认关） |
+| `NAIL_MEDIA_MODEL_DIR` | 超分权重目录 | `runtime/models/super_resolution` |
+| `NAIL_MEDIA_SR_DEVICE` | `mps` / `cpu` / `auto` | `mps` |
+| `NAIL_MEDIA_PUBLICATION_ENABLE_REAL` | 真实发布闸门（必须为 `1`） | 未设置（阻断） |
+| `NAIL_MEDIA_ENABLE_WRITES` | 既有写保护总开关（所有写接口） | 未设置（禁写） |
+
+## 7. 工作台
+
+- 入口：素材管理页「加工」/「加工选中素材」，或功能开启后左侧菜单「素材加工」。
+- 页面：左侧素材（状态筛选、翻页）→ 中间原图/成品对比（滑杆 + 同步缩放）与版本审核 →
+  右侧有序步骤、参数、输出预估、开始加工；下方任务列表（成功/失败/取消计数、错误中文文案、
+  步骤进度、取消、重试）。任务每 2 秒刷新，离开页面或全部终态后停止。
+- 审核：批准/拒绝（拒绝必填原因）；切换版本只查看，不触发发布。
+- 发布弹窗：旧/新图片、作品编号、图片位置、清单摘要、明确授权勾选；409 冲突会自动重新预演并要求重新确认。
+- 素材详情弹窗：展示该素材的加工版本、审核状态与当前发布状态，可打开原图/成品对比。
+
+## 8. 已知限制
+
+- 单机单 worker，跨机并发不保证。
+- 超分输出上限：任一边 ≤ 4096 像素、总像素 ≤ 16M；4 倍超分 1080×1920 会超限，需先 `resize`（长边 ≤ 960）。
+- 现有配方 `recipe.schema.json` 无背景色参数：透明图导出 JPEG 会被拒绝（改 PNG/WebP 或先不透明化）。
+- 第一版发布入口需人工填写作品编号与图片位置（无作品清单接口下拉）。
+- 未做真实浏览器人工点选/真机验收前，不视为业务验收通过。
+
+## 9. 真机 / 人工验收清单（需人工执行）
+
+1. 开启功能（临时：`NAIL_MEDIA_EDITING_ENABLED=1` 重启后端 + 刷新前端）。
+2. 采集/选择一张真实素材 → 配置步骤（质量检查 + 锐化 + WebP 导出）→ 开始加工。
+3. 启动 worker（`--once` 或 `--loop`），确认任务从排队→处理中→已完成，页面 2 秒内自动更新。
+4. 中间/对比：拖动对比滑杆、调整缩放，确认两张图坐标对齐且初始尺寸不变。
+5. 审核：拒绝（不填原因应被拦）、填原因拒绝、再批准。
+6. 发布预演：填写作品编号与图片位置，核对旧/新图片与清单摘要；不勾授权时提交按钮不可用。
+7. 发布真实提交：确认 `NAIL_MEDIA_PUBLICATION_ENABLE_REAL=1` 时才可用；完成后云端 `meta/works.json` 含新
+   `imageSources`，小程序端旧客户端能忽略新字段并看到新图；回滚后恢复旧图且成品对象仍存在。
+8. 删除兼容：云端对象页成品标「成品受保护」；对已有成品的素材做永久删除应返回中文 409 提示。
+9. 窄屏（≤ 700px）与键盘 Tab 可达性检查。
+10. 超分真机：用低清素材跑 2 倍超分，人工评价款式保真（文字/亮片/猫眼是否失真），失真不得自动发布。
