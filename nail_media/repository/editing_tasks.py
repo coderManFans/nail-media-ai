@@ -219,6 +219,9 @@ class EditingTasks:
             rows = [dict(row) for row in db.execute(
                 f"SELECT * FROM editing_task{where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
                 (*args, limit, offset))]
+            # 列表项附带运行摘要，任务表的"成功/失败/已取消"计数才有真实来源
+            for row in rows:
+                row["runs"] = self._runs_of(db, row["id"])
         return page_result(rows, total, limit, offset)
 
     def request_cancel(self, task_id: str) -> dict:

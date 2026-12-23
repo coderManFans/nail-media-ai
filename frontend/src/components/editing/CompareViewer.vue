@@ -44,8 +44,8 @@ const stageStyle = computed(() => ({width: Math.round(zoom.value * 100) + '%'}))
 
 <style scoped>
 .compare-viewer{display:flex;flex-direction:column;gap:12px;min-width:0}
-.compare-frame{position:relative;background:#f3f1f5;border-radius:10px;overflow:auto;max-height:460px;display:flex;justify-content:center}
-.compare-stage{position:relative;aspect-ratio:1/1;flex:0 0 auto;min-width:100%;max-width:300%}
+.compare-frame{position:relative;background:#f3f1f5;border-radius:10px;overflow:auto;max-height:460px;display:flex;justify-content:center;align-items:flex-start}
+.compare-stage{position:relative;aspect-ratio:1/1;flex:0 0 auto;min-width:100%;max-width:300%;align-self:flex-start}
 .compare-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
 .compare-overlay{position:absolute;inset:0}
 .compare-tag{position:absolute;top:8px;padding:2px 10px;border-radius:10px;font-size:12px;background:#ffffffdd;color:#514057}

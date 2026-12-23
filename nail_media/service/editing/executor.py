@@ -142,7 +142,9 @@ def execute_run(root, run_id: str, *, worker_id: str = "worker", lease_seconds: 
                 cancel_token: Callable[[], bool] | None = None,
                 max_retries: int = MAX_RETRIES) -> dict[str, Any]:
     """领取并执行一条运行，返回结果摘要（不抛业务异常）。"""
-    root = Path(root)
+    # 统一解析为绝对路径：调用方传入相对 root 时，产物路径仍必须相对素材库根，
+    # 否则工作目录拼接会多一层前缀（曾导致 /api/editing/derivatives/{id}/image 404）。
+    root = Path(root).resolve()
     db_path = root / "catalog.sqlite3"
     runs, tasks, derivatives = EditingRuns(db_path), EditingTasks(db_path), AssetDerivatives(db_path)
 
@@ -289,7 +291,7 @@ def execute_run(root, run_id: str, *, worker_id: str = "worker", lease_seconds: 
 
 def report_orphans(root) -> dict[str, Any]:
     """只报告 root/derivatives 下没有被任何登记引用的文件（含 .tmp），不删除。"""
-    root = Path(root)
+    root = Path(root).resolve()
     referenced: set[str] = set()
     with connect(root / "catalog.sqlite3", readonly=True) as db:
         for row in db.execute("SELECT local_path FROM asset_derivative"):

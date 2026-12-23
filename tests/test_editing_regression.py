@@ -272,6 +272,10 @@ def test_end_to_end_edit_review_and_publish_preview(tmp_path, monkeypatch):
     assert result["status"] == "SUCCEEDED"
     detail = service.get_task(task["id"])
     assert detail["status"] == "SUCCEEDED"
+    # 任务列表同样带运行摘要（列表页"成功/失败/已取消"计数来源）
+    listed = service.list_tasks()["items"][0]
+    assert listed["id"] == task["id"]
+    assert [r["status"] for r in listed["runs"]] == ["SUCCEEDED"]
     steps = detail["runs"][0]["steps"]
     assert [s["tool_id"] for s in steps] == ["quality_inspect", "sharpen", "display_export"]
     assert all(s["status"] == "SUCCEEDED" for s in steps)
@@ -315,6 +319,31 @@ def test_end_to_end_edit_review_and_publish_preview(tmp_path, monkeypatch):
         output_sha=derivative["output_sha"], new_url=preview["new_url"])
     assert wm.validate_works([applied]) == []
     assert wm.source_shas_of_work(applied) == {sha, other}
+
+
+def test_relative_root_stores_library_relative_paths_and_serves_image(tmp_path, monkeypatch):
+    """回归：相对 --root 运行时产物路径曾多一层 root 前缀，导致成品图接口 404。"""
+    monkeypatch.setenv("NAIL_MEDIA_EDITING_ENABLED", "1")
+    root = fresh_library(tmp_path)
+    service = EditingService(root)
+    sha = add_asset(root, seed=33)
+    recipe = service.create_recipe("相对根", RECIPE)
+    task = service.create_task([sha], recipe["id"], "rel-root-1")
+    monkeypatch.chdir(tmp_path)
+    result = executor.execute_run(Path("media-library"), task["runs"][0])
+    assert result["status"] == "SUCCEEDED", result
+    derivative = service.list_derivatives(sha)["items"][0]
+    assert derivative["local_path"].startswith("derivatives/")
+    assert (root / derivative["local_path"]).is_file()
+    # 产物必须落在 root/derivatives 下，不能在 root 内再套一层 root 名字
+    assert not (root / "media-library").exists()
+    steps = service.get_task(task["id"])["runs"][0]["steps"]
+    assert all(not str(step.get("output_path") or "").startswith("media-library/") for step in steps)
+    client = TestClient(create_app(root.resolve()))
+    image = client.get(f"/api/editing/derivatives/{derivative['id']}/image")
+    assert image.status_code == 200
+    assert image.headers["content-type"].startswith("image/")
+    assert len(image.content) == derivative["file_size"]
 
 
 def test_cancel_then_retry_end_to_end(tmp_path):

@@ -133,7 +133,8 @@ def write_output(
             f"{schema.MAX_OUTPUT_PIXELS} 像素上限",
         )
     root = ctx.root.resolve()
-    work_dir = ctx.work_dir if ctx.work_dir.is_absolute() else ctx.root / ctx.work_dir
+    # ctx.work_dir 相对路径时按素材库根解析（不是相对 cwd），避免双层前缀
+    work_dir = ctx.work_dir if ctx.work_dir.is_absolute() else root / ctx.work_dir
     work_dir = work_dir.resolve()
     if not work_dir.is_relative_to(root):
         raise ToolFailure("INVALID_PARAMS", "工作目录必须位于素材库内")

@@ -42,7 +42,7 @@ def next_queued_run(root: Path) -> str | None:
 def run_once(root, *, worker_id: str | None = None, lease_seconds: int = DEFAULT_LEASE_SECONDS,
              lock_fd: int | None = None, cancel_token=None) -> dict:
     """在持有生产锁的前提下：恢复过期租约 → 领取一条 QUEUED 运行 → 执行。"""
-    root = Path(root)
+    root = Path(root).resolve()
     worker = worker_id or f"worker-{os.getpid()}"
     combined_cancel = (lambda: _STOP.is_set()) if cancel_token is None else (
         lambda: _STOP.is_set() or bool(cancel_token()))
