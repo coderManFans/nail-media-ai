@@ -85,7 +85,7 @@ def test_recipe_schema_is_generated_from_the_registry_and_matches_the_contract()
     assert [step["properties"]["tool"]["const"]
             for step in generated["properties"]["steps"]["items"]["oneOf"]] == [
         "quality_inspect", "crop", "resize", "sharpen", "denoise", "super_resolution",
-        "watermark_removal", "background_blur", "display_export"]
+        "watermark_removal", "text_removal", "background_blur", "display_export"]
 
 
 def test_capabilities_report_availability_and_versions():

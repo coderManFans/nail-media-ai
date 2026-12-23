@@ -36,6 +36,7 @@ export const TOOL_LABELS: Record<string, string> = {
   denoise: '降噪',
   super_resolution: '超分辨率',
   watermark_removal: '去水印',
+  text_removal: '去除文字',
   background_blur: '背景虚化',
   display_export: '成品导出',
 }

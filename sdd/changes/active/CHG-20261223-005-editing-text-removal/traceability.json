@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "EDIT1-BR-012": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_text_removal.py::test_text_removal_registered_with_contract_and_capabilities",
+        "tests/test_editing_text_removal.py::test_text_removal_recipe_rules_and_duplicates",
+        "tests/test_editing_text_removal.py::test_text_removal_params_validation",
+        "tests/test_editing_text_removal.py::test_auto_removes_all_text_boxes_above_confidence_and_keeps_rest",
+        "tests/test_editing_text_removal.py::test_min_confidence_filters_boxes",
+        "tests/test_editing_text_removal.py::test_no_text_or_all_below_confidence_is_skipped",
+        "tests/test_editing_text_removal.py::test_auto_without_ocr_backend_is_model_unavailable",
+        "tests/test_editing_text_removal.py::test_region_mode_repairs_only_rectangle_and_rejects_bad_bounds",
+        "tests/test_editing_text_removal.py::test_auto_rejects_when_matched_text_area_exceeds_60_percent",
+        "tests/test_editing_text_removal.py::test_text_removal_preserves_alpha_and_is_cancellable",
+        "tests/test_editing_text_removal.py::test_real_ocr_smoke_on_library_image_optional"
+      ]
+    }
+  }
+}

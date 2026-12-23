@@ -19,6 +19,7 @@ EXPORT_TOOL = "display_export"
 INSPECT_TOOL = "quality_inspect"
 SUPER_RESOLUTION_TOOL = "super_resolution"
 WATERMARK_TOOL = "watermark_removal"
+TEXT_REMOVAL_TOOL = "text_removal"
 BACKGROUND_BLUR_TOOL = "background_blur"
 
 # 契约错误码（contracts/tools.md）。可选依赖/模型缺失统一归入 MODEL_UNAVAILABLE。
@@ -274,7 +275,7 @@ def validate_recipe(recipe: Any, specs: Sequence[ToolSpec]) -> dict[str, Any]:
         raise RecipeError(f"recipe.steps: {EXPORT_TOOL} 只允许出现一次，实际 {tools.count(EXPORT_TOOL)} 次")
     if tools.count(SUPER_RESOLUTION_TOOL) > 1:
         raise RecipeError(f"recipe.steps: {SUPER_RESOLUTION_TOOL} 最多一次，实际 {tools.count(SUPER_RESOLUTION_TOOL)} 次")
-    for single_tool in (WATERMARK_TOOL, BACKGROUND_BLUR_TOOL):
+    for single_tool in (WATERMARK_TOOL, TEXT_REMOVAL_TOOL, BACKGROUND_BLUR_TOOL):
         if tools.count(single_tool) > 1:
             raise RecipeError(f"recipe.steps: {single_tool} 最多一次，实际 {tools.count(single_tool)} 次")
     if INSPECT_TOOL in tools[1:]:

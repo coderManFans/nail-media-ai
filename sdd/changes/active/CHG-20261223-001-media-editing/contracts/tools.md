@@ -7,3 +7,11 @@ quality_inspect: 尺寸、模糊度、亮度、解码检查；crop: 矩形必须
 watermark_removal: 文字水印检测+修复。params={mode?: 'auto'|'region', x?, y?, width?, height?, padding?(0-64), radius?(1-15)}；auto 用本机 Vision OCR 只修匹配平台/账号关键词（小红书/抖音/快手/微博/视频号/淘宝/水印/公众号/@ 等）的文字，未匹配 SKIPPED；region 修复手动像素矩形，越界或面积 >60% 拒绝；OCR 不可用时 auto 返回 MODEL_UNAVAILABLE；输出 PNG 无损，保留 alpha/ICC。
 background_blur: 背景虚化、主体清晰。params={strength(1-30), feather?(0-20)}；主体遮罩用本机 Vision 前景实例遮罩，系统不支持时 MODEL_UNAVAILABLE；无主体/主体过小/几乎占满整图 SKIPPED；只模糊背景，不改尺寸，输出 PNG 无损。
 新增两工具各自最多一次；顺序与既有中间步骤一致（首步 inspect，末步 display_export）。
+
+### `text_removal` 去除图片文字（CHG-20261223-005 / EDIT1-BR-012）
+
+- 资源类别 `cpu`，超时 60s，`padding` 0-64（默认 8），`radius` 1-15（默认 4），`min_confidence` 0-1（默认 0.3）。
+- `mode=auto`：本机 Vision OCR 识别到的**全部**文字框（置信度 >= min_confidence）做 Telea 修复，含教程字幕/文案；
+  无文字 -> SKIPPED；OCR 不可用 -> MODEL_UNAVAILABLE（提示改手动区域）。
+- `mode=region`：手动像素矩形 x/y/width/height，必填；越界或 >60% 画面 -> INVALID_PARAMS。
+- 与 `watermark_removal` 独立：去水印只认关键词、避免误删字幕；去除文字按用户意图删除全部文字。

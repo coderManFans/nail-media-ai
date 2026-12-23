@@ -24,6 +24,7 @@ from nail_media.tool.media.editing import (
     inspect as inspect_tool,
     resize,
     sharpen,
+    text_removal,
     watermark,
 )
 from nail_media.tool.media.editing.common import ToolContext, ToolFailure, cleanup_tmp, image_sha
@@ -55,6 +56,7 @@ _ENTRIES: tuple[ToolEntry, ...] = (
     ToolEntry(denoise.SPEC, denoise.execute, denoise.available),
     ToolEntry(super_resolution.SPEC, super_resolution.execute, super_resolution.available),
     ToolEntry(watermark.SPEC, watermark.execute, watermark.available),
+    ToolEntry(text_removal.SPEC, text_removal.execute, text_removal.available),
     ToolEntry(background_blur.SPEC, background_blur.execute, background_blur.available),
     ToolEntry(export.SPEC, export.execute, export.available),
 )

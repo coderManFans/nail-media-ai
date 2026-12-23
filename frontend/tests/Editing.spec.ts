@@ -329,6 +329,7 @@ describe('RecipeEditor', () => {
     {id: 'super_resolution', version: '1', resource_class: 'gpu', timeout_seconds: 120, available: false,
       reason: '未找到超分权重文件'},
     {id: 'watermark_removal', version: '1', resource_class: 'cpu', timeout_seconds: 60, available: true},
+    {id: 'text_removal', version: '1', resource_class: 'cpu', timeout_seconds: 60, available: true},
     {id: 'background_blur', version: '1', resource_class: 'ai', timeout_seconds: 90, available: true},
     {id: 'display_export', version: '1', resource_class: 'cpu', timeout_seconds: 30, available: true},
   ]
@@ -391,6 +392,25 @@ describe('RecipeEditor', () => {
     const labels = regionWrapper.findAll('.add-row button').map((b) => b.text())
     expect(labels).not.toContain('去水印')
     expect(labels).not.toContain('背景虚化')
+  })
+
+  it('去除文字步骤展示自动模式文案与最低置信度；区域模式切换为坐标输入', async () => {
+    const withText = [
+      {tool: 'quality_inspect', params: {}},
+      {tool: 'text_removal', params: {mode: 'auto', padding: 8, radius: 4, min_confidence: 0.3}},
+      {tool: 'display_export', params: {format: 'webp', quality: 85, max_side: 1024}},
+    ]
+    const wrapper = mount(RecipeEditor, {props: {modelValue: withText, tools}})
+    expect(wrapper.text()).toContain('去除文字')
+    expect(wrapper.text()).toContain('检测方式')
+    expect(wrapper.text()).toContain('最低置信度（0-1）')
+    expect(wrapper.text()).toContain('不做关键词筛选')
+    expect(wrapper.text()).not.toContain('左边起点（像素）')
+    const regionSteps = withText.map((s) => s.tool === 'text_removal'
+      ? {...s, params: {mode: 'region', x: 10, y: 20, width: 200, height: 80}} : s)
+    const regionWrapper = mount(RecipeEditor, {props: {modelValue: regionSteps, tools}})
+    expect(regionWrapper.text()).toContain('左边起点（像素）')
+    expect(regionWrapper.text()).not.toContain('最低置信度（0-1）')
   })
 
   it('背景虚化不可用时不给添加按钮并显示原因', () => {

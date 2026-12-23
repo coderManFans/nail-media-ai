@@ -15,8 +15,8 @@ const props = defineProps<{
 const emit = defineEmits<{(e: 'update:modelValue', value: RecipeStep[]): void}>()
 
 const steps = computed(() => props.modelValue)
-const removableTools = ['watermark_removal', 'background_blur', 'crop', 'resize', 'sharpen', 'denoise', 'super_resolution']
-const singleUseTools = ['super_resolution', 'watermark_removal', 'background_blur']
+const removableTools = ['watermark_removal', 'text_removal', 'background_blur', 'crop', 'resize', 'sharpen', 'denoise', 'super_resolution']
+const singleUseTools = ['super_resolution', 'watermark_removal', 'text_removal', 'background_blur']
 
 function availability(toolId: string): ToolCapability | undefined {
   return props.tools.find((tool) => tool.id === toolId)
@@ -47,6 +47,7 @@ const addable = computed(() => removableTools.filter((tool) => {
 }))
 function stockParams(tool: string): Record<string, unknown> {
   if (tool === 'watermark_removal') return {mode: 'auto', padding: 8, radius: 4}
+  if (tool === 'text_removal') return {mode: 'auto', padding: 8, radius: 4, min_confidence: 0.3}
   if (tool === 'background_blur') return {strength: 12, feather: 4}
   if (tool === 'crop') return {x: 0, y: 0, width: 512, height: 512}
   if (tool === 'resize') return {max_side: 1024}
@@ -168,6 +169,44 @@ function moveStep(index: number, direction: -1 | 1): void {
             </div>
             <p class="step-hint">自动模式只识别并修复水印文字或画面边缘短文字（识别不到会跳过该步）；手动模式按给定像素区域修复，可用于 OCR 找不到的水印或小图标</p>
             <p v-if="toolBlocked('watermark_removal')" class="step-blocked">{{ toolBlocked('watermark_removal') }}</p>
+          </template>
+
+          <template v-else-if="step.tool === 'text_removal'">
+            <div class="param-grid">
+              <label>检测方式
+                <el-select :model-value="displayValue(index, 'mode', 'auto')"
+                           @update:model-value="(v: unknown) => setParam(index, 'mode', v)">
+                  <el-option label="自动删除全部文字" value="auto"/>
+                  <el-option label="手动指定区域" value="region"/>
+                </el-select>
+              </label>
+              <template v-if="displayValue(index, 'mode', 'auto') === 'region'">
+                <label>左边起点（像素）<el-input-number :model-value="Number(displayValue(index, 'x', 0))"
+                  :min="0" :max="4096"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'x', v)"/></label>
+                <label>上边起点（像素）<el-input-number :model-value="Number(displayValue(index, 'y', 0))"
+                  :min="0" :max="4096"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'y', v)"/></label>
+                <label>区域宽度（像素）<el-input-number :model-value="Number(displayValue(index, 'width', 200))"
+                  :min="8" :max="4096"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'width', v)"/></label>
+                <label>区域高度（像素）<el-input-number :model-value="Number(displayValue(index, 'height', 80))"
+                  :min="8" :max="4096"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'height', v)"/></label>
+              </template>
+              <label v-if="displayValue(index, 'mode', 'auto') === 'auto'">最低置信度（0-1）
+                <el-input-number :model-value="Number(displayValue(index, 'min_confidence', 0.3))"
+                  :min="0" :max="1" :step="0.05"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'min_confidence', v)"/></label>
+              <label>边距（像素，0-64）<el-input-number :model-value="Number(displayValue(index, 'padding', 8))"
+                :min="0" :max="64"
+                @update:model-value="(v: number | undefined) => setParam(index, 'padding', v)"/></label>
+              <label>修复半径（1-15）<el-input-number :model-value="Number(displayValue(index, 'radius', 4))"
+                :min="1" :max="15"
+                @update:model-value="(v: number | undefined) => setParam(index, 'radius', v)"/></label>
+            </div>
+            <p class="step-hint">删除图片上的全部文字/教程字幕/文案（与去水印不同：不做关键词筛选，识别到的文字都会去除；识别不到会跳过该步）；可用最低置信度过滤噪点，或改用手动区域框选；复杂纹理背景可能留痕</p>
+            <p v-if="toolBlocked('text_removal')" class="step-blocked">{{ toolBlocked('text_removal') }}</p>
           </template>
 
           <template v-else-if="step.tool === 'background_blur'">
