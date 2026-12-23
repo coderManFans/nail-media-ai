@@ -159,6 +159,34 @@ class AssetDerivatives:
                    ORDER BY version DESC LIMIT ? OFFSET ?""", (source_sha, limit, offset)))]
         return page_result(rows, total, limit, offset)
 
+    def list_by_review(self, review_status: str = "APPROVED", *,
+                       source_sha: str | None = None, limit: int = 20,
+                       offset: int = 0) -> dict:
+        """按审核状态分页列出成品（跨原图），供素材列表只读筛选已批准成品。"""
+        if review_status not in REVIEW_STATES:
+            raise EditingInvalid("review_status 只能是 PENDING、APPROVED 或 REJECTED")
+        if source_sha is not None:
+            require_sha(source_sha, "source_sha")
+        limit, offset = clamp_page(limit, offset)
+        where = "d.review_status=?"
+        args: list = [review_status]
+        if source_sha is not None:
+            where += " AND d.source_sha=?"
+            args.append(source_sha)
+        with connect(self.path, readonly=True) as db:
+            total = db.execute(
+                "SELECT COUNT(*) FROM asset_derivative d WHERE " + where, args).fetchone()[0]
+            rows = [_decode(row) for row in db.execute(
+                """SELECT d.*, r.name AS recipe_name
+                   FROM asset_derivative d
+                   LEFT JOIN editing_run run ON run.id=d.run_id
+                   LEFT JOIN editing_task task ON task.id=run.task_id
+                   LEFT JOIN editing_recipe r ON r.id=task.recipe_id
+                   WHERE """ + where.replace("d.", "d.") + """
+                   ORDER BY COALESCE(d.reviewed_at, d.created_at) DESC, d.id
+                   LIMIT ? OFFSET ?""", (*args, limit, offset))]
+        return page_result(rows, total, limit, offset)
+
     def review(self, derivative_id: str, decision: str, *, reason: str | None = None,
                reviewed_by: str = "local") -> dict:
         if decision not in ("APPROVED", "REJECTED"):

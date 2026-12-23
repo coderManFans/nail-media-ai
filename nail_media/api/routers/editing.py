@@ -143,6 +143,19 @@ def register(app: FastAPI, ctx) -> None:
         except (EditingInvalid, EditingConflict, EditingNotFound) as error:
             raise _translate(error)
 
+    @app.get("/api/editing/derivatives")
+    def list_all_derivatives(review_status: str = "APPROVED", source_sha: str = "",
+                             limit: int = Query(20, ge=1, le=100),
+                             offset: int = Query(0, ge=0)):
+        """只读列出加工成品（默认仅已通过审核），供素材列表筛选查看；不触发发布。"""
+        require_enabled()
+        try:
+            return service.list_approved_derivatives(
+                review_status=review_status, source_sha=source_sha or None,
+                limit=limit, offset=offset)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
     @app.get("/api/editing/derivatives/{derivative_id}/image")
     def derivative_image(derivative_id: str):
         require_enabled()

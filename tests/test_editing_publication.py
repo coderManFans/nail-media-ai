@@ -793,12 +793,12 @@ def test_api_openapi_includes_publish_and_rollback(api):
     assert "/api/editing/derivatives/{derivative_id}/publish" in paths
     assert "/api/editing/publications/{publication_id}/rollback" in paths
     editing_paths = [p for p in paths if p.startswith("/api/editing")]
-    assert len(editing_paths) == 11
+    assert len(editing_paths) == 12
     operations = [
         (path, method) for path, item in paths.items() for method in item
         if method in ("get", "post", "put", "delete")
     ]
-    assert len(operations) == 63
+    assert len(operations) == 64
 
 
 # ---------------------------------------------------------------------------

@@ -48,6 +48,12 @@ export const TASK_STATUS_LABELS: Record<string, string> = {
   FAILED: '失败',
   CANCELLED: '已取消',
 }
+export const VERSION_TYPE_LABELS: Record<string, string> = {
+  edited: '精修',
+  upscaled: '超分',
+  cropped: '裁剪',
+  preview: '预览',
+}
 export const REVIEW_LABELS: Record<string, string> = {
   PENDING: '待审核',
   APPROVED: '已批准',

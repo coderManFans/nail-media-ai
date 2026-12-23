@@ -220,7 +220,14 @@
         "sdd/changes/active/CHG-20261223-005-editing-text-removal/tasks.md",
         "sdd/changes/active/CHG-20261223-005-editing-text-removal/verification.md",
         "sdd/changes/active/CHG-20261223-005-editing-text-removal/traceability.json",
-        "nail_media/tool/media/editing/text_removal.py"
+        "nail_media/tool/media/editing/text_removal.py",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/change.json",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/requirements.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/plan.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/tasks.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/verification.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/traceability.json",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/acceptance.feature"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
@@ -234,7 +241,8 @@
         "frontend/tests/Editing.spec.ts",
         "tests/test_editing_regression.py",
         "tests/test_editing_extra_tools.py",
-        "tests/test_editing_text_removal.py"
+        "tests/test_editing_text_removal.py",
+        "tests/test_editing_approved_list.py"
       ]
     }
   }

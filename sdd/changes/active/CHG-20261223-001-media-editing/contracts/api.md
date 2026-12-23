@@ -11,6 +11,7 @@
 |POST /tasks/{id}/cancel|{}|202；终态409|
 |POST /runs/{id}/retry|{request_key}|202；仅失败/取消，成功步骤校验后复用|
 |GET /assets/{sha}/derivatives|分页|200 列表|
+|GET /derivatives?review_status=APPROVED&source_sha=&limit=&offset=|分页/过滤|200 只读列表（含 recipe_name、publication_status；非法参数 422；功能关闭 503）|
 |GET /derivatives/{id}/image|无|200 image/webp 等；只允许 repo 解析路径|
 |POST /derivatives/{id}/review|{decision:APPROVED或REJECTED,reason?}|200；发布中409|
 |POST /derivatives/{id}/publish|{work_id,slot,dry_run:true,confirm_authorized:false,expected_manifest_sha?}|200 preview 或 publication；真实发布必须 digest|

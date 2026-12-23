@@ -83,6 +83,7 @@ export type EditingDerivative = {
   publication_status?: string | null
   publication_id?: string | null
   published_work_id?: string | null
+  recipe_name?: string | null
 }
 
 export type PublishPreview = {
@@ -215,6 +216,19 @@ export function listDerivatives(sourceSha: string, limit = 20, offset = 0): Prom
 }> {
   return request('/editing/assets/' + encodeURIComponent(sourceSha) + '/derivatives?' +
     new URLSearchParams({limit: String(limit), offset: String(offset)}))
+}
+
+export function listApprovedDerivatives(params: {limit?: number; offset?: number; sourceSha?: string} = {}): Promise<{
+  items: EditingDerivative[]
+  total: number
+}> {
+  const query = new URLSearchParams({
+    review_status: 'APPROVED',
+    limit: String(params.limit ?? 24),
+    offset: String(params.offset ?? 0),
+  })
+  if (params.sourceSha) query.set('source_sha', params.sourceSha)
+  return request('/editing/derivatives?' + query.toString())
 }
 
 export function reviewDerivative(derivativeId: string, decision: 'APPROVED' | 'REJECTED',

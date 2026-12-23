@@ -210,6 +210,14 @@ class EditingService:
         page = self.derivatives.list_by_source(source_sha, limit=limit, offset=offset)
         return {**page, "items": [self._with_publication(d) for d in page["items"]]}
 
+    def list_approved_derivatives(self, *, review_status: str = "APPROVED",
+                                  source_sha: str | None = None, limit: int = 20,
+                                  offset: int = 0) -> dict:
+        """素材列表「加工成品」视图：只读分页列出指定审核状态的成品（默认已批准）。"""
+        page = self.derivatives.list_by_review(
+            review_status, source_sha=source_sha, limit=limit, offset=offset)
+        return {**page, "items": [self._with_publication(d) for d in page["items"]]}
+
     def get_derivative(self, derivative_id: str) -> dict:
         return self._with_publication(self.derivatives.get(derivative_id))
 

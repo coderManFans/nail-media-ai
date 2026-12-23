@@ -22,7 +22,8 @@ MIGRATION = CHANGE / "migration" / "001.sql"
 # 现有 validator 的规则 ID 形状：首段与次段只能是字母
 RULE = re.compile(r"^\s*-\s+([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", re.M)
 PHASE1_RULES = [f"EDIT1-BR-{n:03d}" for n in range(1, 10)]
-EXTRA_RULES = ["EDIT1-BR-010", "EDIT1-BR-011", "EDIT1-BR-012"]   # CHG-20261223-004/005 扩展工具
+EXTRA_RULES = ["EDIT1-BR-010", "EDIT1-BR-011", "EDIT1-BR-012",
+               "EDIT1-BR-013"]   # CHG-20261223-004/005/006 扩展
 TRACE_STATES = {"gap", "partial", "pending_verification", "verified"}
 
 

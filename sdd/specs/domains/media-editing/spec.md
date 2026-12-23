@@ -5,7 +5,8 @@
 
 变更集：`sdd/changes/active/CHG-20261223-001-media-editing`（第一期 E01–E09）；
 `CHG-20261223-004-editing-extra-tools`（第一期扩展：去水印与背景虚化 E10–E11）；
-`CHG-20261223-005-editing-text-removal`（第一期扩展：去除图片文字 E12）。
+`CHG-20261223-005-editing-text-removal`（第一期扩展：去除图片文字 E12）；
+`CHG-20261223-006-approved-derivatives-list`（素材列表只读筛选已批准成品 E13）。
 编号约定：沿用随包原始编号 `EDIT1-BR-00n`（第一期）与 `EDIT2-BR-00n`（第二期，未注册）。
 原 validator 的规则 ID 正则 `^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b` 不接受首段含数字；
 经用户 2026-12-23 决策"保留原编号"，已把 `sdd/scripts/validate.py` 的两处正则扩展为
@@ -28,6 +29,8 @@
 - EDIT1-BR-011 背景虚化工具：`background_blur` 注册进工具契约与工作台；用本机 Vision 前景遮罩保持主体清晰、背景高斯虚化（强度/边缘过渡可调）；无主体或全图主体 SKIPPED，系统不支持遮罩时 MODEL_UNAVAILABLE；不改尺寸、不静默降级。
 
 - EDIT1-BR-012 去除图片文字工具：`text_removal` 注册进工具契约与工作台；auto 模式用本机 Vision OCR 删除全部达到置信度阈值的文字框（含教程字幕/文案，区别于去水印的仅关键词策略），region 模式修复手动像素区域；无文字 SKIPPED，区域过大/越界拒绝，OCR 不可用明确 MODEL_UNAVAILABLE；不改原图、不伪造成功。
+
+- EDIT1-BR-013 素材列表筛选已批准成品：素材管理可切换「原始素材 / 加工成品（仅 feature flag 开启时）」；加工成品视图只读列出 `review_status=APPROVED` 的成品（不复制原图、不改工作 ID、不发布云端），展示中文结构化字段并提供原图/成品对比；后端 `GET /api/editing/derivatives` 只读分页，支持 review_status/source_sha 过滤与参数校验，功能关闭返回 503。
 
 ## 第二期（未注册，勿实施）
 - 第二期 `EDIT2-BR-001`–`EDIT2-BR-008`（智能编辑）在第一期验收并获人工批准后才注册与实施。

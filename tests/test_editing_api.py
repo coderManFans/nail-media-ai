@@ -132,6 +132,7 @@ def test_feature_off_returns_503_for_every_other_endpoint(tmp_path, monkeypatch)
         ("GET", "/api/editing/tasks", None),
         ("GET", "/api/editing/tasks/abc", None),
         ("GET", "/api/editing/assets/" + "a" * 64 + "/derivatives", None),
+        ("GET", "/api/editing/derivatives", None),
         ("GET", "/api/editing/derivatives/abc/image", None),
         ("POST", "/api/editing/recipes", {"name": "x", "recipe": RECIPE}),
     ]
@@ -433,11 +434,11 @@ def test_editing_routes_are_registered_and_openapi_grew_by_eleven(client):
     http = client["client"]
     paths = http.get("/openapi.json").json()["paths"]
     editing = [path for path in paths if path.startswith("/api/editing")]
-    # E06 注册 9 条路径 / 11 个操作；E07 追加 publish + rollback → 11 条路径 / 13 个操作
-    assert len(editing) == 11
+    # E06 注册 9 条路径 / 11 个操作；E07 追加 publish + rollback；E13 追加列表 → 12 条路径 / 14 个操作
+    assert len(editing) == 12
     operations = [(method.upper(), path) for path, item in paths.items()
                   for method in item if method in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 63
+    assert len(operations) == 64
     assert ("POST", "/api/editing/derivatives/{derivative_id}/publish") in operations
     assert ("POST", "/api/editing/publications/{publication_id}/rollback") in operations
     assert ("POST", "/api/editing/tasks/{task_id}/cancel") in operations

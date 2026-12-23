@@ -165,4 +165,5 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261223-001 素材加工（EDIT1-BR-006）新增 11 个操作：
     # capabilities / recipes(POST,GET) / tasks(POST,GET,GET-id,cancel) / runs retry /
     # derivatives(list,image,review)。发布与回滚在 E07 追加。
-    assert len(operations) == 63, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261223-006 素材列表筛选已批准成品新增 1 个只读操作（GET /api/editing/derivatives）。
+    assert len(operations) == 64, f"HTTP 契约操作数变化：{len(operations)}"

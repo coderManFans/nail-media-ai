@@ -1,6 +1,7 @@
 import {ref} from 'vue'
 import {ElMessageBox,ElMessage} from 'element-plus'
 type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>;source_url?:string|null}
+type ApprovedDerivative={id:string;source_sha:string;version:number;derivative_type:string;width:number;height:number;file_size?:number;review_status:string;reviewed_at?:string|null;recipe_name?:string|null;publication_status?:string|null}
 // 云端上传能力已并入「素材管理」，不再有独立菜单
 const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置']
 
@@ -83,6 +84,9 @@ async function openItem(item:Item){provenance.value=[];provenanceTotal.value=0;s
 async function saveReview(){if(!selected.value)return;await action(async()=>{const tags=await request('/assets/'+selected.value!.image_sha+'/review',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(advanced.value?JSON.parse(draft.value):formTags.value)});selected.value!.tags=tags;selected.value!.status='manual';selected.value=null})}
 const assetFilters=ref({platform:'',keyword:'',task_id:'',run_id:'',start:'',end:''})
 const total=ref(0),current=ref(1),state=ref(''),q=ref(''),imageText=ref(''),color=ref(''),style=ref(''),shape=ref(''),include=ref(false),selected=ref<Item|null>(null)
+// 素材列表「素材范围」：原始素材 / 加工成品（只读列出已批准成品；功能关闭时不显示入口）
+const mediaScope=ref<'assets'|'derivatives'>('assets')
+const approvedItems=ref<ApprovedDerivative[]>([]),approvedTotal=ref(0),approvedBusy=ref(false),approvedError=ref('')
 const names:Record<string,string>={crawler_assets:'图片素材',video_assets:'视频素材',image_clusters:'图片聚类',image_tags:'标签记录',image_vectors:'视觉向量',tag_review_queue:'复核任务'}
 const colors=['裸粉色','奶白色','酒红色','奶茶色','雾霾蓝','抹茶绿','焦糖棕','黑色','白色','红色','粉色','蓝色','绿色','紫色','金色','银色','透明']
 const styles=['法式','猫眼','渐变','晕染','镜面','纯色','珍珠','碎钻','蝴蝶结','立体花朵']
@@ -103,12 +107,20 @@ async function load(){
  if(page.value==='标签管理') dictionary.value=await request('/tag-dictionary')
  else if(page.value==='采集配置') collection.value=await request('/collection')
  else if(page.value==='数据总览') stats.value=await request('/statistics')
- else if(page.value==='素材管理'){const r=await request('/assets?'+new URLSearchParams({limit:'24',offset:String((current.value-1)*24),state:state.value,...Object.fromEntries(Object.entries(assetFilters.value).filter(([,v])=>v).map(([k,v])=>[k,k==='start'||k==='end'?String(new Date(v+'T00:00:00').getTime()/1000+(k==='end'?86400:0)):v]))}));items.value=r.items;total.value=r.total}
+ else if(page.value==='素材管理'){
+   if(mediaScope.value==='derivatives'){
+     approvedBusy.value=true;approvedError.value=''
+     try{const r=await request('/editing/derivatives?'+new URLSearchParams({review_status:'APPROVED',limit:'24',offset:String((current.value-1)*24)}));approvedItems.value=r.items||[];approvedTotal.value=r.total||0}
+     catch{approvedItems.value=[];approvedTotal.value=0;approvedError.value='加工成品加载失败，请确认素材加工功能已开启后重试'}
+     finally{approvedBusy.value=false}
+     items.value=[]
+   }else{const r=await request('/assets?'+new URLSearchParams({limit:'24',offset:String((current.value-1)*24),state:state.value,...Object.fromEntries(Object.entries(assetFilters.value).filter(([,v])=>v).map(([k,v])=>[k,k==='start'||k==='end'?String(new Date(v+'T00:00:00').getTime()/1000+(k==='end'?86400:0)):v]))}));items.value=r.items;total.value=r.total}
+ }
  else if(page.value==='AI审核中心') reviews.value=await request('/reviews')
  else if(page.value==='任务管理'){const r=await request('/pipeline');runs.value=r.runs;steps.value=r.steps;job.value=await request('/jobs')}
  })
 }
-function navigate(p:string){page.value=p;items.value=[];current.value=1;void load()}
+function navigate(p:string){page.value=p;items.value=[];current.value=1;if(p!=='素材管理'){mediaScope.value='assets';approvedItems.value=[];approvedTotal.value=0;approvedError.value=''}void load()}
 async function search(){
  await action(async()=>{items.value=await request('/search?'+new URLSearchParams({q:q.value,text:imageText.value,color:color.value,style:style.value,shape:shape.value,include_unreviewed:String(include.value),limit:'60'}))})
 }
@@ -118,4 +130,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError}}

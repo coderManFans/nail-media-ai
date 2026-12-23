@@ -21,7 +21,12 @@ function seed(overrides: Record<string, unknown> = {}) {
 enableAutoUnmount(afterEach)
 
 afterEach(() => {
-  useWorkspace().items.value = []
+  const workspace = useWorkspace()
+  workspace.items.value = []
+  workspace.mediaScope.value = 'assets'
+  workspace.approvedItems.value = []
+  workspace.approvedTotal.value = 0
+  workspace.approvedError.value = ''
   vi.unstubAllGlobals()
 })
 
@@ -126,5 +131,90 @@ describe('image text search', () => {
     expect(workspace.imageText.value).toBe('圣诞')
     workspace.q.value = ''
     workspace.imageText.value = ''
+  })
+})
+
+describe('material list approved derivatives view', () => {
+  const derivative = {
+    id: 'd1', source_sha: SHA, parent_id: null, output_sha: 'e'.repeat(64), version: 2,
+    derivative_type: 'edited', width: 768, height: 1024, file_size: 123456,
+    review_status: 'APPROVED', reviewed_at: '2026-12-23T12:30:24+00:00',
+    recipe_name: '素材列表测试方案', publication_status: null,
+  }
+
+  it('filters to approved derivatives and opens the compare dialog', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.includes('/editing/capabilities')) {
+        return {ok: true, json: async () => ({enabled: true, tools: []}), text: async () => '{}'} as any
+      }
+      if (url.includes('/editing/derivatives?')) {
+        return {ok: true, json: async () => ({total: 1, limit: 24, offset: 0, items: [derivative]}),
+                text: async () => '{}'} as any
+      }
+      return {ok: true, json: async () => ({total: 0, items: []}), text: async () => '{}'} as any
+    }))
+    seed()
+    const workspace = useWorkspace()
+    workspace.mediaScope.value = 'derivatives'
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    await workspace.load()
+    await flushPromises()
+    const derivativeCall = calls.find((c) => c.includes('/editing/derivatives?'))
+    expect(derivativeCall).toBeTruthy()
+    expect(derivativeCall).toContain('review_status=APPROVED')
+    const text = wrapper.text()
+    expect(text).toContain('加工成品')
+    expect(text).toContain('第 2 版 · 精修')
+    expect(text).toContain('素材列表测试方案')
+    expect(text).toContain('768 × 1024')
+    expect(text).toContain('已通过')
+    expect(text).toContain('未发布')
+    // 加工成品视图隐藏原始素材的云端批量操作
+    expect(text).not.toContain('批量上传选中')
+
+    const compareButton = wrapper.findAll('button').find((b) => b.text().trim() === '对比')
+    expect(compareButton).toBeTruthy()
+    await compareButton!.trigger('click')
+    await flushPromises()
+    const viewer = wrapper.findComponent({name: 'CompareViewer'})
+    expect(viewer.exists()).toBe(true)
+    expect(viewer.props('originalUrl')).toBe('/api/images/' + SHA)
+    expect(viewer.props('derivativeUrl')).toBe('/api/editing/derivatives/d1/image')
+  })
+
+  it('shows an actionable Chinese error when approved listing is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      const url = String(input)
+      if (url.includes('/editing/capabilities')) {
+        return {ok: true, json: async () => ({enabled: true, tools: []}), text: async () => '{}'} as any
+      }
+      return {ok: false, status: 503, json: async () => ({}), text: async () => '{"detail":{"code":"FEATURE_DISABLED"}}'} as any
+    }))
+    seed()
+    const workspace = useWorkspace()
+    workspace.mediaScope.value = 'derivatives'
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    await workspace.load()
+    await flushPromises()
+    expect(wrapper.text()).toContain('加工成品加载失败')
+    expect(wrapper.text()).toContain('素材加工功能')
+    // 不把原始响应体/JSON 暴露到界面
+    expect(wrapper.text()).not.toContain('FEATURE_DISABLED')
+  })
+
+  it('hides the derivative scope selector when the editing feature is disabled', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({enabled: false, tools: []}), text: async () => '{}',
+    }) as any))
+    seed()
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    expect(wrapper.html()).not.toContain('加工成品（已通过）')
+    expect(wrapper.text()).toContain('裸粉色')
   })
 })

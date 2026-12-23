@@ -1,12 +1,29 @@
 <script setup lang="ts">
 import {ref,computed,onMounted} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
-import {useEditing} from '../composables/useEditing'
+import {useEditing, PUBLICATION_LABELS, REVIEW_LABELS, VERSION_TYPE_LABELS} from '../composables/useEditing'
+import {editingImageUrl, type EditingDerivative} from '../api/editing'
+import CompareViewer from '../components/editing/CompareViewer.vue'
 import CloudUpload from './CloudUpload.vue'
-const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate}=useWorkspace()
+const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError}=useWorkspace()
 // 素材加工入口：单选（表格行）与多选（勾选后批量送入加工工作台），仅在功能开启时显示
 const {enabled:editingEnabled,loadCapabilities,queueSources}=useEditing()
-onMounted(()=>{void loadCapabilities()})
+onMounted(async()=>{await loadCapabilities();if(!editingEnabled.value&&mediaScope.value==='derivatives'){mediaScope.value='assets';current.value=1;void load()}})
+
+// 素材列表「加工成品」视图：只读展示已通过审核的本地成品，不复制原图、不发布云端
+const compareTarget=ref<EditingDerivative|null>(null)
+const compareOriginalUrl=computed(()=>compareTarget.value?imageUrl(compareTarget.value.source_sha):'')
+const compareDerivativeUrl=computed(()=>compareTarget.value?editingImageUrl(compareTarget.value.id):'')
+const versionTypeText=(value:string)=>VERSION_TYPE_LABELS[value]||'成品'
+const reviewText=(value:string)=>REVIEW_LABELS[value]||'未知状态'
+const publicationText=(row:EditingDerivative)=>row.publication_status?(PUBLICATION_LABELS[row.publication_status]||'发布状态未知'):'未发布'
+const formatTime=(value?:string|null)=>{
+  if(!value)return '—'
+  const date=new Date(value)
+  return Number.isNaN(date.getTime())?'—':date.toLocaleString('zh-CN',{hour12:false})
+}
+function switchScope(){current.value=1;checked.value=[];void load()}
+function changePage(){void load()}
 function openEditing(shas:string[]){
   queueSources(shas.slice())
   navigate('素材加工')
@@ -30,11 +47,24 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
 </script>
 <template>
 <div class="view-content">
- <div class="panel toolbar" v-if="page==='素材管理'"><el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span><template v-if="pendingTags"><span class="muted">还有 {{pendingTags}} 张未打标签（下次采集后会自动补齐）</span><el-button plain :loading="tagBusy" @click="backfillTags">现在补打</el-button></template></div>
+ <div class="panel toolbar" v-if="page==='素材管理'">
+  <el-select v-if="editingEnabled" v-model="mediaScope" style="width:168px" @change="switchScope">
+   <el-option label="原始素材" value="assets"/>
+   <el-option label="加工成品（已通过）" value="derivatives"/>
+  </el-select>
+  <template v-if="mediaScope==='assets'">
+   <el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span><template v-if="pendingTags"><span class="muted">还有 {{pendingTags}} 张未打标签（下次采集后会自动补齐）</span><el-button plain :loading="tagBusy" @click="backfillTags">现在补打</el-button></template>
+  </template>
+  <template v-else>
+   <span class="muted">仅显示已通过审核的加工成品（本地查看，不发布云端）</span>
+   <el-button type="primary" :loading="approvedBusy" @click="current=1;load()">刷新</el-button>
+   <span>共 {{approvedTotal}} 个成品</span>
+  </template>
+ </div>
  <div class="panel toolbar" v-else><el-select v-model="color" placeholder="颜色" clearable><el-option v-for="x in colors" :key="x" :value="x"/></el-select><el-select v-model="style" placeholder="款式" clearable><el-option v-for="x in styles" :key="x" :value="x"/></el-select><el-select v-model="shape" placeholder="甲型" clearable><el-option v-for="x in shapes" :key="x" :value="x"/></el-select><el-input v-model="q" placeholder="画面描述，例如 裸粉色猫眼美甲" @keyup.enter="search"/><el-input v-model="imageText" placeholder="图片文字，例如 圣诞 / 教程（多个词用空格）" clearable @keyup.enter="search"/><el-checkbox v-model="include">包含未审核</el-checkbox><el-button type="primary" @click="search">搜索</el-button><label class="upload">上传图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="upload"/></label></div>
 
  <!-- 云端操作条：勾选批量上传/删除；单条在表格行与详情弹窗里 -->
- <div class="panel cloud-bar" v-if="page==='素材管理'">
+ <div class="panel cloud-bar" v-if="page==='素材管理' && mediaScope==='assets'">
    <span class="cloud-title">云端同步</span>
    <el-tag v-if="checked.length" type="primary" size="small">已选 {{checked.length}} 张</el-tag>
    <el-tag v-else size="small" type="info">勾选下方素材可批量上传/删除</el-tag>
@@ -46,7 +76,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
  </div>
 
  <!-- 素材管理：表格视图支持批量勾选与单条上传/删除 -->
- <div class="cloud-table-wrap" v-if="page==='素材管理'">
+ <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='assets'">
   <el-table :data="items" size="small" max-height="420" @selection-change="onCheckedChange" @row-click="openItem">
    <el-table-column type="selection" width="42"/>
    <el-table-column label="缩略图" width="72">
@@ -71,6 +101,45 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
   </el-table>
  </div>
 
+ <!-- 素材管理·加工成品：只读列表（已通过审核） -->
+ <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='derivatives'">
+  <el-alert v-if="approvedError" :title="approvedError" type="error" show-icon :closable="false"/>
+  <div v-else-if="approvedBusy" class="empty-hint">正在加载已通过的加工成品…</div>
+  <el-table v-else :data="approvedItems" size="small" max-height="420" empty-text="暂无已通过审核的加工成品">
+   <el-table-column label="成品" width="190">
+    <template #default="scope">
+     <div class="derivative-cell">
+      <img class="thumb" :src="editingImageUrl(scope.row.id)" loading="lazy" alt="加工成品缩略图"/>
+      <span>第 {{ scope.row.version }} 版 · {{ versionTypeText(scope.row.derivative_type) }}</span>
+     </div>
+    </template>
+   </el-table-column>
+   <el-table-column label="来源原图" width="92">
+    <template #default="scope"><img class="thumb" :src="imageUrl(scope.row.source_sha)" loading="lazy" alt="来源原图缩略图"/></template>
+   </el-table-column>
+   <el-table-column label="处理方案" min-width="130">
+    <template #default="scope">{{ scope.row.recipe_name || '未记录方案' }}</template>
+   </el-table-column>
+   <el-table-column label="规格" width="116">
+    <template #default="scope">{{ scope.row.width }} × {{ scope.row.height }}</template>
+   </el-table-column>
+   <el-table-column label="审核" width="150">
+    <template #default="scope">
+     <el-tag type="success" size="small" effect="plain">{{ reviewText(scope.row.review_status) }}</el-tag>
+     <span class="muted time-text">{{ formatTime(scope.row.reviewed_at) }}</span>
+    </template>
+   </el-table-column>
+   <el-table-column label="发布状态" width="96">
+    <template #default="scope">{{ publicationText(scope.row) }}</template>
+   </el-table-column>
+   <el-table-column label="操作" width="86" fixed="right">
+    <template #default="scope">
+     <el-button link type="primary" size="small" @click="compareTarget=scope.row">对比</el-button>
+    </template>
+   </el-table-column>
+  </el-table>
+ </div>
+
  <!-- 智能检索页继续用卡片视图 -->
  <div class="gallery" v-else>
   <article v-for="item in items" :key="item.image_sha" @click="openItem(item)">
@@ -82,11 +151,27 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
     </div>
   </article>
 </div>
- <el-empty v-if="!items.length" description="暂无匹配素材"/>
- <el-pagination v-if="page==='素材管理'" v-model:current-page="current" :page-size="24" :total="total" layout="prev,pager,next" @current-change="load"/>
+ <el-empty v-if="!items.length && !(page==='素材管理' && (mediaScope==='derivatives' || approvedBusy))" description="暂无匹配素材"/>
+ <el-pagination v-if="page==='素材管理' && (mediaScope==='assets' || approvedTotal>0)" v-model:current-page="current" :page-size="24" :total="mediaScope==='derivatives'?approvedTotal:total" layout="prev,pager,next" @current-change="changePage"/>
+
+ <el-dialog append-to-body :model-value="!!compareTarget" title="原图 / 加工成品对比"
+            width="min(680px,92vw)" class="workspace-dialog" @close="compareTarget=null">
+  <template v-if="compareTarget">
+   <el-descriptions :column="2" border size="small" class="compare-info">
+    <el-descriptions-item label="成品">第 {{ compareTarget.version }} 版 · {{ versionTypeText(compareTarget.derivative_type) }}</el-descriptions-item>
+    <el-descriptions-item label="处理方案">{{ compareTarget.recipe_name || '未记录方案' }}</el-descriptions-item>
+    <el-descriptions-item label="成品尺寸">{{ compareTarget.width }} × {{ compareTarget.height }}</el-descriptions-item>
+    <el-descriptions-item label="审核时间">{{ formatTime(compareTarget.reviewed_at) }}</el-descriptions-item>
+    <el-descriptions-item label="审核状态">{{ reviewText(compareTarget.review_status) }}</el-descriptions-item>
+    <el-descriptions-item label="发布状态">{{ publicationText(compareTarget) }}</el-descriptions-item>
+   </el-descriptions>
+   <CompareViewer :original-url="compareOriginalUrl" :derivative-url="compareDerivativeUrl"
+                  :derivative-meta="`${compareTarget.width}×${compareTarget.height} · 第 ${compareTarget.version} 版`"/>
+  </template>
+ </el-dialog>
 
  <!-- 云端上传/删除标记管理并入素材管理页底部 -->
- <CloudUpload v-if="page==='素材管理'"/>
+ <CloudUpload v-if="page==='素材管理' && mediaScope==='assets'"/>
  </div>
 </template>
 <style scoped>
@@ -98,4 +183,8 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
 .cloud-bar .el-alert{flex-basis:100%}
 .cloud-table-wrap{background:#fff;border:1px solid #eef0f2;border-radius:12px;padding:8px}
 .thumb{width:52px;height:52px;object-fit:cover;border-radius:6px;display:block}
+.derivative-cell{display:flex;align-items:center;gap:8px}
+.time-text{display:block;font-size:12px;margin-top:2px}
+.empty-hint{padding:24px;text-align:center;color:#817989}
+.compare-info{margin-bottom:10px}
 </style>
