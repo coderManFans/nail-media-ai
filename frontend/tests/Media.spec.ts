@@ -27,6 +27,8 @@ afterEach(() => {
   workspace.approvedItems.value = []
   workspace.approvedTotal.value = 0
   workspace.approvedError.value = ''
+  workspace.pendingTags.value = 0
+  workspace.tagBusy.value = false
   workspace.viewMode.value = 'list'
   try { localStorage.removeItem('nail-media:media-view') } catch { /* jsdom 可用 */ }
   vi.unstubAllGlobals()
@@ -248,6 +250,25 @@ describe('material list view mode toggle', () => {
     expect(wrapper.find('.cloud-table-wrap').exists()).toBe(true)
     expect(wrapper.find('.gallery').exists()).toBe(false)
     expect(useWorkspace().viewMode.value).toBe('list')
+  })
+
+  it('keeps the view toggle on the right side of the toolbar and pending backfill outside filters', async () => {
+    seed()
+    const workspace = useWorkspace()
+    workspace.pendingTags.value = 3
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    const toolbar = wrapper.find('.media-toolbar')
+    expect(toolbar.exists()).toBe(true)
+    // 视图切换按钮归入右侧操作区，不再夹在筛选控件中间
+    expect(toolbar.find('.toolbar-actions').text()).toContain('切换为卡片视图')
+    expect(toolbar.find('.toolbar-filters').text()).not.toContain('切换为')
+    // 待补打提示与「现在补打」按钮移到工具栏之外，不再单独挤出一行
+    expect(toolbar.text()).not.toContain('现在补打')
+    const notice = wrapper.find('.pending-notice')
+    expect(notice.exists()).toBe(true)
+    expect(notice.text()).toContain('还有 3 张未打标签')
+    expect(notice.text()).toContain('现在补打')
   })
 
   it('switches approved derivatives between table and cards and opens compare from card', async () => {

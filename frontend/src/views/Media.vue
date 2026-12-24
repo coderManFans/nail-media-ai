@@ -5,7 +5,7 @@ import {useEditing, PUBLICATION_LABELS, REVIEW_LABELS, VERSION_TYPE_LABELS} from
 import {editingImageUrl, type EditingDerivative} from '../api/editing'
 import CompareViewer from '../components/editing/CompareViewer.vue'
 import CloudUpload from './CloudUpload.vue'
-const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,navigate,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}=useWorkspace()
+const {assetFilters,page,items,openItem,total,current,state,q,imageText,color,style,shape,include,colors,styles,shapes,imageUrl,load,search,upload,pendingTags,tagBusy,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,purgeLocalAssets,navigate,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}=useWorkspace()
 // 素材加工入口：单选（表格行）与多选（勾选后批量送入加工工作台），仅在功能开启时显示
 const {enabled:editingEnabled,loadCapabilities,queueSources}=useEditing()
 onMounted(async()=>{await loadCapabilities();if(!editingEnabled.value&&mediaScope.value==='derivatives'){mediaScope.value='assets';current.value=1;void load()}})
@@ -48,20 +48,28 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
 </script>
 <template>
 <div class="view-content">
- <div class="panel toolbar" v-if="page==='素材管理'">
-  <el-select v-if="editingEnabled" v-model="mediaScope" style="width:168px" @change="switchScope">
-   <el-option label="原始素材" value="assets"/>
-   <el-option label="加工成品（已通过）" value="derivatives"/>
-  </el-select>
-  <el-button @click="toggleViewMode">{{ viewMode==='list' ? '切换为卡片视图' : '切换为列表视图' }}</el-button>
-  <template v-if="mediaScope==='assets'">
-   <el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span><template v-if="pendingTags"><span class="muted">还有 {{pendingTags}} 张未打标签（下次采集后会自动补齐）</span><el-button plain :loading="tagBusy" @click="backfillTags">现在补打</el-button></template>
-  </template>
-  <template v-else>
-   <span class="muted">仅显示已通过审核的加工成品（本地查看，不发布云端）</span>
-   <el-button type="primary" :loading="approvedBusy" @click="current=1;load()">刷新</el-button>
-   <span>共 {{approvedTotal}} 个成品</span>
-  </template>
+ <div class="panel toolbar media-toolbar" v-if="page==='素材管理'">
+  <div class="toolbar-filters">
+   <el-select v-if="editingEnabled" v-model="mediaScope" style="width:168px" @change="switchScope">
+    <el-option label="原始素材" value="assets"/>
+    <el-option label="加工成品（已通过）" value="derivatives"/>
+   </el-select>
+   <template v-if="mediaScope==='assets'">
+    <el-select v-model="state" placeholder="全部状态" clearable @change="current=1;load()"><el-option label="成功" value="success"/><el-option label="待审核" value="review"/><el-option label="失败" value="failed"/><el-option label="已删除" value="deleted"/></el-select><el-select v-model="assetFilters.platform" clearable placeholder="采集平台"><el-option label="百度" value="baidu"/><el-option label="小红书" value="xiaohongshu"/><el-option label="抖音" value="douyin"/><el-option label="TikTok" value="tiktok"/></el-select><el-input v-model="assetFilters.keyword" placeholder="采集关键词（精确）" clearable/><el-input v-model="assetFilters.task_id" placeholder="任务编号" clearable/><el-input v-model="assetFilters.run_id" placeholder="批次编号" clearable/><el-date-picker v-model="assetFilters.start" type="date" value-format="YYYY-MM-DD" placeholder="开始日期"/><el-date-picker v-model="assetFilters.end" type="date" value-format="YYYY-MM-DD" placeholder="结束日期"/><el-button type="primary" @click="current=1;load()">查询</el-button><span>共 {{total}} 张</span>
+   </template>
+   <template v-else>
+    <span class="muted">仅显示已通过审核的加工成品（本地查看，不发布云端）</span>
+    <el-button type="primary" :loading="approvedBusy" @click="current=1;load()">刷新</el-button>
+    <span>共 {{approvedTotal}} 个成品</span>
+   </template>
+  </div>
+  <div class="toolbar-actions">
+   <el-button @click="toggleViewMode">{{ viewMode==='list' ? '切换为卡片视图' : '切换为列表视图' }}</el-button>
+  </div>
+ </div>
+ <div class="pending-notice" v-if="page==='素材管理' && mediaScope==='assets' && pendingTags">
+  <span class="muted">还有 {{pendingTags}} 张未打标签（下次采集后会自动补齐）</span>
+  <el-button plain size="small" :loading="tagBusy" @click="backfillTags">现在补打</el-button>
  </div>
  <div class="panel toolbar" v-else><el-select v-model="color" placeholder="颜色" clearable><el-option v-for="x in colors" :key="x" :value="x"/></el-select><el-select v-model="style" placeholder="款式" clearable><el-option v-for="x in styles" :key="x" :value="x"/></el-select><el-select v-model="shape" placeholder="甲型" clearable><el-option v-for="x in shapes" :key="x" :value="x"/></el-select><el-input v-model="q" placeholder="画面描述，例如 裸粉色猫眼美甲" @keyup.enter="search"/><el-input v-model="imageText" placeholder="图片文字，例如 圣诞 / 教程（多个词用空格）" clearable @keyup.enter="search"/><el-checkbox v-model="include">包含未审核</el-checkbox><el-button type="primary" @click="search">搜索</el-button><label class="upload">上传图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="upload"/></label></div>
 
@@ -80,12 +88,12 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
  <!-- 素材管理：表格视图支持批量勾选与单条上传/删除 -->
  <div class="cloud-table-wrap" v-if="page==='素材管理' && mediaScope==='assets' && viewMode==='list'">
   <el-table :data="items" size="small" max-height="420" @selection-change="onCheckedChange" @row-click="openItem">
-   <el-table-column type="selection" width="42"/>
+   <el-table-column type="selection" width="42" :selectable="(row:any)=>!row.deleted"/>
    <el-table-column label="缩略图" width="72">
      <template #default="scope"><img class="thumb" :src="imageUrl(scope.row.image_sha)" loading="lazy" alt="美甲素材"/></template>
    </el-table-column>
    <el-table-column label="状态" width="100">
-     <template #default="scope">{{ emptyLabel(scope.row) }}</template>
+     <template #default="scope"><el-tag v-if="scope.row.deleted" type="danger" size="small" effect="plain">已删除</el-tag><template v-else>{{ emptyLabel(scope.row) }}</template></template>
    </el-table-column>
    <el-table-column label="标签" min-width="160">
      <template #default="scope">
@@ -95,9 +103,12 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
    </el-table-column>
    <el-table-column label="操作" width="200" fixed="right">
      <template #default="scope">
-       <el-button v-if="editingEnabled" link type="primary" size="small" @click.stop="openEditing([scope.row.image_sha])">加工</el-button>
-       <el-button link type="primary" size="small" :loading="cloudBusy" @click.stop="cloudUpload([scope.row.image_sha])">上传</el-button>
-       <el-button link type="danger" size="small" :loading="cloudBusy" @click.stop="cloudDeleteAssets([scope.row.image_sha])">删除</el-button>
+       <template v-if="!scope.row.deleted">
+         <el-button v-if="editingEnabled" link type="primary" size="small" @click.stop="openEditing([scope.row.image_sha])">加工</el-button>
+         <el-button link type="primary" size="small" :loading="cloudBusy" @click.stop="cloudUpload([scope.row.image_sha])">上传</el-button>
+         <el-button link type="danger" size="small" :loading="cloudBusy" @click.stop="cloudDeleteAssets([scope.row.image_sha])">删除</el-button>
+       </template>
+       <el-button v-else link type="danger" size="small" :loading="cloudBusy" @click.stop="purgeLocalAssets([scope.row.image_sha])">彻底删除</el-button>
      </template>
    </el-table-column>
   </el-table>
@@ -204,4 +215,11 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
 .time-text{display:block;font-size:12px;margin-top:2px}
 .empty-hint{padding:24px;text-align:center;color:#817989}
 .compare-info{margin-bottom:10px}
+.media-toolbar{align-items:flex-start}
+.toolbar-filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px;flex:1;min-width:0}
+.toolbar-filters > .el-input{flex:0 1 190px;min-width:140px}
+.toolbar-filters > .el-select{flex:0 1 140px;width:auto}
+.toolbar-actions{display:flex;align-items:center;gap:12px;margin-left:auto;flex-shrink:0}
+.pending-notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 4px 14px}
+@media(max-width:900px){.toolbar-actions{margin-left:0;width:100%}}
 </style>
