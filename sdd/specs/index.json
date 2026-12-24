@@ -35,11 +35,15 @@
       "spec": "sdd/specs/domains/asset-management/spec.md",
       "source_paths": [
         "nail_media/repository/catalog.py",
-        "nail_media/model/video_assets.py"
+        "nail_media/model/video_assets.py",
+        "nail_media/service/cloud/export_manifest.py",
+        "nail_media/service/cloud/works_manifest.py",
+        "scripts/publish_works.py"
       ],
       "test_paths": [
         "tests/test_catalog.py",
-        "tests/test_video_assets.py"
+        "tests/test_video_assets.py",
+        "tests/test_content_type_and_upload_gate.py"
       ]
     },
     "image-processing": {
@@ -76,7 +80,8 @@
         "tests/test_tag_pipeline.py",
         "tests/test_tag_retag.py",
         "tests/test_nail_part_consistency.py",
-        "tests/test_part_autocorrect.py"
+        "tests/test_part_autocorrect.py",
+        "tests/test_content_type_and_upload_gate.py"
       ]
     },
     "manual-review": {

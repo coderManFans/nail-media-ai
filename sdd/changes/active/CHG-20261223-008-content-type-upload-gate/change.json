@@ -1,0 +1,18 @@
+{
+  "id": "CHG-20261223-008-content-type-upload-gate",
+  "title": "强化内容类型识别（制作过程不误判成品），上传云端与小程序可见只允许 finished 成品",
+  "status": "verifying",
+  "base_commit": "2cf3576fb00a8b9054ab9c00d149688469010b11",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "ai-tagging",
+    "asset-management"
+  ],
+  "affected_rules": [
+    "TAG-BR-004",
+    "COS-BR-005"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "内容类型识别：主提示词先判 content_type、显式识别工具/瓶罐/操作/教程步骤；对主模型判 finished 的图追加一次聚焦复核，只允许降级为 process；图片文字或视觉证据命中制作过程线索时纠正 finished→process，保留原值/来源并进入复核、清空成品标签；真实误判样本 3276bca7c245 与 35f778333baa 重打标为 process。上传门槛：待上传清单与云端作品清单仅允许 content_type=finished 的美甲成品（人工标签优先、缺失 content_type 排除），process/product/unrelated/unknown 不得上传或在 Works 清单发布。真实 COS 发布仍需显式授权，本次未执行。"
+}

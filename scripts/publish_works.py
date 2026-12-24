@@ -25,6 +25,8 @@ from nail_media.common.production_lock import production_lock  # noqa: E402
 from nail_media.service.cloud.works_manifest import (  # noqa: E402
     DEFAULT_KEY,
     build_works_payload,
+    filter_finished_works,
+    load_finished_shas,
     load_source_works,
     publish_works,
     validate_works,
@@ -39,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="发布云端动态作品清单 works.json")
     p.add_argument("--source", default="config/works-source.json", help="权威源清单 JSON 路径")
     p.add_argument("--key", default=DEFAULT_KEY, help="云端目标 key")
+    p.add_argument("--db", default="runtime/media-library/catalog.sqlite3",
+                   help="素材库数据库路径（按内容类型 finished 过滤）")
     p.add_argument("--dry-run", action="store_true", help="只统计不上传，不读凭证")
     p.add_argument("--confirm-authorized", action="store_true", help="确认有权发布；真实发布必须显式给出")
     return p
@@ -91,7 +95,17 @@ def main(argv: list[str] | None = None) -> int:
         print("错误：作品清单校验失败：" + "；".join(problems[:5]), file=sys.stderr)
         return 2
 
-    payload = build_works_payload(works)
+    # COS-BR-005：小程序云端作品清单只发布内容类型为 finished 的美甲成品
+    db_path = Path(args.db)
+    if not db_path.is_absolute():
+        db_path = ROOT / db_path
+    try:
+        finished_shas = load_finished_shas(str(db_path))
+    except Exception as exc:
+        print(f"错误：读取素材标签失败：{exc}", file=sys.stderr)
+        return 2
+    published, excluded = filter_finished_works(works, finished_shas)
+    payload = build_works_payload(published)
 
     result = run_locked_publish(
         payload,
@@ -100,7 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         root=ROOT,
     )
-    print(json.dumps({"works": len(works), **result}, ensure_ascii=False))
+    print(json.dumps({"works": len(published), "excluded_not_finished": excluded,
+                      **result}, ensure_ascii=False))
     return 0
 
 

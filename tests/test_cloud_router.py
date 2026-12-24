@@ -31,7 +31,8 @@ def make_app(tmp_path):
         db.execute("CREATE TABLE crawler_assets(sha256 TEXT, payload TEXT)")
         db.execute("CREATE TABLE media(payload TEXT)")
         for sha in (SHA_A, SHA_B, SHA_C):
-            payload = json.dumps({"is_nail_art": True, "image_quality": "high"})
+            payload = json.dumps({"is_nail_art": True, "image_quality": "high",
+                                  "content_type": "finished"})
             db.execute("INSERT INTO image_tags VALUES (?,?,?)", (sha, "success", payload))
             db.execute("INSERT INTO crawler_assets VALUES (?,?)", (sha, json.dumps({"path": "x"})))
             db.execute("INSERT INTO media VALUES (?)", (json.dumps({"id": sha, "platform": "xiaohongshu"}),))

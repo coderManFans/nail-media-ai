@@ -35,6 +35,71 @@ def resolve_part(part, evidence):
         return "hand", True
     return part, False
 
+# 制作过程线索：只在明确出现操作动作/工具使用/步骤说明时纠正 finished，
+# 且纠正后进入复核队列（need_review=true），不提升推荐资格。
+PROCESS_CUES = (
+    r"正在(?:涂抹|涂|刷|画|打磨|修|贴|粘|照灯|烤灯|制作|上色|操作|建构|封层|吸|点|推)",
+    r"涂抹|刷涂|涂刷|刷上|涂上|刷一层|涂一层|涂匀|沾取|蘸取|上封层|涂封层|刷封层|上色中|制作过程|施工中|操作中",
+    r"照灯|照干|烤灯|固化灯|美甲灯|紫外线灯|UV灯|打磨机|死皮剪|钢推|甲油胶瓶|胶瓶|刷头|刷子|容器内",
+    r"手拿|手持|握着|另一只手|第二只手|一只手.{0,6}(?:拿|握)",
+    r"(?:拿着|握着).{0,10}(?:工具|瓶|刷|笔|磁铁|灯|杯|容器)",
+    r"(?:工具|瓶|容器).{0,8}(?:靠近|接触|紧贴)",
+    r"未完成|半成品|未涂匀|未覆盖|刚涂到一半|未干透|未完全干燥",
+    r"玻璃瓶|玻璃杯|瓶罐|容器|工具|磁铁|刷子|刷头|照灯|打磨机|指甲油瓶|甲油胶瓶|胶瓶|瓶盖?|滴管",
+    r"这里.{0,10}(?:需要|要|先|再)",
+    r"(?:接下来|然后|接着|首先|最后).{0,14}(?:涂|刷|照|贴|磨|剪|推|吸|点|画|封|包)",
+    r"第[一二三四五六七八九十\d]+步|左右扫|扫一扫|吸一个|推出渐变",
+    r"教程.{0,10}(?:步骤|第|先|再|刷|涂|照)",
+    r"(?:步骤|第[一二三四五六七八九十\d]+步).{0,8}(?:涂|刷|照|封|底胶|贴)",
+)
+_NEGATION = re.compile(r"没有|未见|不是|并非|无(?:工具|刷|瓶|容器|操作|动作)|not |without ")
+
+
+def process_cues(evidence):
+    """只看肯定分句；带否定的分句（如“没有工具”）不计入制作过程线索。"""
+    clauses = re.split(r"[，。；,.!;！？?\n]", str(evidence or ""))
+    positive = " ".join(c for c in clauses if not _NEGATION.search(c))
+    return any(re.search(pattern, positive) for pattern in PROCESS_CUES)
+
+
+def resolve_content_type(content_type, evidence):
+    """finished 但视觉/文字证据明确指向制作过程时纠正为 process。"""
+    if content_type == "finished" and process_cues(evidence):
+        return "process", True
+    return content_type, False
+
+
+def apply_content_correction(data, extra_evidence="", *, force=False,
+                             source="evidence_correction"):
+    """打标后（含 OCR 文字附加后/复核后）按证据纠偏 finished→process。
+
+    保留原值与来源，清空成品专属标签，并强制进入复核，不静默改动或提升推荐资格。
+    """
+    if not isinstance(data, dict) or data.get("content_type") != "finished":
+        return data
+    evidence = " ".join(str(data.get(key) or "") for key in
+                        ("description", "visual_evidence", "inference_evidence", "text"))
+    if extra_evidence:
+        evidence += " " + str(extra_evidence)
+    resolved, corrected = resolve_content_type("finished", evidence)
+    if not (force or corrected):
+        return data
+    data["content_type_original"] = "finished"
+    data["content_type"] = "process"
+    data["content_type_source"] = source
+    for key in ("colors", "styles", "decorations", "finish"):
+        data[key] = []
+    data["nail_shape"] = data["nail_length"] = "未知"
+    data["style_evidence"] = {}
+    reasons = list(data.get("review_reasons") or [])
+    if "content_type_process_evidence" not in reasons:
+        reasons.append("content_type_process_evidence")
+    data["review_reasons"] = reasons
+    data["need_review"] = True
+    data["recommendation_eligible"] = False
+    return data
+
+
 class Tags(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     is_nail_art: bool
@@ -107,9 +172,18 @@ class TagsV2(Tags):
         data = super().result()
         data["text"] = normalize_text(data.get("text"))
         issues = []
-        if self.content_type in ('finished','process'):
-            evidence = self.description + ' ' + self.visual_evidence
-            resolved, corrected = resolve_part(self.nail_part, evidence)
+        evidence = " ".join(str(part or "") for part in
+                            (self.description, self.visual_evidence, self.text))
+        resolved_type, type_corrected = resolve_content_type(data["content_type"], evidence)
+        if type_corrected:
+            data["content_type_original"] = data["content_type"]
+            data["content_type"] = resolved_type
+            data["content_type_source"] = "evidence_correction"
+            issues.append("content_type_process_evidence")
+        ctype = data["content_type"]
+        if ctype in ('finished','process'):
+            resolved, corrected = resolve_part(self.nail_part,
+                                               self.description + ' ' + self.visual_evidence)
             if corrected:
                 # 证据与结论矛盾时按解剖证据纠正，保留原值与复核原因，不静默改数据
                 data['nail_part'] = resolved
@@ -118,11 +192,11 @@ class TagsV2(Tags):
                 issues.append('nail_part_evidence_conflict')
             if data['nail_part'] == 'unknown':
                 issues.append('nail_part_unknown')
-        if self.is_nail_art != (self.content_type in ("finished","process")) and self.content_type != "unknown":
+        if self.is_nail_art != (ctype in ("finished","process")) and ctype != "unknown":
             issues.append("content_type_conflict")
-        if self.content_type == "finished" and self.design_visibility != "clear":
+        if ctype == "finished" and self.design_visibility != "clear":
             issues.append("finished_design_not_clear")
-        if self.content_type == "finished" and not self.colors:
+        if ctype == "finished" and not self.colors:
             issues.append("missing_color")
         for style in data["styles"]:
             if not self.style_evidence.get(style,"").strip():
@@ -131,7 +205,7 @@ class TagsV2(Tags):
             issues.append("potential_style_conflict")
         if {"亮面","哑光"} <= set(data["finish"]):
             issues.append("mixed_finish_review")
-        if self.content_type != "finished" or self.design_visibility != "clear":
+        if ctype != "finished" or self.design_visibility != "clear":
             for key in ("colors","styles","decorations","finish"):
                 data[key] = []
             data["nail_shape"] = data["nail_length"] = "未知"
@@ -143,6 +217,6 @@ class TagsV2(Tags):
         data["inference_evidence"] = ""
         data["inference_confidence"] = 0.0
         data["review_reasons"] = issues
-        data["need_review"] = bool(issues or self.content_type == "unknown" or self.confidence < 0.75 or self.image_quality in ("low","unknown"))
-        data["recommendation_eligible"] = bool(self.is_nail_art and self.content_type == "finished" and self.design_visibility == "clear" and not data["need_review"])
+        data["need_review"] = bool(issues or ctype == "unknown" or self.confidence < 0.75 or self.image_quality in ("low","unknown"))
+        data["recommendation_eligible"] = bool(self.is_nail_art and ctype == "finished" and self.design_visibility == "clear" and not data["need_review"])
         return data

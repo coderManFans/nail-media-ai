@@ -2,9 +2,9 @@ import argparse
 import json
 import sqlite3
 from pathlib import Path
-from nail_media.tool.llm.ollama_client import analyze
+from nail_media.tool.llm.ollama_client import analyze, verify_process
 from nail_media.model.video_assets import sha256_file
-from nail_media.model.tag_schema import TagsV2 as Tags
+from nail_media.model.tag_schema import TagsV2 as Tags, apply_content_correction
 from pydantic import ValidationError
 
 from nail_media.service.tagging.tag_router import route
@@ -15,7 +15,7 @@ VERSION = "v2"
 
 def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None,
         representatives_only=False, force=False, strategy="v2", recognition_service=None,
-        ocr_recognizer=ocr_tool.recognize):
+        ocr_recognizer=ocr_tool.recognize, process_verifier=None, shas=None):
     """打标主链路。
 
     `strategy`：
@@ -46,9 +46,17 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
         representative_filter = " AND EXISTS (SELECT 1 FROM image_clusters c WHERE c.representative_sha=a.sha256)" if representatives_only else ""
         condition = "1=1" if force else "(t.image_sha IS NULL OR (? AND t.status='failed'))"
         params = (model, version, limit) if force else (model, version, int(retry_failed), limit)
+        sha_filter = ""
+        if shas:
+            wanted = sorted({str(s).lower() for s in shas if s})
+            if not wanted:
+                raise ValueError("Invalid sha list")
+            sha_filter = " AND (a.sha256 IN (" + ",".join("?" for _ in wanted) + "))"
+            base_params = [model, version] + ([] if force else [int(retry_failed)])
+            params = tuple(base_params + wanted + [limit])
         rows = db.execute("""SELECT a.sha256,a.payload FROM crawler_assets a
             LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model=? AND t.version=?
-            WHERE """ + condition + representative_filter + " ORDER BY a.sha256 LIMIT ?", params).fetchall()
+            WHERE """ + condition + representative_filter + sha_filter + " ORDER BY a.sha256 LIMIT ?", params).fetchall()
         for sha,payload in rows:
             report["processed"] += 1
             try:
@@ -64,7 +72,33 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                     result = analyzer(image,model)
                     result = Tags.model_validate({k:v for k,v in result.items() if k!="need_review"}).result()
                     status = "review" if result["need_review"] else "success"
+                # 主模型判 finished 时追加一次聚焦复核：只降级为 process，不反向升级
+                verifier = process_verifier
+                if verifier is None and analyzer is analyze and not fallback:
+                    verifier = verify_process
+                if (verifier is not None and isinstance(result, dict)
+                        and result.get("content_type") == "finished"):
+                    try:
+                        verdict = verifier(image, model) or {}
+                        if verdict.get("process") is True:
+                            apply_content_correction(
+                                result,
+                                extra_evidence=" ".join([str(verdict.get("reason") or "")]
+                                                        + [str(x) for x in verdict.get("objects") or []]),
+                                force=True, source="process_verification")
+                    except Exception as exc:
+                        report.setdefault("verification_errors", []).append(
+                            {"error": type(exc).__name__})
+                        reasons = list(result.get("review_reasons") or [])
+                        reasons.append("process_verification_unavailable")
+                        result["review_reasons"] = reasons
+                        result["need_review"] = True
+                        result["recommendation_eligible"] = False
                 _attach_text(result, image, ocr_recognizer, report)
+                # 图片文字/视觉证据明确指向制作过程时，把误判的成品纠正为 process 并进入复核
+                apply_content_correction(result)
+                if status == "success" and isinstance(result, dict) and result.get("need_review"):
+                    status = "review"
             except Exception as exc:
                 status = "failed"
                 result = {"error":type(exc).__name__}
@@ -140,6 +174,7 @@ def main():
     p.add_argument("--representatives-only",action="store_true")
     p.add_argument("--force",action="store_true",help="重新识别已有标签（覆盖 image_tags，人工标签仍受保护）")
     p.add_argument("--strategy",choices=("v2","v3"),default="v2",help="v2（默认，原行为）或 v3（追加甲型/甲长识别）")
+    p.add_argument("--sha",action="append",default=None,help="只处理指定 sha（可重复），常与 --force 搭配")
     # 生产锁：所有会写库的入口都必须能继承调用方的锁（TASK-BR-007 锁协议）
     p.add_argument("--lock-fd",type=int)
     a = p.parse_args()
@@ -147,7 +182,7 @@ def main():
     with production_lock(a.root,a.lock_fd):
         report = run(a.root,model=a.model,limit=a.limit,retry_failed=a.retry_failed,
                      fallback=a.fallback_model,representatives_only=a.representatives_only,
-                     force=a.force,strategy=a.strategy)
+                     force=a.force,strategy=a.strategy,shas=a.sha)
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return int(bool(report["failed"]))
 

@@ -23,6 +23,7 @@ def good_payload(**overrides):
     base = {
         "is_nail_art": True,
         "image_quality": "high",
+        "content_type": "finished",
         "colors": ["粉色"],
         "styles": ["猫眼"],
         "description": "粉色猫眼美甲",

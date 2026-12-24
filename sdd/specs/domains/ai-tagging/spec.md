@@ -19,6 +19,24 @@
     漏抄约 40% 且可能补全不存在的文字。`text_source` 只能是 `vision` 或 `unavailable`。
   - "没有文字"与"没识别"必须区分：OCR 不可用时必须是 `text_source=unavailable` + `text=""`，
     界面显示"本机未启用文字识别"，不能显示"无可见文字"。
-  - 文字只做记录与检索，**不得参与**颜色/款式/部位判定，也不影响复核规则与推荐资格。
+  - 文字只做记录与检索，**不得参与**颜色/款式/部位判定；仅允许按 TAG-BR-004 用于把误判的 finished 纠正为 process（纠正后强制复核、不提升推荐资格）。
   - 规范化：控制字符与零宽字符清除，空白合并为单空格，长度上限 300 字；OCR 异常不得中断打标。
   - 历史素材可通过 `nail_media.service.tagging.ocr_backfill` 补文字，只写 `text`/`text_source`，不改其他字段。
+
+- TAG-BR-004 内容类型识别强化（制作过程不误判成品）：
+  - 主提示词必须先判断 `content_type`，并识别操作动作（涂抹/刷胶/封层/照灯/打磨/修甲/贴钻/画线/吸磁铁）、
+    施工器物（甲油瓶/玻璃瓶/瓶罐/刷子/容器/工具/打磨机/磁铁/照灯）与教程步骤文字；出现任一线索即判 `process`，
+    不得仅凭甲面颜色完整、表面亮或好看判 `finished`。输出 schema 先要求内容类型/描述/视觉证据，再要求款式标签。
+  - 对主模型判 `finished` 的图片追加一次聚焦复核；复核只允许把 `finished` 降级为 `process`，不得反向升级。
+    复核异常不得中断打标，但必须置 `need_review=true` 并记录 `process_verification_unavailable`。
+  - 图片文字（OCR）、描述或视觉证据命中明确制作过程线索时，自动把 `finished` 纠正为 `process`；
+    保守处理否定分句（“没有工具/没有正在涂抹”不计入）。纠正必须保留 `content_type_original=finished`、
+    `content_type_source`（`process_verification` 或 `evidence_correction`）与复核原因，清空颜色/款式/装饰/质感/甲型/甲长，
+    置 `need_review=true`、`recommendation_eligible=false`，不得静默改数据或提升推荐资格。
+  - 证据（草案）：`tests/test_content_type_and_upload_gate.py::test_prompt_contains_content_type_process_rules`、
+    `tests/test_content_type_and_upload_gate.py::test_finished_with_ocr_step_text_corrected_to_process`、
+    `tests/test_content_type_and_upload_gate.py::test_finished_description_with_operation_cues_corrected`、
+    `tests/test_content_type_and_upload_gate.py::test_process_verifier_corrects_finished_to_process`、
+    `tests/test_content_type_and_upload_gate.py::test_process_verifier_false_keeps_finished`、
+    `tests/test_content_type_and_upload_gate.py::test_process_verifier_error_marks_review`、
+    `tests/test_content_type_and_upload_gate.py::test_pipeline_applies_ocr_step_correction_and_marks_review`

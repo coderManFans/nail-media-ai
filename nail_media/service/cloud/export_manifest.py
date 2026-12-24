@@ -43,12 +43,17 @@ def _as_dict(value: Any) -> dict:
 
 
 def qualify_image(status: str, payload: Any) -> bool:
-    """status=success 且 is_nail_art 且质量达标才合格。"""
+    """status=success、美甲成品、质量达标才合格。
+
+    COS-BR-005：只有 content_type=finished 的美甲成品允许上传云端并在小程序可见；
+    process/product/unrelated/unknown 以及缺失 content_type 的历史标签一律排除。
+    """
     p = _as_dict(payload)
     return (
         status == "success"
         and p.get("is_nail_art") is True
         and p.get("image_quality") in ACCEPTED_QUALITY
+        and p.get("content_type") == "finished"
     )
 
 

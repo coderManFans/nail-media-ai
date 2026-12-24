@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import tempfile
 from typing import Any, Iterable, Protocol
 
@@ -136,6 +137,59 @@ def validate_works(works: Iterable[dict]) -> list[str]:
             if DERIVATIVE_PREFIX in (url or "") and not item.get("derivativeId"):
                 problems.append(f"{work_id}: imageSources[{index}] 缺少 derivativeId")
     return problems
+
+
+def load_finished_shas(db_path: str) -> set[str]:
+    """读取素材库中内容类型为 finished 的原图 sha 集合（人工标签优先）。
+
+    小程序可见性白名单：只有 finished 美甲成品允许出现在云端作品清单；
+    历史 payload 缺失 content_type 的素材视为不合格，不会被发布。
+    """
+    finished: set[str] = set()
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        tables = {row[0] for row in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if "image_tags" in tables:
+            for sha, payload in con.execute(
+                    "SELECT image_sha, payload FROM image_tags "
+                    "WHERE model='qwen2.5vl:7b' AND version='v2' AND status='success'"):
+                try:
+                    if json.loads(payload or "{}").get("content_type") == "finished":
+                        finished.add(str(sha).lower())
+                except (ValueError, TypeError):
+                    continue
+        if "manual_tags" in tables:
+            for sha, payload in con.execute("SELECT image_sha, payload FROM manual_tags"):
+                sha = str(sha).lower()
+                try:
+                    data = json.loads(payload or "{}")
+                except (ValueError, TypeError):
+                    continue
+                if isinstance(data, dict) and data.get("content_type") in (
+                        "finished", "process", "product", "unrelated", "unknown"):
+                    if data["content_type"] == "finished":
+                        finished.add(sha)
+                    else:
+                        finished.discard(sha)
+    finally:
+        con.close()
+    return finished
+
+
+def filter_finished_works(works: Iterable[dict],
+                          finished_shas: set[str]) -> tuple[list[dict], int]:
+    """只保留所有原图身份都在 finished 集合中的作品，返回 (保留列表, 剔除数)。"""
+    kept: list[dict] = []
+    excluded = 0
+    allowed = {str(s).lower() for s in finished_shas}
+    for work in works or []:
+        shas = source_shas_of_work(work)
+        if shas and shas <= allowed:
+            kept.append(dict(work))
+        else:
+            excluded += 1
+    return kept, excluded
 
 
 def build_works_payload(works: Iterable[dict]) -> str:
