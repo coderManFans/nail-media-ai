@@ -80,7 +80,8 @@
         "nail_media/tool/llm/ollama_client.py",
         "nail_media/service/tagging/part_autocorrect.py",
         "nail_media/tool/vision/face.py",
-        "nail_media/service/tagging/face_backfill.py"
+        "nail_media/service/tagging/face_backfill.py",
+        "nail_media/service/tagging/content_type_backfill.py"
       ],
       "test_paths": [
         "tests/test_tag_pipeline.py",

@@ -28,6 +28,7 @@ export type ContentTypeReviewStats = {
   qualified: number
   manual: number
   pending_review: number
+  auto_corrected: number
 }
 
 export type ContentTypeReviewQueue = {

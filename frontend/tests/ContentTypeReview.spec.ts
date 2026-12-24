@@ -17,7 +17,7 @@ function mockFetch() {
     const url = String(input)
     calls.push({url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : undefined})
     const body = url.includes('/content-type-review/queue')
-      ? {total: 1, items: [item], stats: {total: 3, counts: {finished: 1, process: 1, product: 0, unrelated: 0, unknown: 1}, has_face: 1, qualified: 0, manual: 0, pending_review: 1}}
+      ? {total: 1, items: [item], stats: {total: 3, counts: {finished: 1, process: 1, product: 0, unrelated: 0, unknown: 1}, has_face: 1, qualified: 0, manual: 0, pending_review: 1, auto_corrected: 2}}
       : url.includes('/recognition/skill') ? {writes_enabled: true}
       : url.includes('/content-type-review/') ? {image_sha: item.image_sha, content_type: 'process', has_face: false, qualified: false, status: 'manual'}
       : {}
@@ -33,6 +33,7 @@ describe('ContentTypeReview 内容类型复核', () => {
     const wrapper = mount(ContentTypeReview)
     await flushPromises()
     expect(wrapper.text()).toContain('合格图片 = 内容类型「美甲成品」且未检出人脸')
+    expect(wrapper.text()).toContain('已自动纠偏 2 条')
     expect(wrapper.text()).toContain('图片文字：这里整手需要全部刷上封层')
     expect(wrapper.text()).toContain('素材描述：正在涂抹甲油')
     expect(wrapper.text()).toContain('无人脸')

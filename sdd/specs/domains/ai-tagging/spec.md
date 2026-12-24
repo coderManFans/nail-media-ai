@@ -64,3 +64,17 @@
     `tests/test_content_type_review.py::test_pipeline_sets_has_face_flag`、
     `tests/test_content_type_review.py::test_face_detector_reports_unavailable_without_vision`、
     `tests/test_content_type_review.py::test_face_backfill_updates_existing_tags_only`
+- TAG-BR-007 内容类型自动纠偏与复核队列聚焦：
+  - 对未合格的 AI 标签（status=review/failed、非人工标签），当内容类型为 finished 且描述/视觉依据/图片文字
+    命中明确制作过程证据（进行中的涂抹/刷胶/照灯/打磨/施工操作、教程步骤、直接持工具操作等）时，
+    自动按 TAG-BR-004 纠偏规则改为 process，记录 `content_type_original=finished`、
+    `content_type_source=auto_content_type` 与复核原因，清空成品专属标签，不得提升推荐资格；
+    仅背景出现工具或手拿杯子的成品展示不得误判；人工标签、已合格素材、ocr/text 等只读字段不得改写。
+  - 「内容类型复核」页的待复核队列只展示确实无法判断内容类型的素材（content_type 缺失或 unknown）；
+    内容类型明确但款式/质量/人脸等原因待复核的素材不在该页逐个要求用户修改，仍可通过内容类型/含人脸筛选查看；
+    页面需说明内容类型自动纠正，并展示已自动纠偏数量。
+  - 证据（草案）：`tests/test_content_type_review.py::test_queue_review_shows_recognition_basis_with_image_text`、
+    `tests/test_content_type_review.py::test_queue_only_lists_unknown_content_type_and_reports_auto_correction`、
+    `tests/test_content_type_review.py::test_strong_process_cues_requires_explicit_process_evidence`、
+    `tests/test_content_type_review.py::test_backfill_auto_corrects_only_determinable_unqualified_ai_tags`、
+    `tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract`

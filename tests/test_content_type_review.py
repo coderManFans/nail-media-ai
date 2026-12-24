@@ -11,7 +11,8 @@ from PIL import Image
 from nail_media.api.application import create_app
 from nail_media.service.cloud.export_manifest import load_manifest_rows, qualify_image
 from nail_media.service.cloud.works_manifest import load_finished_shas
-from nail_media.service.tagging import face_backfill
+from nail_media.model.tag_schema import strong_process_cues
+from nail_media.service.tagging import content_type_backfill, face_backfill
 from nail_media.service.tagging.tag_pipeline import run as retag
 from nail_media.tool.llm import ollama_client
 from nail_media.tool.vision import face as face_tool
@@ -82,10 +83,10 @@ def test_queue_review_shows_recognition_basis_with_image_text(api):
     response = client.get("/api/content-type-review/queue")
     assert response.status_code == 200
     body = response.json()
-    assert body["total"] == 3  # B/C/D 待复核，A 合格成品不需要复核
-    shas = {item["image_sha"] for item in body["items"]}
-    assert SHA_A not in shas and {SHA_B, SHA_C, SHA_D} <= shas
-    item_b = next(i for i in body["items"] if i["image_sha"] == SHA_B)
+    # 只有内容类型确实未知的 D 需要人工复核；B(process)/C(finished+人脸) 类型明确
+    assert body["total"] == 1
+    assert [item["image_sha"] for item in body["items"]] == [SHA_D]
+    item_b = client.get("/api/content-type-review/queue?filter=process").json()["items"][0]
     assert item_b["content_type"] == "process"
     assert item_b["description"] == "正在涂抹甲油"
     assert item_b["visual_evidence"] == "手正在涂刷"
@@ -93,11 +94,13 @@ def test_queue_review_shows_recognition_basis_with_image_text(api):
     assert item_b["text_source"] == "vision"
     assert item_b["has_face"] is False
     assert item_b["qualified"] is False
-    item_d = next(i for i in body["items"] if i["image_sha"] == SHA_D)
+    assert item_b["needs_content_type_review"] is False
+    item_d = body["items"][0]
     assert item_d["text_source"] == "unavailable" and item_d["text"] == ""
     stats = body["stats"]
-    assert stats["qualified"] == 1 and stats["has_face"] == 1 and stats["pending_review"] == 3
+    assert stats["qualified"] == 1 and stats["has_face"] == 1 and stats["pending_review"] == 1
     assert stats["counts"]["finished"] == 2 and stats["counts"]["process"] == 1
+    assert stats["auto_corrected"] == 0
 
 
 def test_queue_filters_and_validation(api):
@@ -267,6 +270,84 @@ def test_face_backfill_updates_existing_tags_only(tmp_path):
     assert skipped["skipped"] == 1 and skipped["unavailable"] == 1
 
 
+def test_strong_process_cues_requires_explicit_process_evidence():
+    assert strong_process_cues("画面中正在使用工具处理指甲胶，戴着黑色手套")
+    assert strong_process_cues("图片显示的是美甲制作过程")
+    assert strong_process_cues("星月漩涡描眼 教程")
+    assert strong_process_cues("照灯后可以再叠加一层07")
+    assert not strong_process_cues("背景中可以看到一些美甲工具和产品")
+    assert not strong_process_cues("手指上拿着一个黑色的物体，展示成品美甲")
+    assert not strong_process_cues("没有正在涂抹，也没有工具")
+
+
+def test_backfill_auto_corrects_only_determinable_unqualified_ai_tags(tmp_path):
+    sha_a, sha_b, sha_c, sha_d = "a" * 64, "b" * 64, "c" * 64, "d" * 64
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        db.execute("CREATE TABLE crawler_assets(sha256 TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("CREATE TABLE image_tags(image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT, updated_at TEXT)")
+        db.execute("CREATE TABLE manual_tags(image_sha TEXT PRIMARY KEY, payload TEXT)")
+        rows = [
+            # A: 已合格的成品，即使描述提到工具也不能被改动
+            (sha_a, "success", payload(description="背景中可以看到一些美甲工具和产品")),
+            # B: 未合格且证据明确是制作过程 → 自动改为 process
+            (sha_b, "review", payload(
+                description="美甲师戴着白色手套正在使用工具处理指甲胶",
+                visual_evidence="手部戴着黑色手套正在操作",
+                text="取一点软糖胶加07这个颜色调和 用来捏姜饼人",
+                text_source="vision", review_reasons=["potential_style_conflict"])),
+            # C: 有人工标签，绝不能覆盖
+            (sha_c, "review", payload(description="正在使用工具处理指甲胶")),
+            # D: 未合格但只是款式依据冲突，内容类型成品是明确的
+            (sha_d, "review", payload(
+                description="手指上涂有红色和透明的渐变指甲油，展示完整美甲",
+                review_reasons=["potential_style_conflict"])),
+        ]
+        for sha, status, tags in rows:
+            db.execute("INSERT INTO crawler_assets VALUES (?,?)",
+                       (sha, json.dumps({"path": f"{sha}.jpg"})))
+            db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?,?)",
+                       (sha, "qwen2.5vl:7b", "v2", status,
+                        json.dumps(tags, ensure_ascii=False), None))
+        db.execute("INSERT INTO manual_tags VALUES (?,?)",
+                   (sha_c, json.dumps({"content_type": "finished"}, ensure_ascii=False)))
+    report = content_type_backfill.run(tmp_path)
+    assert report["scanned"] == 3
+    assert report["corrected"] == 1
+    assert report["skipped_manual"] == 1
+    assert not report["errors"]
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        saved = {sha: json.loads(raw) for sha, raw in db.execute(
+            "SELECT image_sha, payload FROM image_tags")}
+        manual = json.loads(db.execute(
+            "SELECT payload FROM manual_tags WHERE image_sha=?", (sha_c,)).fetchone()[0])
+    assert saved[sha_a]["content_type"] == "finished"  # 已合格素材保持不动
+    corrected = saved[sha_b]
+    assert corrected["content_type"] == "process"
+    assert corrected["content_type_original"] == "finished"
+    assert corrected["content_type_source"] == "auto_content_type"
+    assert corrected["text"] == "取一点软糖胶加07这个颜色调和 用来捏姜饼人"
+    assert corrected["text_source"] == "vision"
+    assert corrected["colors"] == [] and corrected["styles"] == []
+    assert corrected["need_review"] is True and corrected["recommendation_eligible"] is False
+    assert "content_type_process_evidence" in corrected["review_reasons"]
+    assert saved[sha_c]["content_type"] == "finished"  # 人工标签不被回填覆盖
+    assert manual == {"content_type": "finished"}
+    assert saved[sha_d]["content_type"] == "finished"  # 类型明确，不改写
+
+
+def test_queue_only_lists_unknown_content_type_and_reports_auto_correction(api):
+    client = api["client"]
+    body = client.get("/api/content-type-review/queue?filter=all").json()
+    review_shas = {item["image_sha"] for item in body["items"]
+                   if item["needs_content_type_review"]}
+    assert review_shas == {SHA_D}
+    by_sha = {item["image_sha"]: item for item in body["items"]}
+    assert by_sha[SHA_A]["needs_content_type_review"] is False
+    assert by_sha[SHA_B]["needs_content_type_review"] is False
+    assert by_sha[SHA_C]["needs_content_type_review"] is False
+    assert body["stats"]["pending_review"] == 1
+
+
 def test_frontend_content_type_review_ui_contract():
     root = Path(__file__).resolve().parent.parent / "frontend" / "src"
     recognition = (root / "views" / "Recognition.vue").read_text(encoding="utf-8")
@@ -276,6 +357,8 @@ def test_frontend_content_type_review_ui_contract():
     assert "内容类型复核" in recognition and "ContentTypeReview" in recognition
     assert "图片文字" in component and "是否有人脸" in component
     assert "合格图片 = 内容类型「美甲成品」且未检出人脸" in component
+    assert "自动纠正" in component and "只展示确实无法判断内容类型" in component
+    assert "已自动纠偏" in component
     assert "content-type-review/queue" in (root / "api" / "contentTypeReview.ts").read_text(encoding="utf-8")
     assert "JSON.stringify(scope.row" not in component  # UI-002 不展示原始 JSON
     assert "has_face:'是否有人脸'" in labels

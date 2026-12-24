@@ -2,6 +2,8 @@
 
 人工结论写入 manual_tags（优先于 AI 标签），立即影响合格图片判定、云端上传与小程序作品清单。
 识别依据包含素材描述、视觉判断依据、图片文字（区分无文字/本机未启用 OCR）与是否有人脸。
+可确定的内容类型由识别证据自动判断（含 content_type_backfill 回填纠正），
+本页待复核队列只展示确实无法判断内容类型（unknown）的素材。
 """
 from __future__ import annotations
 
@@ -84,12 +86,8 @@ def _load_rows(db_path: str) -> list[dict]:
         content_type_source = tags.get("content_type_source") or ""
         qualified = status in ("success", "manual") and qualify_image("success", tags)
         needs_review = bool(
-            manual_tags is None and (
-                status in ("review", "failed")
-                or content_type == "unknown"
-                or content_type_source in ("evidence_correction", "process_verification")
-                or has_face
-            )
+            manual_tags is None
+            and (content_type == "unknown" or not tags.get("content_type"))
         )
         result.append({
             "image_sha": sha,
@@ -200,6 +198,8 @@ def register(app: FastAPI, ctx) -> None:
             "qualified": sum(1 for item in rows if item["qualified"]),
             "manual": sum(1 for item in rows if item["status"] == "manual"),
             "pending_review": sum(1 for item in rows if item["needs_content_type_review"]),
+            "auto_corrected": sum(1 for item in rows
+                                  if item["content_type_source"] == "auto_content_type"),
         }
         matched = [item for item in rows if _matches(item, selected)]
         return {"total": len(matched), "items": matched[offset:offset + limit], "stats": stats}

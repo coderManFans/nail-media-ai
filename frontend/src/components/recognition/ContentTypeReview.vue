@@ -28,6 +28,7 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: '人工标记',
   evidence_correction: '文字/证据纠偏',
   process_verification: '制作过程复核',
+  auto_content_type: '自动纠偏',
   '': 'AI 识别',
 }
 
@@ -35,7 +36,7 @@ const items = ref<ContentTypeReviewItem[]>([])
 const total = ref(0)
 const stats = ref<ContentTypeReviewStats>({
   total: 0, counts: {finished: 0, process: 0, product: 0, unrelated: 0, unknown: 0},
-  has_face: 0, qualified: 0, manual: 0, pending_review: 0,
+  has_face: 0, qualified: 0, manual: 0, pending_review: 0, auto_corrected: 0,
 })
 const selected = ref('review')
 const page = ref(1)
@@ -139,7 +140,8 @@ defineExpose({load, open, submit, items, total, stats, selected, decisionType, d
     <el-alert type="info" :closable="false" show-icon class="rule-alert"
               title="合格图片 = 内容类型「美甲成品」且未检出人脸">
       只有合格图片才允许上传云端并在小程序展示；制作过程、美甲产品、无关内容、未知以及含人脸的素材不计入合格图片。
-      识别依据包含素材描述、视觉判断依据、图片文字与是否有人脸。
+      识别依据包含素材描述、视觉判断依据、图片文字与是否有人脸；能由识别依据确定的内容类型会自动纠正，
+      本页只展示确实无法判断内容类型的素材，无需逐个手动修改。
     </el-alert>
 
     <div class="toolbar">
@@ -149,6 +151,7 @@ defineExpose({load, open, submit, items, total, stats, selected, decisionType, d
       <el-tag type="warning" size="small">当前筛选 {{ total }} 条</el-tag>
       <el-tag type="success" size="small">合格 {{ stats.qualified }} 张</el-tag>
       <el-tag type="info" size="small">待复核 {{ stats.pending_review }} 条</el-tag>
+      <el-tag v-if="stats.auto_corrected" type="success" size="small">已自动纠偏 {{ stats.auto_corrected }} 条</el-tag>
       <el-tag v-if="stats.has_face" type="danger" size="small">含人脸 {{ stats.has_face }} 张</el-tag>
       <el-tag size="small">已人工复核 {{ stats.manual }} 条</el-tag>
       <el-button size="small" :loading="busy" @click="load">刷新</el-button>
@@ -159,7 +162,8 @@ defineExpose({load, open, submit, items, total, stats, selected, decisionType, d
     </el-alert>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" />
 
-    <el-table v-loading="busy" :data="items" size="small" row-key="image_sha" empty-text="当前筛选下没有素材">
+    <el-table v-loading="busy" :data="items" size="small" row-key="image_sha"
+              :empty-text="selected === 'review' ? '内容类型均已自动判定，暂无需人工复核' : '当前筛选下没有素材'">
       <el-table-column label="图片" width="92">
         <template #default="scope">
           <el-image :src="imageUrl(scope.row.image_sha)" fit="cover"

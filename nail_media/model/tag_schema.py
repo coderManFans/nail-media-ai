@@ -69,6 +69,26 @@ def resolve_content_type(content_type, evidence):
     return content_type, False
 
 
+#: 比 PROCESS_CUES 更严格的制作过程证据：只用于历史复核队列的自动纠偏，
+#: 避免“背景里有一些美甲工具/手里拿着杯子”这类成品描述被误改成过程。
+STRONG_PROCESS_CUES = (
+    r"正在[^，。；,.!;！？?\n]{0,10}(?:涂抹|涂|刷|画|打磨|修|贴|粘|照灯|烤灯|制作|上色|操作|建构|封层|吸|点|推|处理|使用(?:工具|刷|笔|磁铁|手套))",
+    r"制作过程|施工中|操作中|制作中|教程|第[一二三四五六七八九十\d]+步|接下来|然后再",
+    r"(?:拿着|握着|手持)[^，。；,.!;！？?\n]{0,12}(?:工具|刷子|刷头|笔|磁铁)[^，。；,.!;！？?\n]{0,12}(?:涂抹|涂|刷|操作|处理|描|画|吸|照)",
+    r"(?:蘸取|沾取|刷上封层|涂封层|涂匀|上封层|未干透|刚涂到一半|涂到一半)",
+    r"(?:戴着手套|手部戴着[^，。；]{0,8}手套)[^，。；,.!;！？?\n]{0,20}(?:使用|处理|涂抹|操作|制作)",
+    r"(?:甲油胶瓶|胶瓶|刷头|刷子|磁铁|打磨机|死皮剪|钢推)[^，。；,.!;！？?\n]{0,10}(?:正在|涂抹|刷|照|操作|处理)",
+    r"照灯后(?:可以)?再|烤灯后(?:可以)?再",
+)
+
+
+def strong_process_cues(evidence):
+    """只认明确的制作动作/步骤/教程线索，忽略仅有工具背景或成品展示的描述。"""
+    clauses = re.split(r"[，。；,.!;！？?\n]", str(evidence or ""))
+    positive = " ".join(c for c in clauses if not _NEGATION.search(c))
+    return any(re.search(pattern, positive) for pattern in STRONG_PROCESS_CUES)
+
+
 def apply_content_correction(data, extra_evidence="", *, force=False,
                              source="evidence_correction"):
     """打标后（含 OCR 文字附加后/复核后）按证据纠偏 finished→process。
