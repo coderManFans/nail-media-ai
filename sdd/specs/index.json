@@ -247,7 +247,9 @@
         "sdd/changes/active/CHG-20261223-007-media-view-toggle/tasks.md",
         "sdd/changes/active/CHG-20261223-007-media-view-toggle/verification.md",
         "sdd/changes/active/CHG-20261223-007-media-view-toggle/traceability.json",
-        "sdd/changes/active/CHG-20261223-007-media-view-toggle/acceptance.feature"
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/acceptance.feature",
+        "nail_media/service/editing/collage_split.py",
+        "frontend/src/components/editing/CollageSplit.vue"
       ],
       "test_paths": [
         "tests/test_editing_baseline.py",
@@ -262,7 +264,9 @@
         "tests/test_editing_regression.py",
         "tests/test_editing_extra_tools.py",
         "tests/test_editing_text_removal.py",
-        "tests/test_editing_approved_list.py"
+        "tests/test_editing_approved_list.py",
+        "tests/test_editing_collage_split.py",
+        "frontend/tests/CollageSplit.spec.ts"
       ]
     }
   }

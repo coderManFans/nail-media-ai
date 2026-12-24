@@ -35,5 +35,16 @@
 
 - EDIT1-BR-014 素材列表视图切换：素材管理同一时刻只渲染列表或卡片中的一种；工具栏提供「切换为卡片视图 / 切换为列表视图」按钮，原始素材与加工成品两个范围都支持，默认列表；卡片模式不显示依赖勾选的云端批量操作条，点击卡片可打开素材详情/加工成品对比；智能检索页保持卡片视图；不改变数据、接口与既有操作逻辑。
 
+- EDIT1-BR-016 拼图切图与核对入库：素材加工工作台支持把多图拼接素材切成独立图片（自动识别分隔带或手动指定行列，可裁掉白边/间隔）；预览只写临时切图，不改原图、不新增素材；必须人工核对并勾选确认后，选中的切图才作为新的美甲素材写入 `images/` 与 `crawler_assets`（使用切图自身 sha256 作为素材身份，保留原图 sha/切图框/plan 来源）；重复切图按 sha 复用不重复入库；写保护/来源校验/功能开关/生产锁与既有编辑规则一致。
+  - 证据：`tests/test_editing_collage_split.py::test_auto_detect_preview_splits_collage_without_touching_source`、
+    `tests/test_editing_collage_split.py::test_manual_grid_trims_gutters_and_validates_parameters`、
+    `tests/test_editing_collage_split.py::test_auto_detect_reports_no_grid_and_too_small_tiles`、
+    `tests/test_editing_collage_split.py::test_auto_detect_does_not_split_single_photo_with_uniform_background_band`、
+    `tests/test_editing_collage_split.py::test_commit_requires_review_confirmation_and_inserts_new_material_assets`、
+    `tests/test_editing_collage_split.py::test_commit_rejects_changed_source_and_invalid_plan_requests`、
+    `tests/test_editing_collage_split.py::test_collage_split_requires_writes_origin_and_feature_enabled`、
+    `tests/test_editing_collage_split.py::test_commit_is_blocked_when_production_lock_is_held`、
+    `tests/test_editing_collage_split.py::test_frontend_collage_split_ui_contract`
+
 ## 第二期（未注册，勿实施）
 - 第二期 `EDIT2-BR-001`–`EDIT2-BR-008`（智能编辑）在第一期验收并获人工批准后才注册与实施。

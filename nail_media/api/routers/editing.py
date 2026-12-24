@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import mimetypes
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict
 
 from nail_media.api.schemas import (
     EditingCancelInput,
@@ -31,6 +33,7 @@ from nail_media.repository.editing_common import (
     EditingNotFound,
 )
 from nail_media.service.editing import publication_service as publication_module
+from nail_media.service.editing.collage_split import CollageSplitService
 from nail_media.service.editing.editing_service import EditingService
 
 
@@ -50,6 +53,22 @@ def _translate(error: Exception) -> HTTPException:
     return _error(500, "INTERNAL", f"{type(error).__name__}: {error}")
 
 
+class CollagePreviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_sha: str
+    mode: Literal["auto", "grid"] = "auto"
+    rows: int | None = None
+    cols: int | None = None
+    trim: bool = True
+
+
+class CollageCommitInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_sha: str
+    tile_indexes: list[int]
+    confirm_reviewed: bool = False
+
+
 def _mime_for(path: Path) -> str:
     suffix = path.suffix.lower()
     known = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg",
@@ -59,6 +78,7 @@ def _mime_for(path: Path) -> str:
 
 def register(app: FastAPI, ctx) -> None:
     service = EditingService(ctx.root)
+    split_service = CollageSplitService(ctx.root)
     library_root = Path(ctx.root)
 
     def require_enabled() -> None:
@@ -189,6 +209,41 @@ def register(app: FastAPI, ctx) -> None:
         return {"id": reviewed["id"], "review_status": reviewed["review_status"],
                 "review_reason": reviewed["review_reason"],
                 "reviewed_at": reviewed["reviewed_at"], "reviewed_by": reviewed["reviewed_by"]}
+
+    @app.post("/api/editing/splits/preview")
+    def preview_collage_split(body: CollagePreviewInput, request: Request):
+        """生成拼图切图预览（只写临时预览，不改原图、不新增素材）。"""
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return split_service.preview(
+                body.source_sha, mode=body.mode, rows=body.rows,
+                cols=body.cols, trim=body.trim)
+        except (EditingInvalid, EditingConflict, EditingNotFound, ValueError) as error:
+            raise _translate(error if isinstance(error, (EditingInvalid, EditingConflict, EditingNotFound))
+                             else EditingInvalid(str(error)))
+
+    @app.get("/api/editing/splits/{plan_id}/tiles/{index}/image")
+    def collage_split_tile_image(plan_id: str, index: int):
+        require_enabled()
+        try:
+            path = split_service.tile_path(plan_id, index)
+        except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+        return FileResponse(path, media_type="image/png")
+
+    @app.post("/api/editing/splits/{plan_id}/commit")
+    def commit_collage_split(plan_id: str, body: CollageCommitInput, request: Request):
+        """核对确认后把选中切图入库为新的美甲素材（原图保持不变）。"""
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return split_service.commit(
+                plan_id, source_sha=body.source_sha,
+                tile_indexes=body.tile_indexes, confirm_reviewed=body.confirm_reviewed)
+        except (EditingInvalid, EditingConflict, EditingNotFound, ValueError) as error:
+            raise _translate(error if isinstance(error, (EditingInvalid, EditingConflict, EditingNotFound))
+                             else EditingInvalid(str(error)))
 
     @app.post("/api/editing/derivatives/{derivative_id}/publish")
     def publish_derivative(derivative_id: str, body: EditingPublishInput, request: Request):

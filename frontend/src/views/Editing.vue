@@ -12,6 +12,7 @@ import RecipeEditor from '../components/editing/RecipeEditor.vue'
 import RunTimeline from '../components/editing/RunTimeline.vue'
 import DerivativeReview from '../components/editing/DerivativeReview.vue'
 import PublishPreview from '../components/editing/PublishPreview.vue'
+import CollageSplit from '../components/editing/CollageSplit.vue'
 
 const props = defineProps<{refreshKey?: number}>()
 
@@ -31,6 +32,7 @@ const {
 } = useEditing()
 
 const publishOpen = ref(false)
+const splitOpen = ref(false)
 
 const selectedDerivative = computed<EditingDerivative | null>(() =>
   derivatives.value.find((d) => d.id === selectedDerivativeId.value) || null)
@@ -88,6 +90,9 @@ async function openPublish(): Promise<void> {
 }
 async function onPublished(): Promise<void> {
   await loadDerivatives()
+}
+async function onSplitCommitted(): Promise<void> {
+  await loadAssets()
 }
 
 onMounted(async () => {
@@ -147,9 +152,12 @@ watch(() => props.refreshKey, () => { void refreshAll() })
         <section class="panel editing-col compare-col">
           <div class="col-head">
             <h3>原图 / 成品对比</h3>
-            <el-button v-if="selectedDerivative" size="small" type="primary" plain @click="openPublish">
-              发布预演
-            </el-button>
+            <span class="col-actions">
+              <el-button v-if="selectedSha" size="small" plain @click="splitOpen = true">拼图切图</el-button>
+              <el-button v-if="selectedDerivative" size="small" type="primary" plain @click="openPublish">
+                发布预演
+              </el-button>
+            </span>
           </div>
           <el-empty v-if="!selectedSha" description="从左侧选择一张素材开始加工"/>
           <template v-else>
@@ -212,6 +220,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
       </section>
 
       <PublishPreview v-model="publishOpen" :derivative="selectedDerivative" @published="onPublished"/>
+      <CollageSplit v-model="splitOpen" :source-sha="selectedSha" @committed="onSplitCommitted"/>
     </template>
   </div>
 </template>
@@ -221,6 +230,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
 .editing-grid{display:grid;grid-template-columns:260px minmax(0,1.2fr) minmax(300px,1fr);gap:16px}
 .editing-col{min-width:0;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
 .col-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.col-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .col-head h3{margin:0}
 .toolbar.compact{gap:8px}
 .toolbar.compact .el-select{flex:1}

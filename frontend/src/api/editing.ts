@@ -265,3 +265,61 @@ export function previewRollback(publicationId: string): Promise<{
   return request('/editing/publications/' + encodeURIComponent(publicationId) + '/rollback',
     jsonBody({dry_run: true}))
 }
+
+// --- 拼图切图（EDIT1-BR-016）-----------------------------------------------
+
+export type CollageSplitTile = {
+  index: number
+  width: number
+  height: number
+  image_url: string
+}
+
+export type CollageSplitPreview = {
+  plan_id: string
+  source_sha: string
+  mode: 'auto' | 'grid'
+  rows: number
+  cols: number
+  tile_count: number
+  trim: boolean
+  warnings: string[]
+  tiles: CollageSplitTile[]
+}
+
+export type CollageSplitAsset = {
+  tile_index: number
+  image_sha: string
+  width: number
+  height: number
+  created: boolean
+  already_exists: boolean
+  image_url: string
+}
+
+export type CollageSplitCommitResult = {
+  plan_id: string
+  source_sha: string
+  created_count: number
+  existing_count: number
+  assets: CollageSplitAsset[]
+}
+
+export function previewCollageSplit(input: {
+  source_sha: string
+  mode: 'auto' | 'grid'
+  rows?: number
+  cols?: number
+  trim: boolean
+}): Promise<CollageSplitPreview> {
+  return request<CollageSplitPreview>('/editing/splits/preview', jsonBody(input))
+}
+
+export function commitCollageSplit(planId: string, input: {
+  source_sha: string
+  tile_indexes: number[]
+  confirm_reviewed: boolean
+}): Promise<CollageSplitCommitResult> {
+  return request<CollageSplitCommitResult>(
+    '/editing/splits/' + encodeURIComponent(planId) + '/commit', jsonBody(input))
+}

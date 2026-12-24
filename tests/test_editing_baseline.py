@@ -23,7 +23,7 @@ MIGRATION = CHANGE / "migration" / "001.sql"
 RULE = re.compile(r"^\s*-\s+([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", re.M)
 PHASE1_RULES = [f"EDIT1-BR-{n:03d}" for n in range(1, 10)]
 EXTRA_RULES = ["EDIT1-BR-010", "EDIT1-BR-011", "EDIT1-BR-012",
-               "EDIT1-BR-013", "EDIT1-BR-014"]   # CHG-20261223-004/005/006/007
+               "EDIT1-BR-013", "EDIT1-BR-014", "EDIT1-BR-016"]   # CHG-20261223-004/005/006/007 + 20261224-003
 TRACE_STATES = {"gap", "partial", "pending_verification", "verified"}
 
 

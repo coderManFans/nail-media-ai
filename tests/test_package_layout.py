@@ -167,4 +167,5 @@ def test_api_routes_are_split_into_router_modules():
     # derivatives(list,image,review)。发布与回滚在 E07 追加。
     # CHG-20261223-006 素材列表筛选已批准成品新增 1 个只读操作（GET /api/editing/derivatives）。
     # CHG-20261224-002 内容类型复核新增 2 个操作（queue GET + review POST）。
-    assert len(operations) == 66, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261224-003 拼图切图新增 3 个操作（preview POST + tile GET + commit POST）。
+    assert len(operations) == 69, f"HTTP 契约操作数变化：{len(operations)}"

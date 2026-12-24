@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261224-003-collage-split-assets",
+  "title": "素材加工新增拼图切图：预览核对后入库为新的美甲素材",
+  "status": "verifying",
+  "base_commit": "737eeecb235d2a1dfd221d80e2fade9203a6aec8",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-016"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "素材加工工作台新增「拼图切图」：自动识别拼图分隔带或手动指定行列，可裁掉白边/间隔；切图预览供人工逐张核对与勾选，必须勾选确认后才把选中切图入库为新的美甲素材（写入 images/ 与 crawler_assets，使用切图自身 sha 作为身份并记录来源）；原图不变、重复 sha 复用、失败/未确认不入库；写保护、来源校验、功能开关与生产锁沿用既有编辑约定。真实库/真实浏览器验收待负责人确认。"
+}
