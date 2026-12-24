@@ -89,7 +89,7 @@ describe('useEditing', () => {
       if (call.url.startsWith('/api/editing/tasks?')) {
         return okJson({total: 1, items: [{id: 't1', status, cancel_requested: 0, runs: []}]})
       }
-      if (call.url === '/api/assets?limit=12&offset=0&state=success') return okJson({total: 0, items: []})
+      if (call.url === '/api/assets?limit=12&offset=0&content_type=finished') return okJson({total: 0, items: []})
       return undefined
     })
     state.tasks.value = [{id: 't1', status: 'RUNNING', cancel_requested: 0, runs: []}]
@@ -643,5 +643,19 @@ describe('PublishPreview', () => {
       dry_run: false, confirm_authorized: true, expected_manifest_sha: 'e'.repeat(64),
     })
     expect(wrapper.text()).toContain('已回滚')
+  })
+})
+
+describe('editing assets filter', () => {
+  it('素材加工只请求内容类型为美甲成品的素材', async () => {
+    const state = useEditing()
+    routes.push((call) => {
+      if (call.url.startsWith('/api/assets?')) return okJson({total: 0, items: []})
+      return undefined
+    })
+    await state.loadAssets()
+    const assetCall = calls.find((c) => c.url.startsWith('/api/assets?'))!
+    expect(assetCall.url).toContain('content_type=finished')
+    expect(assetCall.url).not.toContain('state=success')
   })
 })

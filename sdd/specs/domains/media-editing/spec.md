@@ -51,3 +51,7 @@
 
 ## 第二期（未注册，勿实施）
 - 第二期 `EDIT2-BR-001`–`EDIT2-BR-008`（智能编辑）在第一期验收并获人工批准后才注册与实施。
+
+- EDIT1-BR-017 素材加工仅展示美甲成品：素材加工工作台调用 `GET /api/assets` 时固定附带 `content_type=finished`，默认展示全部标签状态；后端 `GET /api/assets` 支持 `content_type` 过滤（人工标签优先于 AI 标签，缺失标签按 unknown 处理，沿用删除标记与原有状态过滤），并正确返回过滤后的总数供分页使用。封面/缩略图仍只读原图，不修改素材或标签。
+  - 证据：`tests/test_asset_content_type_filter.py::test_assets_content_type_filter_uses_manual_priority_and_excludes_deleted`、
+    `tests/test_asset_content_type_filter.py::test_assets_content_type_filter_combines_with_state_and_pagination`

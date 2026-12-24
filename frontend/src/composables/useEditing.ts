@@ -108,7 +108,7 @@ const recipeError = ref('')
 const assets = ref<any[]>([])
 const assetTotal = ref(0)
 const assetPage = ref(1)
-const assetState = ref('success')
+const assetState = ref('')
 const assetsBusy = ref(false)
 const assetsError = ref('')
 
@@ -191,6 +191,8 @@ async function loadAssets(): Promise<void> {
       limit: '12', offset: String((assetPage.value - 1) * 12),
     })
     if (assetState.value) query.set('state', assetState.value)
+    // 素材加工只处理美甲成品图片
+    query.set('content_type', 'finished')
     const response = await fetch('/api/assets?' + query.toString())
     if (!response.ok) throw new Error('assets')
     const data = await response.json()
@@ -459,7 +461,7 @@ function resetEditingState(): void {
   assets.value = []
   assetTotal.value = 0
   assetPage.value = 1
-  assetState.value = 'success'
+  assetState.value = ''
   pendingSources.value = []
   selectedSha.value = ''
   derivatives.value = []

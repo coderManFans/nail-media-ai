@@ -31,7 +31,7 @@ def register(app: FastAPI, ctx) -> None:
             return provenance_query(conn, asset_sha=sha, limit=limit, offset=offset)
 
     @app.get("/api/assets")
-    def assets(limit: int = Query(24, ge=1, le=100), offset: int = Query(0, ge=0), state: str = "", platform: str = "", keyword: str = "", task_id: str = "", run_id: str = "", start: float | None = None, end: float | None = None, include_deleted: bool = False):
+    def assets(limit: int = Query(24, ge=1, le=100), offset: int = Query(0, ge=0), state: str = "", platform: str = "", keyword: str = "", task_id: str = "", run_id: str = "", start: float | None = None, end: float | None = None, include_deleted: bool = False, content_type: str = ""):
         if any(v is not None and not math.isfinite(v) for v in (start, end)) or (start is not None and end is not None and start >= end):
             raise HTTPException(422, "Invalid collection time range")
         with ctx.db() as conn:
@@ -52,6 +52,10 @@ def register(app: FastAPI, ctx) -> None:
                 ))
             effective_tags = "COALESCE(t.payload, rep.payload)" if "rep" in join else "t.payload"
             effective_status = "COALESCE(t.status, CASE WHEN rep.payload IS NULL THEN NULL ELSE 'inherited' END)" if "rep" in join else "t.status"
+            # 内容类型过滤以人工标签优先；找不到标签时视为 unknown
+            filter_tags = effective_tags if join else "NULL"
+            if "manual_tags" in tables:
+                filter_tags = "COALESCE((SELECT mt.payload FROM manual_tags mt WHERE mt.image_sha=a.sha256), " + filter_tags + ")"
             clauses = []
             args = []
             if state and state != "deleted":
@@ -60,6 +64,13 @@ def register(app: FastAPI, ctx) -> None:
                     status_expr = "CASE WHEN EXISTS (SELECT 1 FROM manual_tags m WHERE m.image_sha=a.sha256) THEN 'manual' ELSE " + status_expr + " END"
                 clauses.append("(" + status_expr + ")=?")
                 args.append(state)
+            if content_type:
+                ctype_expr = "json_extract(" + filter_tags + ", '$.content_type')"
+                if content_type == "unknown":
+                    clauses.append("(" + ctype_expr + " IS NULL OR " + ctype_expr + " IN ('','unknown'))")
+                else:
+                    clauses.append(ctype_expr + "=?")
+                    args.append(content_type)
             if DELETION_MARKS_TABLE in tables:
                 if state == "deleted":
                     if not deleted:

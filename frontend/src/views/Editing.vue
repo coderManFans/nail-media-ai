@@ -114,7 +114,7 @@ watch(() => props.refreshKey, () => { void refreshAll() })
         <section class="panel editing-col assets-col">
           <div class="col-head">
             <h3>选择素材</h3>
-            <span class="muted">共 {{ assetTotal }} 张</span>
+            <span class="muted">共 {{ assetTotal }} 张 · 仅显示美甲成品</span>
           </div>
           <div class="toolbar compact">
             <el-select v-model="assetState" placeholder="全部状态" size="small" @change="changeFilter">

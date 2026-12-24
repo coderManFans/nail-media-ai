@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261224-007-editing-finished-only",
+  "title": "素材加工仅展示内容类型为美甲成品的素材",
+  "status": "verifying",
+  "base_commit": "8fd4e19c8b4a3ea6df64d4454a337bebdb268d10",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-017"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "素材加工工作台只展示有效内容类型为 finished（美甲成品）的素材；人工标签优先于 AI 标签，缺失标签按 unknown 排除，删除标记沿用；后端 /api/assets 支持 content_type 过滤并返回正确 total。"
+}
