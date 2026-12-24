@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 from nail_media.tool.llm.ollama_client import analyze, verify_process
 from nail_media.model.video_assets import sha256_file
-from nail_media.model.tag_schema import TagsV2 as Tags, apply_content_correction
+from nail_media.model.tag_schema import TagsV2 as Tags, apply_content_correction, fill_missing_style_evidence
 from pydantic import ValidationError
 
 from nail_media.service.tagging.tag_router import route
@@ -114,6 +114,7 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                 _attach_text(result, image, ocr_recognizer, report)
                 # 图片文字/视觉证据明确指向制作过程时，把误判的成品纠正为 process 并进入复核
                 apply_content_correction(result)
+                fill_missing_style_evidence(result)
                 if status == "success" and isinstance(result, dict) and result.get("need_review"):
                     status = "review"
             except Exception as exc:

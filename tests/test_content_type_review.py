@@ -311,7 +311,7 @@ def test_backfill_auto_corrects_only_determinable_unqualified_ai_tags(tmp_path):
         db.execute("INSERT INTO manual_tags VALUES (?,?)",
                    (sha_c, json.dumps({"content_type": "finished"}, ensure_ascii=False)))
     report = content_type_backfill.run(tmp_path)
-    assert report["scanned"] == 3
+    assert report["scanned"] == 4
     assert report["corrected"] == 1
     assert report["skipped_manual"] == 1
     assert not report["errors"]
@@ -404,3 +404,41 @@ def test_finished_with_tutorial_caption_is_corrected_to_process():
     assert strong_process_cues("今天是简易版飘带星星猫眼教程")
     assert strong_process_cues("#紫色渐变猫眼教程 30S速通 划重点！！")
     assert strong_process_cues("手把手教你做猫眼")
+    assert strong_process_cues("紫气东来美甲轻松搞定")
+    assert strong_process_cues("30秒学会这个星月漩涡猫眼美甲")
+    raw["text"] = "紫气东来美甲轻松搞定"
+    result2 = TagsV2.model_validate(raw).result()
+    assert result2["content_type"] == "process"
+
+
+def test_style_evidence_backfill_restores_missing_reasons_and_protects_manual(tmp_path):
+    from nail_media.service.tagging import style_evidence_backfill
+    sha_a, sha_b = "a" * 64, "b" * 64
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        db.execute("CREATE TABLE image_tags(image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT, updated_at TEXT)")
+        db.execute("CREATE TABLE manual_tags(image_sha TEXT PRIMARY KEY, payload TEXT)")
+        broken = payload(styles=["渐变"], style_evidence={},
+                         review_reasons=["missing_style_evidence:渐变"],
+                         need_review=True, recommendation_eligible=False)
+        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?,?)",
+                   (sha_a, "qwen2.5vl:7b", "v2", "review",
+                    json.dumps(broken, ensure_ascii=False), None))
+        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?,?)",
+                   (sha_b, "qwen2.5vl:7b", "v2", "review",
+                    json.dumps(broken, ensure_ascii=False), None))
+        db.execute("INSERT INTO manual_tags VALUES (?,?)",
+                   (sha_b, json.dumps({"content_type": "finished"})))
+    report = style_evidence_backfill.run(tmp_path)
+    assert report["updated"] == 1 and report["skipped_manual"] == 1
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        status_a, raw_a = db.execute(
+            "SELECT status, payload FROM image_tags WHERE image_sha=?", (sha_a,)).fetchone()
+        status_b, raw_b = db.execute(
+            "SELECT status, payload FROM image_tags WHERE image_sha=?", (sha_b,)).fetchone()
+    data_a = json.loads(raw_a)
+    assert status_a == "success"
+    assert data_a["style_evidence"]["渐变"]
+    assert "missing_style_evidence:渐变" not in data_a["review_reasons"]
+    assert data_a["recommendation_eligible"] is True
+    # 人工标签对应的 AI 行不被改写
+    assert status_b == "review" and json.loads(raw_b)["style_evidence"] == {}

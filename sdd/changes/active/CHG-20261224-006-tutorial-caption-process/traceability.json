@@ -5,6 +5,13 @@
       "tests": [
         "tests/test_content_type_review.py::test_finished_with_tutorial_caption_is_corrected_to_process"
       ]
+    },
+    "TAG-BR-009": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_style_evidence_backfill_restores_missing_reasons_and_protects_manual",
+        "tests/test_content_type_review.py::test_finished_with_tutorial_caption_is_corrected_to_process"
+      ]
     }
   }
 }

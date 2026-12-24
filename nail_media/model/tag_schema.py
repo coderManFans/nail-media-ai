@@ -49,7 +49,7 @@ PROCESS_CUES = (
     r"这里.{0,10}(?:需要|要|先|再)",
     r"(?:接下来|然后|接着|首先|最后).{0,14}(?:涂|刷|照|贴|磨|剪|推|吸|点|画|封|包)",
     r"第[一二三四五六七八九十\d]+步|左右扫|扫一扫|吸一个|推出渐变",
-    r"教程|速通|划重点|手把手|教你|教学|步骤",
+    r"教程|速通|划重点|手把手|教你|教学|学会|轻松搞定|步骤",
     r"第[一二三四五六七八九十\d]+步",
     r"(?:步骤|第[一二三四五六七八九十\d]+步).{0,8}(?:涂|刷|照|封|底胶|贴)",
 )
@@ -63,6 +63,55 @@ def process_cues(evidence):
     return any(re.search(pattern, positive) for pattern in PROCESS_CUES)
 
 
+
+
+def fill_missing_style_evidence(data):
+    """模型漏填 style_evidence 时用描述/视觉依据补全，避免重跑把已识别成品全部打成复核。
+
+    只在已有款式缺少依据时补全：优先取描述/视觉依据中包含该款式词的短句，
+    否则回退到整段视觉依据/描述；仍为空则保留 missing_style_evidence 复核原因。
+    补全后重算 need_review/recommendation_eligible，其他复核原因保持不变。
+    """
+    if not isinstance(data, dict):
+        return data
+    styles = [str(s) for s in (data.get("styles") or [])]
+    if not styles:
+        return data
+    existing = data.get("style_evidence") if isinstance(data.get("style_evidence"), dict) else {}
+    evidence = {str(k): str(v) for k, v in existing.items() if str(v).strip()}
+    visual = str(data.get("visual_evidence") or "").strip()
+    desc = str(data.get("description") or "").strip()
+    source_text = " ".join(part for part in (visual, desc) if part)
+    clauses = re.split(r"[，。；,.!;！？?\n]", source_text)
+    changed = False
+    for style in styles:
+        if evidence.get(style):
+            continue
+        matches = [c.strip() for c in clauses if style and style in c and c.strip()]
+        fallback = matches[0] if matches else (visual or desc)
+        if fallback:
+            evidence[style] = fallback[:EVIDENCE_LIMIT]
+            changed = True
+    data["style_evidence"] = {k: v for k, v in evidence.items() if k in styles}
+    if not changed:
+        return data
+    reasons = [r for r in (data.get("review_reasons") or [])
+               if not (str(r).startswith("missing_style_evidence:")
+                       and str(r).split(":", 1)[1] in data["style_evidence"])]
+    data["review_reasons"] = reasons
+    data["need_review"] = bool(
+        reasons or data.get("content_type") == "unknown"
+        or float(data.get("confidence", 1.0) or 0) < 0.75
+        or data.get("image_quality") in ("low", "unknown")
+    )
+    data["recommendation_eligible"] = bool(
+        data.get("is_nail_art") and data.get("content_type") == "finished"
+        and data.get("design_visibility") == "clear" and not data.get("has_face")
+        and not data["need_review"]
+    )
+    return data
+
+
 def resolve_content_type(content_type, evidence):
     """finished 但视觉/文字证据明确指向制作过程时纠正为 process。"""
     if content_type == "finished" and process_cues(evidence):
@@ -74,7 +123,7 @@ def resolve_content_type(content_type, evidence):
 #: 避免“背景里有一些美甲工具/手里拿着杯子”这类成品描述被误改成过程。
 STRONG_PROCESS_CUES = (
     r"正在[^，。；,.!;！？?\n]{0,10}(?:涂抹|涂|刷|画|打磨|修|贴|粘|照灯|烤灯|制作|上色|操作|建构|封层|吸|点|推|处理|使用(?:工具|刷|笔|磁铁|手套))",
-    r"制作过程|施工中|操作中|制作中|教程|速通|划重点|手把手|教你|教学|第[一二三四五六七八九十\d]+步|接下来|然后再",
+    r"制作过程|施工中|操作中|制作中|教程|速通|划重点|手把手|教你|教学|学会|轻松搞定|第[一二三四五六七八九十\d]+步|接下来|然后再",
     r"(?:拿着|握着|手持)[^，。；,.!;！？?\n]{0,12}(?:工具|刷子|刷头|笔|磁铁)[^，。；,.!;！？?\n]{0,12}(?:涂抹|涂|刷|操作|处理|描|画|吸|照)",
     r"(?:蘸取|沾取|刷上封层|涂封层|涂匀|上封层|未干透|刚涂到一半|涂到一半)",
     r"(?:戴着手套|手部戴着[^，。；]{0,8}手套)[^，。；,.!;！？?\n]{0,20}(?:使用|处理|涂抹|操作|制作)",

@@ -1,6 +1,6 @@
-"""自动纠正历史复核队列中可由证据确定的内容类型（TAG-BR-007）。
+"""自动纠正历史标签中可由证据确定的内容类型（TAG-BR-007）。
 
-只处理非人工、未合格（status=review/failed）且 content_type=finished 的 AI 标签；
+处理非人工且 content_type=finished 的 AI 标签（status=review/failed/success）；
 当描述/视觉依据/图片文字命中明确制作过程线索时，按既有纠偏规则改为 process，
 保留原值、来源与图片文字等只读字段，人工标签绝不改动。
 """
@@ -34,7 +34,7 @@ def run(root, *, model=MODEL, version=VERSION) -> dict:
             manual_shas = {r[0] for r in db.execute("SELECT image_sha FROM manual_tags")}
         rows = db.execute(
             "SELECT image_sha, payload FROM image_tags "
-            "WHERE model=? AND version=? AND status IN ('review','failed')",
+            "WHERE model=? AND version=? AND status IN ('review','failed','success')",
             (model, version)).fetchall()
         for sha, raw in rows:
             report["scanned"] += 1

@@ -83,3 +83,8 @@
     等教程/步骤字幕线索时，即使模型初判 `finished`，也必须自动纠偏为 `process`，保留原值、来源与复核原因，
     不得提升推荐资格；打标后对全库重跑时必须同时保留人工标签优先。
   - 证据（草案）：`tests/test_content_type_review.py::test_finished_with_tutorial_caption_is_corrected_to_process`
+- TAG-BR-009 全库重跑后款式依据恢复：
+  - 打标模型漏填 `style_evidence` 但返回了款式时，用描述/视觉依据中包含该款式词的短句补全，
+    否则回退到整段视觉依据/描述；补全后清理对应 `missing_style_evidence:*` 复核原因并重算
+    `need_review`/`recommendation_eligible`。仍无任何视觉依据时保留复核原因；人工标签对应的 AI 行不被改写。
+  - 证据（草案）：`tests/test_content_type_review.py::test_style_evidence_backfill_restores_missing_reasons_and_protects_manual`

@@ -5,8 +5,13 @@
   "base_commit": "8434a57f1209b06cc1e43883701d93316dc063a4",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
-  "affected_domains": ["ai-tagging"],
-  "affected_rules": ["TAG-BR-008"],
+  "affected_domains": [
+    "ai-tagging"
+  ],
+  "affected_rules": [
+    "TAG-BR-008",
+    "TAG-BR-009"
+  ],
   "verification": "PASS",
-  "acceptance_scope": "OCR 图片文字/描述/视觉依据出现「教程、速通、划重点、手把手、教你、教学、步骤、第X步」等教程字幕线索时，即使模型初判 finished 也必须自动纠偏为 process 并保留原值与复核原因；随后对 runtime/media-library 全部素材重跑打标、人脸检测与过程复核，保护人工标签。"
+  "acceptance_scope": "OCR 图片文字/描述/视觉依据出现教程/步骤字幕线索（教程、速通、划重点、手把手、教你、教学、学会、轻松搞定、步骤、第X步）时自动纠偏 finished→process；同时补全重跑后模型漏填的款式依据并重算复核状态。已对 runtime/media-library 全部 423 条素材执行全量重跑、内容类型纠偏与款式依据恢复，并依据结果执行云端非成品清理。"
 }
