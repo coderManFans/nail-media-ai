@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "EDIT1-BR-015": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_ui.py::test_material_list_cloud_ops_open_in_dialog_from_toolbar"
+      ]
+    }
+  }
+}
