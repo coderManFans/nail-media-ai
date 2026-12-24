@@ -35,6 +35,13 @@
     `tests/test_content_type_and_upload_gate.py::test_cloud_upload_route_excludes_process_assets`、
     `tests/test_content_type_and_upload_gate.py::test_filter_finished_works_and_manual_override`、
     `tests/test_content_type_and_upload_gate.py::test_publish_works_script_excludes_non_finished`
+- COS-BR-006 合格图片口径：内容类型为 `finished` 的美甲成品且 `has_face != true`；云端上传清单、
+  云端状态计数与小程序作品清单都必须排除 `has_face=true` 的素材与已打删除标记的素材。
+  人工标签（manual_tags）的 content_type/has_face 优先于 AI 标签并即时生效；
+  真实上传/发布仍需既有写保护与显式授权闸门。
+  - 证据（草案）：`tests/test_content_type_review.py::test_qualify_image_excludes_face`、
+    `tests/test_content_type_review.py::test_deleted_marked_assets_excluded_from_upload_manifest`、
+    `tests/test_content_type_review.py::test_review_writes_manual_tags_and_updates_cloud_eligibility`
 - CLOUD-BR-001 云端上传状态接口只返回凭证是否配置与合格图数量，响应中不得出现任何密钥值。
   - 证据（草案）：`tests/test_cloud_router.py::test_status_reports_configured_without_leaking_secrets`
 - CLOUD-BR-002 真实上传必须经写保护且带显式授权确认，否则拒绝；dry-run 不受授权限制且不联网。

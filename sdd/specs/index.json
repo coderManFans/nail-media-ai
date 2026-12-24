@@ -38,12 +38,16 @@
         "nail_media/model/video_assets.py",
         "nail_media/service/cloud/export_manifest.py",
         "nail_media/service/cloud/works_manifest.py",
-        "scripts/publish_works.py"
+        "scripts/publish_works.py",
+        "nail_media/api/routers/content_type_review.py",
+        "frontend/src/components/recognition/ContentTypeReview.vue",
+        "frontend/src/api/contentTypeReview.ts"
       ],
       "test_paths": [
         "tests/test_catalog.py",
         "tests/test_video_assets.py",
-        "tests/test_content_type_and_upload_gate.py"
+        "tests/test_content_type_and_upload_gate.py",
+        "tests/test_content_type_review.py"
       ]
     },
     "image-processing": {
@@ -74,14 +78,18 @@
         "nail_media/model/tag_schema.py",
         "nail_media/service/tagging/tag_pipeline.py",
         "nail_media/tool/llm/ollama_client.py",
-        "nail_media/service/tagging/part_autocorrect.py"
+        "nail_media/service/tagging/part_autocorrect.py",
+        "nail_media/tool/vision/face.py",
+        "nail_media/service/tagging/face_backfill.py"
       ],
       "test_paths": [
         "tests/test_tag_pipeline.py",
         "tests/test_tag_retag.py",
         "tests/test_nail_part_consistency.py",
         "tests/test_part_autocorrect.py",
-        "tests/test_content_type_and_upload_gate.py"
+        "tests/test_content_type_and_upload_gate.py",
+        "tests/test_content_type_review.py",
+        "frontend/tests/ContentTypeReview.spec.ts"
       ]
     },
     "manual-review": {

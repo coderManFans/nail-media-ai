@@ -798,7 +798,7 @@ def test_api_openapi_includes_publish_and_rollback(api):
         (path, method) for path, item in paths.items() for method in item
         if method in ("get", "post", "put", "delete")
     ]
-    assert len(operations) == 64
+    assert len(operations) == 66
 
 
 # ---------------------------------------------------------------------------

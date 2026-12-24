@@ -6,17 +6,24 @@ import sqlite3
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from pydantic import ConfigDict
 
 from nail_media.common.production_lock import production_lock
 from nail_media.model.tag_schema import TagsV2
 from nail_media.service.search.recommendation import refresh_manual
 
 
+class ManualTagInput(TagsV2):
+    """人工标签输入：容忍并保留识别过程附加的只读元数据（text_source 等）。"""
+    model_config = ConfigDict(extra="ignore")
+    text_source: str = ""
+
+
 def register(app: FastAPI, ctx) -> None:
     root = ctx.root
 
     @app.put('/api/assets/{sha}/review')
-    def manual_review(sha: str, body: TagsV2, request: Request):
+    def manual_review(sha: str, body: ManualTagInput, request: Request):
         ctx.check_write(request)
         result = body.result()
         try:

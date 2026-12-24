@@ -20,6 +20,12 @@ CONTENT_RULES = """content_type 判定规则（先看是否正在制作，不要
 - unknown（不确定）：图片模糊/无法判断；不要因为看不清就默认 finished。
 判定前逐项自检：是否有正在操作的手/工具/瓶罐？是否有照灯/打磨/涂抹动作？是否教程截图或步骤文字？任一为“是”→ process。禁止仅凭“指甲颜色完整、表面亮、好看”判 finished。"""
 
+FACE_RULES = """has_face 判定规则（是否有人脸）：
+- 画面中出现真实人脸（正脸、侧脸、半张脸、局部五官、镜子/屏幕/照片/封面中的人脸）→ has_face=true；
+- 只有手、手指、脚、背影、后脑勺、无脸身体局部，或人脸只是指甲上的图案 → has_face=false；
+- 只要能看到真实脸部轮廓或五官就填 true，不要因为脸小/在背景里而忽略。
+有人脸的素材不是合格图片：不进入成品推荐、不上传云端、不在小程序展示。"""
+
 PROMPT = """你是美甲图片标注助手。只依据图片判断是否有清晰可见的美甲。
 颜色、款式、甲型、长度、装饰和质感必须有视觉依据。不确定用未知或空数组。
 场景和季节只是搭配建议，不是拍摄事实；证据不足返回空数组。
@@ -87,7 +93,7 @@ def verify_process(path, model="qwen2.5vl:7b", *, client=None):
 
 def analyze(path, model="qwen2.5vl:7b", *, client=None):
     knowledge = files("nail_media").joinpath("nail_knowledge.json").read_text(encoding="utf-8")
-    prompt = PROMPT + "\n先判断 content_type：finished 成品展示，process 制作过程，product 工具产品，unrelated 无关，unknown 不确定。nail_part 按下方解剖规则判断。design_visibility 判断设计是否清晰。只有清晰成品填写款式等标签，每个款式提供独立 style_evidence。其他图片留空或未知。场景季节均留空，推断置信度填0。confidence 与 inference_confidence 必须是 0 到 1 之间的小数（禁止写百分比或 100）。\n" + CONTENT_RULES + "\n" + PART_RULES + "\n专业判断标准：" + knowledge
+    prompt = PROMPT + "\n先判断 content_type：finished 成品展示，process 制作过程，product 工具产品，unrelated 无关，unknown 不确定。nail_part 按下方解剖规则判断。design_visibility 判断设计是否清晰。只有清晰成品填写款式等标签，每个款式提供独立 style_evidence。其他图片留空或未知。场景季节均留空，推断置信度填0。confidence 与 inference_confidence 必须是 0 到 1 之间的小数（禁止写百分比或 100）。\n" + CONTENT_RULES + "\n" + FACE_RULES + "\n" + PART_RULES + "\n专业判断标准：" + knowledge
     with Image.open(path) as image:
         image.thumbnail((1024,1024))
         buffer = io.BytesIO()
@@ -96,7 +102,7 @@ def analyze(path, model="qwen2.5vl:7b", *, client=None):
     properties = schema.get("properties") or {}
     # 让模型先生成内容类型与视觉证据，再生成款式标签：否则 styles 先出时
     # 模型容易忽略背景里的工具/瓶罐而直接判 finished（实测单指特写会漏判 process）。
-    priority = ("content_type", "description", "visual_evidence")
+    priority = ("content_type", "has_face", "description", "visual_evidence")
     if properties:
         ordered = {key: properties[key] for key in priority if key in properties}
         ordered.update({key: value for key, value in properties.items() if key not in ordered})

@@ -40,3 +40,27 @@
     `tests/test_content_type_and_upload_gate.py::test_process_verifier_false_keeps_finished`、
     `tests/test_content_type_and_upload_gate.py::test_process_verifier_error_marks_review`、
     `tests/test_content_type_and_upload_gate.py::test_pipeline_applies_ocr_step_correction_and_marks_review`
+
+- TAG-BR-005 内容类型识别复核：
+  - 识别复核页提供「内容类型复核」页签与队列，支持按待复核/全部/五种内容类型/含人脸/已人工复核筛选，
+    并展示合格数、待复核数、含人脸数与已人工复核数。
+  - 每条记录的识别依据必须结构化展示素材描述、视觉判断依据、图片文字（`text` 与 `text_source`；
+    “本机未启用文字识别”与“无可见文字”必须区分）、是否有人脸与复核原因；不得展示原始 JSON。
+  - 人工判定内容类型（finished/process/product/unrelated/unknown）与是否有人脸写入 `manual_tags`，
+    人工标签优先于 AI 标签，保留原有 `text`/`text_source`/描述等字段；提交受写保护与来源校验约束，
+    非法参数 422、缺失素材 404、生产锁冲突 409，并立即影响合格/上传/作品清单。
+  - 证据（草案）：`tests/test_content_type_review.py::test_queue_review_shows_recognition_basis_with_image_text`、
+    `tests/test_content_type_review.py::test_queue_filters_and_validation`、
+    `tests/test_content_type_review.py::test_review_writes_manual_tags_and_updates_cloud_eligibility`、
+    `tests/test_content_type_review.py::test_review_requires_write_origin_and_valid_payload`、
+    `tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract`
+- TAG-BR-006 是否有人脸标识：
+  - 标签新增 `has_face`（布尔，历史 payload 缺省 false）；打标时用本地 Vision 人脸检测判断并记录
+    `has_face_source`（不可用时明确 unavailable，不假装无人脸）；prompt/schema 必须要求模型判定是否有人脸，
+    只认真实人脸，不把手/指甲图案当人脸。
+  - `has_face=true` 时 `recommendation_eligible=false`，且不得计入合格图片；历史标签可用 `face_backfill`
+    回填 `has_face`/`has_face_source`，回填不得修改人工标签、content_type 与颜色/款式等字段。
+  - 证据（草案）：`tests/test_content_type_review.py::test_prompt_requires_has_face_judgement`、
+    `tests/test_content_type_review.py::test_pipeline_sets_has_face_flag`、
+    `tests/test_content_type_review.py::test_face_detector_reports_unavailable_without_vision`、
+    `tests/test_content_type_review.py::test_face_backfill_updates_existing_tags_only`

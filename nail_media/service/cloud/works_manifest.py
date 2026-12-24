@@ -145,7 +145,7 @@ def load_finished_shas(db_path: str) -> set[str]:
     小程序可见性白名单：只有 finished 美甲成品允许出现在云端作品清单；
     历史 payload 缺失 content_type 的素材视为不合格，不会被发布。
     """
-    finished: set[str] = set()
+    records: dict[str, dict] = {}
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         tables = {row[0] for row in con.execute(
@@ -155,10 +155,13 @@ def load_finished_shas(db_path: str) -> set[str]:
                     "SELECT image_sha, payload FROM image_tags "
                     "WHERE model='qwen2.5vl:7b' AND version='v2' AND status='success'"):
                 try:
-                    if json.loads(payload or "{}").get("content_type") == "finished":
-                        finished.add(str(sha).lower())
+                    data = json.loads(payload or "{}")
                 except (ValueError, TypeError):
                     continue
+                records[str(sha).lower()] = {
+                    "content_type": data.get("content_type"),
+                    "has_face": bool(data.get("has_face", False)),
+                }
         if "manual_tags" in tables:
             for sha, payload in con.execute("SELECT image_sha, payload FROM manual_tags"):
                 sha = str(sha).lower()
@@ -166,15 +169,18 @@ def load_finished_shas(db_path: str) -> set[str]:
                     data = json.loads(payload or "{}")
                 except (ValueError, TypeError):
                     continue
-                if isinstance(data, dict) and data.get("content_type") in (
+                if not isinstance(data, dict):
+                    continue
+                record = records.setdefault(sha, {"content_type": None, "has_face": False})
+                if data.get("content_type") in (
                         "finished", "process", "product", "unrelated", "unknown"):
-                    if data["content_type"] == "finished":
-                        finished.add(sha)
-                    else:
-                        finished.discard(sha)
+                    record["content_type"] = data["content_type"]
+                if isinstance(data.get("has_face"), bool):
+                    record["has_face"] = data["has_face"]
     finally:
         con.close()
-    return finished
+    return {sha for sha, record in records.items()
+            if record["content_type"] == "finished" and not record["has_face"]}
 
 
 def filter_finished_works(works: Iterable[dict],

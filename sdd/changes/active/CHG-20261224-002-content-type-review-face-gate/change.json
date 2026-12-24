@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261224-002-content-type-review-face-gate",
+  "title": "内容类型识别复核（识别依据含图片文字）+ 是否有人脸标识与合格图片门槛",
+  "status": "verifying",
+  "base_commit": "dbfc6c93364b08f8ff675ada7d2f65ed98be9fd4",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "ai-tagging",
+    "asset-management"
+  ],
+  "affected_rules": [
+    "TAG-BR-005",
+    "TAG-BR-006",
+    "COS-BR-006"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "识别复核页新增内容类型复核页签：队列可按待复核/内容类型/含人脸/已人工复核筛选，识别依据展示素材描述、视觉依据、图片文字（区分无可见文字/本机未启用 OCR）与是否有人脸；人工判定写入 manual_tags 并立即影响合格/上传与作品清单。新增 has_face 标识：打标时 Vision 人脸检测并写入标签，历史标签可回填；人工复核可修改；has_face=true 不计入合格图片、不上传云端、不进入小程序作品清单。"
+}

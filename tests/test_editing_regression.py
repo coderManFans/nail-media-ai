@@ -201,9 +201,9 @@ def test_http_contract_baseline_and_write_protection(tmp_path, monkeypatch):
     paths = client.get("/openapi.json").json()["paths"]
     operations = [(m, p) for p, item in paths.items() for m in item
                   if m in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 64
+    assert len(operations) == 66
     editing_paths = [p for p in paths if p.startswith("/api/editing")]
-    assert len(editing_paths) == 11
+    assert len(editing_paths) == 12
     # 所有加工写接口缺 Origin 一律 403
     for method, path, body in WRITE_ROUTES:
         response = client.post(path, json=body)

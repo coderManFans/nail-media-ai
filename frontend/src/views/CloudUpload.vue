@@ -253,7 +253,7 @@ onMounted(() => { loadStatus(); loadDeletedMarks() })
         {{ status.configured ? '已配置' : '未配置' }}
       </el-tag>
     </el-descriptions-item>
-    <el-descriptions-item label="合格图数量">{{ status.eligible_count }} 张</el-descriptions-item>
+    <el-descriptions-item label="合格图数量">{{ status.eligible_count }} 张<span class="muted">（仅内容类型为美甲成品且未检出人脸）</span></el-descriptions-item>
   </el-descriptions>
 
   <el-alert v-if="!status.configured" type="info" :closable="false"

@@ -1,0 +1,303 @@
+"""TAG-BR-005 / COS-BR-006：内容类型识别复核（含图片文字依据）与是否有人脸门槛。"""
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from nail_media.api.application import create_app
+from nail_media.service.cloud.export_manifest import load_manifest_rows, qualify_image
+from nail_media.service.cloud.works_manifest import load_finished_shas
+from nail_media.service.tagging import face_backfill
+from nail_media.service.tagging.tag_pipeline import run as retag
+from nail_media.tool.llm import ollama_client
+from nail_media.tool.vision import face as face_tool
+
+ORIGIN = {"Origin": "http://localhost:5173"}
+SHA_A = "a" * 64
+SHA_B = "b" * 64
+SHA_C = "c" * 64
+SHA_D = "d" * 64
+
+
+def payload(**over):
+    base = {
+        "is_nail_art": True, "image_quality": "high", "colors": ["裸粉色"],
+        "styles": [], "nail_shape": "圆甲", "nail_length": "短甲", "decorations": [],
+        "finish": ["亮面"], "scenes": [], "seasons": [], "visual_evidence": "手指展示美甲",
+        "inference_evidence": "", "description": "裸粉色美甲", "confidence": 0.9,
+        "inference_confidence": 0.0, "content_type": "finished", "nail_part": "hand",
+        "design_visibility": "clear", "style_evidence": {}, "text": "新年美甲",
+        "text_source": "vision", "has_face": False, "need_review": False,
+        "review_reasons": [], "recommendation_eligible": True,
+    }
+    base.update(over)
+    return base
+
+
+def make_library(root: Path):
+    (root / "images").mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(root / "catalog.sqlite3") as db:
+        db.execute("CREATE TABLE crawler_assets(sha256 TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("CREATE TABLE image_tags(image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT)")
+        db.execute("CREATE TABLE manual_tags(image_sha TEXT PRIMARY KEY, payload TEXT, updated_at TEXT)")
+        db.execute("CREATE TABLE media(payload TEXT)")
+        records = [
+            (SHA_A, "success", payload()),
+            (SHA_B, "review", payload(content_type="process", colors=[], styles=[],
+                                      description="正在涂抹甲油", visual_evidence="手正在涂刷",
+                                      text="这里整手需要全部刷上封层", text_source="vision",
+                                      content_type_original="finished",
+                                      content_type_source="evidence_correction",
+                                      review_reasons=["content_type_process_evidence"],
+                                      need_review=True)),
+            (SHA_C, "success", payload(has_face=True, has_face_source="vision",
+                                       description="含人脸的成品展示")),
+            (SHA_D, "success", payload(content_type="unknown", text="", text_source="unavailable",
+                                       description="", visual_evidence="", review_reasons=[])),
+        ]
+        for sha, status, tags in records:
+            db.execute("INSERT INTO crawler_assets VALUES (?,?)",
+                       (sha, json.dumps({"path": f"{sha}.jpg", "width": 100, "height": 100})))
+            db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?)",
+                       (sha, "qwen2.5vl:7b", "v2", status,
+                        json.dumps(tags, ensure_ascii=False)))
+    return create_app(root)
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    root = tmp_path / "library"
+    root.mkdir()
+    monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
+    app = make_library(root)
+    return {"client": TestClient(app), "root": root}
+
+
+def test_queue_review_shows_recognition_basis_with_image_text(api):
+    client = api["client"]
+    response = client.get("/api/content-type-review/queue")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 3  # B/C/D 待复核，A 合格成品不需要复核
+    shas = {item["image_sha"] for item in body["items"]}
+    assert SHA_A not in shas and {SHA_B, SHA_C, SHA_D} <= shas
+    item_b = next(i for i in body["items"] if i["image_sha"] == SHA_B)
+    assert item_b["content_type"] == "process"
+    assert item_b["description"] == "正在涂抹甲油"
+    assert item_b["visual_evidence"] == "手正在涂刷"
+    assert item_b["text"] == "这里整手需要全部刷上封层"
+    assert item_b["text_source"] == "vision"
+    assert item_b["has_face"] is False
+    assert item_b["qualified"] is False
+    item_d = next(i for i in body["items"] if i["image_sha"] == SHA_D)
+    assert item_d["text_source"] == "unavailable" and item_d["text"] == ""
+    stats = body["stats"]
+    assert stats["qualified"] == 1 and stats["has_face"] == 1 and stats["pending_review"] == 3
+    assert stats["counts"]["finished"] == 2 and stats["counts"]["process"] == 1
+
+
+def test_queue_filters_and_validation(api):
+    client = api["client"]
+    finished = client.get("/api/content-type-review/queue?filter=finished").json()
+    assert {i["image_sha"] for i in finished["items"]} == {SHA_A, SHA_C}
+    faces = client.get("/api/content-type-review/queue?filter=has_face").json()
+    assert [i["image_sha"] for i in faces["items"]] == [SHA_C]
+    process = client.get("/api/content-type-review/queue?filter=process").json()
+    assert [i["image_sha"] for i in process["items"]] == [SHA_B]
+    assert client.get("/api/content-type-review/queue?filter=bad").status_code == 422
+    assert client.get("/api/content-type-review/queue?limit=0").status_code == 422
+    assert client.get("/api/content-type-review/queue?offset=-1").status_code == 422
+
+
+def test_review_writes_manual_tags_and_updates_cloud_eligibility(api):
+    client, root = api["client"], api["root"]
+    assert client.get("/api/cloud/status").json()["eligible_count"] == 1
+    response = client.post(f"/api/content-type-review/{SHA_D}/review", headers=ORIGIN,
+                           json={"content_type": "finished", "has_face": False,
+                                 "note": "人工确认成品"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["qualified"] is True and body["content_type"] == "finished"
+    with sqlite3.connect(root / "catalog.sqlite3") as db:
+        saved = json.loads(db.execute(
+            "SELECT payload FROM manual_tags WHERE image_sha=?", (SHA_D,)).fetchone()[0])
+    assert saved["content_type"] == "finished"
+    assert saved["content_type_source"] == "manual_review"
+    assert saved["content_type_original"] == "unknown"
+    assert saved["text_source"] == "unavailable"  # 保留只读 OCR 状态
+    assert saved["has_face_source"] == "manual_review"
+    # 人工结论立即成为有效标签：上传清单和状态计数都包含 D
+    assert client.get("/api/cloud/status").json()["eligible_count"] == 2
+    rows = load_manifest_rows(str(root / "catalog.sqlite3"), str(root / "images"))
+    assert {row["sha256"] for row in rows} == {SHA_A, SHA_D}
+    manual = client.get("/api/content-type-review/queue?filter=manual").json()
+    assert manual["total"] == 1 and manual["items"][0]["image_sha"] == SHA_D
+    # 再次人工标记人脸：不计入合格
+    response = client.post(f"/api/content-type-review/{SHA_A}/review", headers=ORIGIN,
+                           json={"content_type": "finished", "has_face": True})
+    assert response.status_code == 200 and response.json()["qualified"] is False
+    assert client.get("/api/cloud/status").json()["eligible_count"] == 1
+    assert SHA_A not in load_finished_shas(str(root / "catalog.sqlite3"))
+
+
+def test_review_requires_write_origin_and_valid_payload(api, monkeypatch):
+    client = api["client"]
+    assert client.post(f"/api/content-type-review/{SHA_D}/review",
+                       json={"content_type": "finished"}).status_code == 403
+    monkeypatch.delenv("NAIL_MEDIA_ENABLE_WRITES", raising=False)
+    assert client.post(f"/api/content-type-review/{SHA_D}/review", headers=ORIGIN,
+                       json={"content_type": "finished"}).status_code == 403
+    monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
+    assert client.post(f"/api/content-type-review/{SHA_D}/review", headers=ORIGIN,
+                       json={"content_type": "not-a-type"}).status_code == 422
+    assert client.post("/api/content-type-review/abc/review", headers=ORIGIN,
+                       json={"content_type": "finished"}).status_code == 422
+    assert client.post(f"/api/content-type-review/{'e' * 64}/review", headers=ORIGIN,
+                       json={"content_type": "finished"}).status_code == 404
+
+
+def test_qualify_image_excludes_face():
+    base = {"is_nail_art": True, "image_quality": "high", "content_type": "finished"}
+    assert qualify_image("success", base)
+    assert not qualify_image("success", {**base, "has_face": True})
+
+
+def test_face_detector_reports_unavailable_without_vision(monkeypatch):
+    monkeypatch.setattr(face_tool, "_modules", lambda: None)
+    assert face_tool.available() is False
+    assert face_tool.detect("/tmp/does-not-matter.jpg") == {
+        "has_face": False, "faces": 0, "backend": "unavailable"}
+
+
+def test_prompt_requires_has_face_judgement(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            data = payload(nail_part="hand", content_type="finished", design_visibility="clear")
+            for key in ("need_review", "review_reasons", "recommendation_eligible",
+                        "text_source", "has_face_source"):
+                data.pop(key, None)
+            return {"message": {"content": json.dumps(data)}}
+
+    class FakeClient:
+        def post(self, url, json=None):
+            captured["body"] = json
+            return FakeResponse()
+
+    image = Path("/tmp/_face_prompt_probe.jpg")
+    Image.new("RGB", (8, 8), "white").save(image)
+    try:
+        ollama_client.analyze(image, client=FakeClient())
+    finally:
+        image.unlink(missing_ok=True)
+    content = captured["body"]["messages"][0]["content"]
+    assert "has_face 判定规则" in content
+    assert "只有手、手指、脚、背影" in content
+    assert "has_face" in captured["body"]["format"]["properties"]
+    assert list(captured["body"]["format"]["properties"]).index("content_type") < list(
+        captured["body"]["format"]["properties"]).index("styles")
+
+
+def test_pipeline_sets_has_face_flag(tmp_path):
+    images = tmp_path / "images"
+    images.mkdir()
+    Image.new("RGB", (80, 80), "pink").save(images / "a.jpg")
+    raw = payload()
+    sha = hashlib.sha256((images / "a.jpg").read_bytes()).hexdigest()
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        db.execute("CREATE TABLE crawler_assets (sha256 TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("INSERT INTO crawler_assets VALUES (?,?)",
+                   (sha, json.dumps({"path": str(images / "a.jpg")})))
+
+    def analyzer(path, model):
+        data = dict(raw)
+        for key in ("need_review", "review_reasons", "recommendation_eligible",
+                    "text_source", "has_face"):
+            data.pop(key, None)
+        return data
+
+    report = retag(tmp_path, limit=5, analyzer=analyzer,
+                   ocr_recognizer=lambda p: {"text": "新年美甲", "lines": [], "backend": "vision"},
+                   process_verifier=lambda p, m: {"process": False, "reason": "", "objects": []},
+                   face_detector=lambda p: {"has_face": True, "faces": 1, "backend": "vision"})
+    assert report["processed"] == 1
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        data = json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])
+    assert data["has_face"] is True and data["has_face_source"] == "vision"
+    assert data["recommendation_eligible"] is False
+
+
+def test_face_backfill_updates_existing_tags_only(tmp_path):
+    images = tmp_path / "images"
+    images.mkdir()
+    Image.new("RGB", (80, 80), "pink").save(images / "a.jpg")
+    sha = hashlib.sha256((images / "a.jpg").read_bytes()).hexdigest()
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        db.execute("CREATE TABLE crawler_assets (sha256 TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("CREATE TABLE image_tags (image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT, updated_at TEXT)")
+        db.execute("CREATE TABLE manual_tags (image_sha TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("INSERT INTO crawler_assets VALUES (?,?)",
+                   (sha, json.dumps({"path": str(images / "a.jpg")})))
+        old = payload()
+        old.pop("has_face")
+        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?,?)",
+                   (sha, "qwen2.5vl:7b", "v2", "success",
+                    json.dumps(old, ensure_ascii=False), None))
+        db.execute("INSERT INTO manual_tags VALUES (?,?)",
+                   (sha, json.dumps({"content_type": "process"})))
+    report = face_backfill.run(
+        tmp_path, detector=lambda p: {"has_face": True, "faces": 1, "backend": "vision"})
+    assert report["processed"] == 1 and report["has_face"] == 1
+    with sqlite3.connect(tmp_path / "catalog.sqlite3") as db:
+        data = json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])
+        manual = json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])
+    assert data["has_face"] is True and data["has_face_source"] == "vision"
+    assert data["content_type"] == "finished" and data["recommendation_eligible"] is False
+    assert manual == {"content_type": "process"}  # 人工标签保持不动
+    skipped = face_backfill.run(
+        tmp_path, detector=lambda p: {"has_face": False, "faces": 0, "backend": "unavailable"})
+    assert skipped["skipped"] == 1 and skipped["unavailable"] == 1
+
+
+def test_frontend_content_type_review_ui_contract():
+    root = Path(__file__).resolve().parent.parent / "frontend" / "src"
+    recognition = (root / "views" / "Recognition.vue").read_text(encoding="utf-8")
+    component = (root / "components" / "recognition" / "ContentTypeReview.vue").read_text(encoding="utf-8")
+    cloud = (root / "views" / "CloudUpload.vue").read_text(encoding="utf-8")
+    labels = (root / "labels.ts").read_text(encoding="utf-8")
+    assert "内容类型复核" in recognition and "ContentTypeReview" in recognition
+    assert "图片文字" in component and "是否有人脸" in component
+    assert "合格图片 = 内容类型「美甲成品」且未检出人脸" in component
+    assert "content-type-review/queue" in (root / "api" / "contentTypeReview.ts").read_text(encoding="utf-8")
+    assert "JSON.stringify(scope.row" not in component  # UI-002 不展示原始 JSON
+    assert "has_face:'是否有人脸'" in labels
+    assert "未检出人脸" in cloud
+
+
+def test_deleted_marked_assets_excluded_from_upload_manifest(tmp_path):
+    db = tmp_path / "catalog.sqlite3"
+    images = tmp_path / "images"
+    images.mkdir()
+    with sqlite3.connect(db) as con:
+        con.execute("CREATE TABLE image_tags(image_sha TEXT, model TEXT, version TEXT, status TEXT, payload TEXT)")
+        con.execute("CREATE TABLE crawler_assets(sha256 TEXT, payload TEXT)")
+        con.execute("CREATE TABLE media(payload TEXT)")
+        con.execute("CREATE TABLE asset_deletion_marks(sha256 TEXT, deleted_at REAL, reason TEXT, purged_at REAL)")
+        for sha in (SHA_A, SHA_D):
+            con.execute("INSERT INTO image_tags VALUES (?,?,?,?,?)",
+                        (sha, "qwen2.5vl:7b", "v2", "success",
+                         json.dumps(payload(has_face=False), ensure_ascii=False)))
+            con.execute("INSERT INTO crawler_assets VALUES (?,?)",
+                        (sha, json.dumps({"path": str(images / f"{sha}.jpg")})))
+        con.execute("INSERT INTO asset_deletion_marks VALUES (?,?,?,NULL)",
+                    (SHA_A, 1.0, "deleted"))
+    rows = load_manifest_rows(str(db), str(images))
+    assert [row["sha256"] for row in rows] == [SHA_D]

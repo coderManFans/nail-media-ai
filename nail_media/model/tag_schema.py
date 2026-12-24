@@ -154,6 +154,8 @@ class TagsV2(Tags):
     content_type: Literal["finished","process","product","unrelated","unknown"]
     nail_part: Literal["hand","foot","both","unknown"]
     design_visibility: Literal["clear","partial","none","unknown"]
+    # 画面中是否出现真实人脸（不把手指/指甲图案当人脸）；有人脸的素材不作为合格成品
+    has_face: bool = False
     # 这里原本写的是 `Field(max_length=6)`：对 dict 来说那是"最多 6 个键"，
     # 模型只要给第 7 个款式写了依据，整条结果就会被判为校验失败（真实发生过）。
     # 键数不该决定成败：真正生效的款式由 styles（≤6）决定，result() 也会再过滤一次。
@@ -171,6 +173,7 @@ class TagsV2(Tags):
     def result(self):
         data = super().result()
         data["text"] = normalize_text(data.get("text"))
+        data["has_face"] = bool(data.get("has_face", False))
         issues = []
         evidence = " ".join(str(part or "") for part in
                             (self.description, self.visual_evidence, self.text))
@@ -218,5 +221,5 @@ class TagsV2(Tags):
         data["inference_confidence"] = 0.0
         data["review_reasons"] = issues
         data["need_review"] = bool(issues or ctype == "unknown" or self.confidence < 0.75 or self.image_quality in ("low","unknown"))
-        data["recommendation_eligible"] = bool(self.is_nail_art and ctype == "finished" and self.design_visibility == "clear" and not data["need_review"])
+        data["recommendation_eligible"] = bool(self.is_nail_art and ctype == "finished" and self.design_visibility == "clear" and not data["has_face"] and not data["need_review"])
         return data

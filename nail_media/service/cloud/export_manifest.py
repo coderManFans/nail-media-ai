@@ -54,6 +54,7 @@ def qualify_image(status: str, payload: Any) -> bool:
         and p.get("is_nail_art") is True
         and p.get("image_quality") in ACCEPTED_QUALITY
         and p.get("content_type") == "finished"
+        and not p.get("has_face")
     )
 
 
@@ -129,9 +130,40 @@ def load_manifest_rows(
     con = sqlite3.connect(db_path)
     con.row_factory = sqlite3.Row
     try:
-        tags = [dict(r) for r in con.execute(
-            "SELECT image_sha, status, payload FROM image_tags"
-        )]
+        tables = {r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        columns = {r[1] for r in con.execute("PRAGMA table_info(image_tags)")}
+        if {"model", "version"} <= columns:
+            raw_tags = [dict(r) for r in con.execute(
+                "SELECT image_sha, status, payload FROM image_tags "
+                "WHERE model='qwen2.5vl:7b' AND version='v2'")]
+        else:
+            raw_tags = [dict(r) for r in con.execute(
+                "SELECT image_sha, status, payload FROM image_tags")]
+        manual = {}
+        if "manual_tags" in tables:
+            for image_sha, payload in con.execute(
+                    "SELECT image_sha, payload FROM manual_tags"):
+                manual[image_sha] = payload
+        deleted = set()
+        if "asset_deletion_marks" in tables:
+            deleted = {r[0] for r in con.execute(
+                "SELECT sha256 FROM asset_deletion_marks")}
+        tags = []
+        seen = set()
+        for row in raw_tags:
+            sha = row.get("image_sha")
+            seen.add(sha)
+            if sha in deleted:
+                continue
+            ai = _as_dict(row.get("payload"))
+            if sha in manual:
+                ai.update(_as_dict(manual[sha]))
+                row = {**row, "status": "success", "payload": json.dumps(ai, ensure_ascii=False)}
+            tags.append(row)
+        for sha, payload in manual.items():
+            if sha not in seen and sha not in deleted:
+                tags.append({"image_sha": sha, "status": "success", "payload": payload})
         crawler = [dict(r) for r in con.execute(
             "SELECT sha256, payload FROM crawler_assets"
         )]

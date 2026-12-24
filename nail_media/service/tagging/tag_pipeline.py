@@ -9,13 +9,15 @@ from pydantic import ValidationError
 
 from nail_media.service.tagging.tag_router import route
 from nail_media.tool.vision import ocr as ocr_tool
+from nail_media.tool.vision import face as face_tool
 import time
 
 VERSION = "v2"
 
 def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=analyze, fallback=None,
         representatives_only=False, force=False, strategy="v2", recognition_service=None,
-        ocr_recognizer=ocr_tool.recognize, process_verifier=None, shas=None):
+        ocr_recognizer=ocr_tool.recognize, process_verifier=None, shas=None,
+        face_detector=None):
     """打标主链路。
 
     `strategy`：
@@ -72,6 +74,21 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                     result = analyzer(image,model)
                     result = Tags.model_validate({k:v for k,v in result.items() if k!="need_review"}).result()
                     status = "review" if result["need_review"] else "success"
+                # 人脸检测：本地 Vision 离线判断，有人脸的素材不作为合格成品
+                detector = face_detector
+                if detector is None and analyzer is analyze and not fallback:
+                    detector = face_tool.detect
+                if detector is not None and isinstance(result, dict):
+                    try:
+                        face_outcome = detector(image) or {}
+                        if face_outcome.get("backend") != face_tool.UNAVAILABLE:
+                            result["has_face"] = bool(face_outcome.get("has_face"))
+                            result["has_face_source"] = face_outcome.get("backend") or "vision"
+                            if result["has_face"]:
+                                result["recommendation_eligible"] = False
+                    except Exception as exc:
+                        report.setdefault("face_errors", []).append(
+                            {"error": type(exc).__name__})
                 # 主模型判 finished 时追加一次聚焦复核：只降级为 process，不反向升级
                 verifier = process_verifier
                 if verifier is None and analyzer is analyze and not fallback:

@@ -2,6 +2,7 @@
 import {ref} from 'vue'
 import ReviewQueue from '../components/recognition/ReviewQueue.vue'
 import NailPartReview from '../components/recognition/NailPartReview.vue'
+import ContentTypeReview from '../components/recognition/ContentTypeReview.vue'
 
 const tab = ref('queue')
 </script>
@@ -15,6 +16,10 @@ const tab = ref('queue')
 
       <el-tab-pane label="手足部位复核" name="nail-part">
         <NailPartReview />
+      </el-tab-pane>
+
+      <el-tab-pane label="内容类型复核" name="content-type">
+        <ContentTypeReview />
       </el-tab-pane>
     </el-tabs>
   </div>
