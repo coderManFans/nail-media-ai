@@ -1,7 +1,7 @@
 """用户互动数据同步路由：匿名汇总从云端 interactions.json 落到本地库并展示。
 
 数据流：小程序云函数 reportInteraction 聚合写云端 meta/interactions.json
-        -> 工作台定时任务（每小时 + 服务重启时）拉取落 SQLite
+        -> 工作台定时任务（每 2 分钟 + 服务重启时）拉取落 SQLite
         -> GET /api/interactions 供前端展示热度与用户反馈标签。
 
 契约：INTERACT-BR-001..006。匿名汇总，不含用户身份；标签独立存 user_tags，
@@ -24,7 +24,7 @@ INTERACTIONS_URL = (
     "https://6368-chilly-sloth-d3g866iwx1c812c87-1569944447.cos.ap-shanghai.myqcloud.com/"
     + INTERACTIONS_KEY
 )
-SYNC_INTERVAL_SECONDS = 3600  # 每小时
+SYNC_INTERVAL_SECONDS = 120  # 每 2 分钟（真机点完尽快在工作台可见）
 WORK_ID_RE = re.compile(r"^(cloud_[0-9a-fA-F]{8,64}|w_[A-Za-z0-9_\-]{1,60})$")
 REACTION_KEYS = ("like", "dislike", "pretty", "ugly")
 
@@ -161,7 +161,7 @@ def run_sync(root: Path, *, payload=None) -> dict:
 
 # ---------- INTERACT-BR-006 定时任务 ----------
 class InteractionScheduler:
-    """守护线程定时器：启动时立即同步一次，此后每小时一次。锁防重入。"""
+    """守护线程定时器：启动时立即同步一次，此后每 2 分钟一次。锁防重入。"""
 
     def __init__(self, root: Path, interval: int = SYNC_INTERVAL_SECONDS):
         self.root = Path(root)
@@ -230,7 +230,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.on_event("startup")
     def _on_startup():
-        # 定时同步：服务重启立即同步一次，此后每小时；守护线程随进程退出。
+        # 定时同步：服务重启立即同步一次，此后每 2 分钟；守护线程随进程退出。
         # 测试/禁用环境可设 NAIL_MEDIA_DISABLE_SCHEDULER=1 关闭。
         if os.environ.get("NAIL_MEDIA_DISABLE_SCHEDULER") == "1":
             return

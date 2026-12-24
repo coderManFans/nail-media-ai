@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable, Protocol
 
 
@@ -150,6 +151,32 @@ def delete_keys(
         processed += 1
 
     return result
+
+
+def load_credentials_from_dotenv(path: Path | None = None) -> None:
+    """进程启动时从 ~/.cos_env 补载缺失的 COS 环境变量（不覆盖已有值）。
+
+    仅填充尚未设置的变量，避免不同启动入口漏 source 导致凭证缺失；
+    密钥仍不落盘到项目、不进日志、不进仓库。
+    """
+    env_file = path or (Path.home() / ".cos_env")
+    if not env_file.is_file():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key not in REQUIRED_ENV or os.environ.get(key):
+            continue
+        value = value.strip().strip('"').strip("'")
+        if value:
+            os.environ[key] = value
 
 
 def load_credentials_from_env() -> Credentials:

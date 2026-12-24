@@ -225,6 +225,61 @@ describe('material list approved derivatives view', () => {
   })
 })
 
+describe('material list cloud ops dialog', () => {
+  function stubAll(cloudCalls: string[]) {
+    vi.stubGlobal('fetch', vi.fn(async (input: any) => {
+      const url = String(input)
+      cloudCalls.push(url)
+      if (url.includes('/editing/capabilities')) {
+        return {ok: true, json: async () => ({enabled: false, tools: []}), text: async () => '{}'} as any
+      }
+      if (url.includes('/cloud/status')) {
+        return {ok: true, json: async () => ({configured: true, eligible_count: 12, required_env: []}), text: async () => '{}'} as any
+      }
+      if (url.includes('/cloud/deleted-marks')) {
+        return {ok: true, json: async () => ({configured: true, marks_count: 0, deleted_shas: [], pending_count: 0, pending: []}), text: async () => '{}'} as any
+      }
+      return {ok: true, json: async () => ({total: 0, items: []}), text: async () => '{}'} as any
+    }))
+  }
+
+  it('opens cloud operations dialog from toolbar button instead of inline panel', async () => {
+    const calls: string[] = []
+    stubAll(calls)
+    seed()
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    // 列表视图下不再把云端上传/删除大面板铺在列表下方
+    expect(wrapper.find('.cloud-upload').exists()).toBe(false)
+    // 弹框默认关闭时不加载云端状态
+    expect(calls.some((c) => c.includes('/cloud/'))).toBe(false)
+
+    const trigger = wrapper.findAll('button').find((b) => b.text().trim() === '云端操作')
+    expect(trigger).toBeTruthy()
+    expect(trigger!.element.closest('.toolbar-actions')).toBeTruthy()
+    await trigger!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.cloud-upload').exists()).toBe(true)
+    expect(wrapper.text()).toContain('云端上传（合格美甲图 → 微信云存储）')
+    expect(calls.some((c) => c.includes('/cloud/status'))).toBe(true)
+  })
+
+  it('keeps cloud operations out of the card view body and reachable via the dialog', async () => {
+    stubAll([])
+    seed()
+    useWorkspace().viewMode.value = 'cards'
+    const wrapper = mount(Media, {global: {stubs: {teleport: true}}})
+    await flushPromises()
+    expect(wrapper.find('.gallery').exists()).toBe(true)
+    expect(wrapper.find('.cloud-upload').exists()).toBe(false)
+    const trigger = wrapper.findAll('button').find((b) => b.text().trim() === '云端操作')
+    expect(trigger).toBeTruthy()
+    await trigger!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.cloud-upload').exists()).toBe(true)
+  })
+})
+
 describe('material list view mode toggle', () => {
   it('shows only the table in list mode and only cards after switching', async () => {
     seed()

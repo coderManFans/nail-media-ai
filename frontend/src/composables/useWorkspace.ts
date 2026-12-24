@@ -1,6 +1,6 @@
 import {ref} from 'vue'
 import {ElMessageBox,ElMessage} from 'element-plus'
-type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>;source_url?:string|null}
+type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>;source_url?:string|null;deleted?:boolean;deleted_at?:number|null;local_purged?:boolean;purged_at?:number|null}
 type ApprovedDerivative={id:string;source_sha:string;version:number;derivative_type:string;width:number;height:number;file_size?:number;review_status:string;reviewed_at?:string|null;recipe_name?:string|null;publication_status?:string|null}
 // 云端上传能力已并入「素材管理」，不再有独立菜单
 const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置']
@@ -27,10 +27,25 @@ async function cloudDeleteAssets(shas:string[]){
   cloudBusy.value=true;cloudError.value='';cloudNote.value=''
   try{
     const r=await request('/cloud/delete-assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shas,dry_run:false,confirm_authorized:true,delete_objects:true})})
-    cloudNote.value='已删除：云端 '+r.deleted_cloud+' 张，小程序端下架 '+r.removed_works+' 个，标记 '+r.marked+' 条'
+    cloudNote.value='已删除：云端 '+r.deleted_cloud+' 张，小程序端下架 '+r.removed_works+' 个，标记 '+r.marked+' 条'+(r.marked_local?'，本地已标记 '+r.marked_local+' 张':'')
     selected.value=null
     await load()
   }catch(e){cloudError.value='删除失败：'+String(e).slice(0,160)}
+  finally{cloudBusy.value=false}
+}
+async function purgeLocalAssets(shas:string[]){
+  if(!shas.length){cloudError.value='请先选择素材';return}
+  try{
+    await ElMessageBox.confirm(
+      '将永久删除 '+shas.length+' 个素材的本地图片、缩略图、标签及全部关联记录，不可恢复（云端与小程序端此前已下架）。确认继续？',
+      '彻底删除素材',{type:'warning',confirmButtonText:'确认彻底删除',cancelButtonText:'取消'})
+  }catch{return}
+  cloudBusy.value=true;cloudError.value='';cloudNote.value=''
+  try{
+    const r=await request('/assets/purge-local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shas,confirm_authorized:true})})
+    cloudNote.value='已彻底删除 '+r.purged_shas.length+' 个素材，清理 '+r.removed_records+' 条关联记录，释放 '+(r.freed_bytes/1024/1024).toFixed(2)+' MB'+(r.failed.length?'，失败 '+r.failed.length+' 个':'')
+    await load()
+  }catch(e){cloudError.value='彻底删除失败：'+String(e).slice(0,160)}
   finally{cloudBusy.value=false}
 }
 // --- 用户互动热度（匿名汇总，从本地库读取；工作台定时同步云端）---
@@ -134,4 +149,4 @@ async function upload(e:Event){
  await action(async()=>{const data=new FormData();data.append('file',file);items.value=await request('/search/image?limit=30',{method:'POST',body:data})})
  input.value=''
 }
-export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,interactions,interactionLoaded,interactionFor,loadInteractions,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}}
+export function useWorkspace(){return {provenance,provenanceTotal,assetFilters,page,busy,error,stats,items,reviews,runs,steps,dictionary,dictGroups,dictDraft,dictOpen,dictCategory,editTag,saveTag,deleteTag,collection,authorized,schema,formTags,advanced,saveCollection,job,kind,jobLimit,draft,refreshJob,startJob,openItem,saveReview,total,current,state,q,imageText,color,style,shape,include,selected,names,colors,styles,shapes,imageUrl,load,navigate,search,upload,pages,pendingTags,tagBusy,loadPendingTags,backfillTags,cloudBusy,cloudError,cloudNote,cloudUpload,cloudDeleteAssets,purgeLocalAssets,interactions,interactionLoaded,interactionFor,loadInteractions,mediaScope,approvedItems,approvedTotal,approvedBusy,approvedError,viewMode,toggleViewMode}}

@@ -7,6 +7,7 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from nail_media.api.context import ALLOWED_ORIGINS  # noqa: F401  (对外可见的写入白名单来源)
+from nail_media.repository.asset_deletion_marks import TABLE as DELETION_MARKS_TABLE, deleted_map, purged_map
 from nail_media.repository.collection_provenance import query as provenance_query
 from nail_media.service.production.production_pipeline import status
 
@@ -30,13 +31,15 @@ def register(app: FastAPI, ctx) -> None:
             return provenance_query(conn, asset_sha=sha, limit=limit, offset=offset)
 
     @app.get("/api/assets")
-    def assets(limit: int = Query(24, ge=1, le=100), offset: int = Query(0, ge=0), state: str = "", platform: str = "", keyword: str = "", task_id: str = "", run_id: str = "", start: float | None = None, end: float | None = None):
+    def assets(limit: int = Query(24, ge=1, le=100), offset: int = Query(0, ge=0), state: str = "", platform: str = "", keyword: str = "", task_id: str = "", run_id: str = "", start: float | None = None, end: float | None = None, include_deleted: bool = False):
         if any(v is not None and not math.isfinite(v) for v in (start, end)) or (start is not None and end is not None and start >= end):
             raise HTTPException(422, "Invalid collection time range")
         with ctx.db() as conn:
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if "crawler_assets" not in tables:
                 return {"total": 0, "items": []}
+            deleted = deleted_map(conn)
+            purged = purged_map(conn)
             join = " LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model='qwen2.5vl:7b' AND t.version='v2'" if "image_tags" in tables else ""
             # 打标只跑"聚类代表图"：重复图自身没有标签行，就用同一聚类代表图的标签，
             # 否则这些图会永远显示"待打标签"，而实际上它们和代表图是同一张设计。
@@ -51,12 +54,20 @@ def register(app: FastAPI, ctx) -> None:
             effective_status = "COALESCE(t.status, CASE WHEN rep.payload IS NULL THEN NULL ELSE 'inherited' END)" if "rep" in join else "t.status"
             clauses = []
             args = []
-            if state:
+            if state and state != "deleted":
                 status_expr = "COALESCE(" + effective_status + ",'pending')" if join else "'pending'"
                 if "manual_tags" in tables:
                     status_expr = "CASE WHEN EXISTS (SELECT 1 FROM manual_tags m WHERE m.image_sha=a.sha256) THEN 'manual' ELSE " + status_expr + " END"
                 clauses.append("(" + status_expr + ")=?")
                 args.append(state)
+            if DELETION_MARKS_TABLE in tables:
+                if state == "deleted":
+                    if not deleted:
+                        return {"total": 0, "items": []}
+                    clauses.append("a.sha256 IN (" + ",".join("?" for _ in deleted) + ")")
+                    args.extend(deleted.keys())
+                elif not include_deleted:
+                    clauses.append("NOT EXISTS (SELECT 1 FROM " + DELETION_MARKS_TABLE + " d WHERE d.sha256=a.sha256)")
             filters = []
             for col, op, val in (("platform", "=", platform), ("keyword", "=", keyword), ("task_id", "=", task_id), ("run_id", "=", run_id), ("collected_at", ">=", start), ("collected_at", "<", end)):
                 if val is not None and val != "":
@@ -91,7 +102,9 @@ def register(app: FastAPI, ctx) -> None:
                 manual = conn.execute("SELECT payload FROM manual_tags WHERE image_sha=?", (sha,)).fetchone() if "manual_tags" in tables else None
                 if manual:
                     tags = manual[0]
-                items.append({"image_sha": sha, "collected_at": collected_at, "width": asset.get("width"), "height": asset.get("height"), "status": "manual" if manual else (status_value or "pending"), "tags": json.loads(tags) if tags else {}, "source_url": source})
+                items.append({"image_sha": sha, "collected_at": collected_at, "width": asset.get("width"), "height": asset.get("height"), "status": "manual" if manual else (status_value or "pending"), "tags": json.loads(tags) if tags else {}, "source_url": source,
+                              "deleted": sha in deleted, "deleted_at": deleted.get(sha),
+                              "local_purged": sha in purged, "purged_at": purged.get(sha)})
             return {"total": total, "items": items}
 
     @app.get("/api/pipeline")

@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from nail_media.repository.asset_deletion_marks import mark_deleted, sync_cloud_marks
 from nail_media.service.cloud.export_manifest import load_manifest_rows
 from nail_media.service.cloud.works_manifest import (
     DERIVATIVE_PREFIX,
@@ -506,6 +507,11 @@ def register(app: FastAPI, ctx) -> None:
                     authorized=body.confirm_authorized,
                     dry_run=body.dry_run,
                 )
+                if not body.dry_run:
+                    affected_shas = [s for k in affected_keys if (s := sha_from_image_url(k))]
+                    response["marked_local"] = mark_deleted(
+                        str(ctx.root / "catalog.sqlite3"), affected_shas
+                    )
         return response
 
     @app.get("/api/cloud/deleted-marks")
@@ -513,6 +519,8 @@ def register(app: FastAPI, ctx) -> None:
         """PERMDEL-BR-002：拉取云端删除标记，标出权威源中待永久删除的作品。"""
         marks = fetch_deleted_marks()
         shas = shas_from_deleted_marks(marks)
+        # 回填云端历史删除标记到本地素材库，保证旧记录也能显示「已删除」
+        synced_local = sync_cloud_marks(str(ctx.root / "catalog.sqlite3"), marks)
         source_works = load_source_works(str(_source_path()))
         pending = works_pending_permanent_delete(source_works, shas)
         pending_rows = []
@@ -526,6 +534,7 @@ def register(app: FastAPI, ctx) -> None:
         return {
             "configured": _credentials_configured(),
             "marks_count": len(marks),
+            "synced_local": synced_local,
             "deleted_shas": shas,
             "pending_count": len(pending),
             "pending": pending_rows,
@@ -561,6 +570,8 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(403, str(exc))
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        if not body.dry_run:
+            result["marked_local"] = mark_deleted(str(ctx.root / "catalog.sqlite3"), body.shas)
         if blockers:
             result = {**result, "blockers": blockers}
         return result
@@ -575,7 +586,7 @@ def register(app: FastAPI, ctx) -> None:
         if not body.shas:
             raise HTTPException(400, "未提供要删除的 sha")
         try:
-            return run_delete_assets(
+            result = run_delete_assets(
                 body.shas,
                 authorized=body.confirm_authorized,
                 dry_run=body.dry_run,
@@ -585,3 +596,8 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(403, str(exc))
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        if not body.dry_run:
+            # 本地素材管理同步标记「已删除」，避免已删图片仍在列表里
+            targets = [str(s).lower() for s in body.shas if s]
+            result["marked_local"] = mark_deleted(str(ctx.root / "catalog.sqlite3"), targets)
+        return result

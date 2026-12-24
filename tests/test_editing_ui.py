@@ -325,3 +325,20 @@ def test_material_list_has_list_card_view_toggle_and_mutually_exclusive_views():
     assert "mediaScope==='assets' && viewMode==='list'" in media
     # 视图状态在 composable 中，带 localStorage 容错记忆，默认列表
     assert "viewMode" in workspace and "localStorage" in workspace and "replace" not in workspace
+
+
+def test_material_list_cloud_ops_open_in_dialog_from_toolbar():
+    """EDIT1-BR-015：云端操作改为工具栏按钮 + 弹框，不再内联铺在列表下方。"""
+    media = (SRC / "views" / "Media.vue").read_text(encoding="utf-8")
+    # 不再直接把 CloudUpload 面板内联渲染在页面底部
+    assert '<CloudUpload v-if="page===\'素材管理\' && mediaScope===\'assets\'"/>' not in media
+    # 工具栏提供「云端操作」按钮，弹框承载 CloudUpload
+    assert "云端操作" in media
+    assert "cloudDialogOpen" in media
+    dialog_body = media[media.index("云端操作") :]
+    assert "el-dialog" in dialog_body and "<CloudUpload/>" in dialog_body
+    # 弹框默认关闭，不随页面加载请求云端状态
+    assert re.search(r"cloudDialogOpen\s*=\s*ref\(false\)", media)
+    assert 'v-model="cloudDialogOpen"' in media
+    # 批量勾选条（列表视图）保持原位
+    assert "批量上传选中" in media and "批量删除选中" in media

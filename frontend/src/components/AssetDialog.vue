@@ -144,7 +144,7 @@ const styleEvidenceRows = computed(() => {
 
       <h4 class="section-title">素材信息与识别依据（只读）</h4>
       <el-descriptions class="info-block" :column="1" border size="small">
-        <el-descriptions-item label="识别状态">{{ statusText }}</el-descriptions-item>
+        <el-descriptions-item label="识别状态"><el-tag v-if="selected.deleted" type="danger" size="small" effect="plain">已删除</el-tag><template v-else>{{ statusText }}</template></el-descriptions-item>
         <el-descriptions-item label="SHA256"><code class="sha-code">{{ selected.image_sha }}</code></el-descriptions-item>
         <el-descriptions-item label="最近采集">{{ collectedText }}</el-descriptions-item>
         <el-descriptions-item label="是否为美甲内容">{{ nailArtText }}</el-descriptions-item>

@@ -42,6 +42,8 @@ const emptyTone = (item: any) => (item.status === 'review' ? 'warning' : 'info')
 
 // 素材勾选：批量上传/删除（云端）；单条在详情弹窗与表格行里
 const checked = ref<string[]>([])
+// 云端操作（云端上传/删除/永久删除）改用工具栏按钮 + 弹框展示，不再铺在列表下方
+const cloudDialogOpen = ref(false)
 function onCheckedChange(rows:any[]){ checked.value = rows.map((r:any)=>r.image_sha) }
 async function batchUpload(){ await cloudUpload(checked.value.slice()) }
 async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); checked.value=[] }
@@ -64,6 +66,7 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
    </template>
   </div>
   <div class="toolbar-actions">
+   <el-button v-if="mediaScope==='assets'" @click="cloudDialogOpen=true">云端操作</el-button>
    <el-button @click="toggleViewMode">{{ viewMode==='list' ? '切换为卡片视图' : '切换为列表视图' }}</el-button>
   </div>
  </div>
@@ -198,8 +201,11 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
   </template>
  </el-dialog>
 
- <!-- 云端上传/删除标记管理并入素材管理页底部 -->
- <CloudUpload v-if="page==='素材管理' && mediaScope==='assets'"/>
+ <!-- 云端操作弹框：云端上传、云端删除、删除标记与永久删除都在弹框内按需打开 -->
+ <el-dialog v-if="page==='素材管理' && mediaScope==='assets'" v-model="cloudDialogOpen" title="云端操作"
+            width="min(920px,92vw)" class="workspace-dialog cloud-ops-dialog" append-to-body destroy-on-close>
+  <CloudUpload/>
+ </el-dialog>
  </div>
 </template>
 <style scoped>
@@ -207,6 +213,8 @@ async function batchDelete(){ await cloudDeleteAssets(checked.value.slice()); ch
 .gallery .meta { min-height: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-top: 8px; }
 .gallery .meta p { margin: 0; }
 .cloud-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cloud-ops-dialog :deep(.el-dialog__body){max-height:72vh;overflow-y:auto}
+.cloud-ops-dialog :deep(.cloud-upload){border:none;box-shadow:none;padding:0;margin:0}
 .cloud-bar .cloud-title{font-weight:600;color:#4b4453}
 .cloud-bar .el-alert{flex-basis:100%}
 .cloud-table-wrap{background:#fff;border:1px solid #eef0f2;border-radius:12px;padding:8px}
