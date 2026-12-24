@@ -3,10 +3,10 @@
     "collection": {
       "spec": "sdd/specs/domains/collection/spec.md",
       "source_paths": [
-        "nail_media/orchestrator.py",
-        "nail_media/icrawler_engine.py",
-        "nail_media/mediacrawler_import.py",
-        "nail_media/tiktok_batch.py"
+        "nail_media/task/orchestrator.py",
+        "nail_media/tool/crawler/icrawler_engine.py",
+        "nail_media/tool/crawler/mediacrawler_import.py",
+        "nail_media/tool/tiktok/tiktok_batch.py"
       ],
       "test_paths": [
         "tests/test_collection_e2e.py",
@@ -17,12 +17,12 @@
     "task-management": {
       "spec": "sdd/specs/domains/task-management/spec.md",
       "source_paths": [
-        "nail_media/task_store.py",
-        "nail_media/collection_admin.py",
-        "nail_media/collection_scheduler.py",
-        "nail_media/local_jobs.py",
-        "nail_media/failure_policy.py",
-        "nail_media/postprocess.py"
+        "nail_media/repository/task_store.py",
+        "nail_media/task/collection_admin.py",
+        "nail_media/task/collection_scheduler.py",
+        "nail_media/task/local_jobs.py",
+        "nail_media/common/failure_policy.py",
+        "nail_media/task/postprocess.py"
       ],
       "test_paths": [
         "tests/test_collection_lifecycle.py",
@@ -34,8 +34,8 @@
     "asset-management": {
       "spec": "sdd/specs/domains/asset-management/spec.md",
       "source_paths": [
-        "nail_media/catalog.py",
-        "nail_media/video_assets.py"
+        "nail_media/repository/catalog.py",
+        "nail_media/model/video_assets.py"
       ],
       "test_paths": [
         "tests/test_catalog.py",
@@ -45,8 +45,8 @@
     "image-processing": {
       "spec": "sdd/specs/domains/image-processing/spec.md",
       "source_paths": [
-        "nail_media/image_processing.py",
-        "nail_media/cluster_pipeline.py"
+        "nail_media/tool/media/image_processing.py",
+        "nail_media/service/analysis/cluster_pipeline.py"
       ],
       "test_paths": [
         "tests/test_image_processing.py",
@@ -56,8 +56,8 @@
     "video-processing": {
       "spec": "sdd/specs/domains/video-processing/spec.md",
       "source_paths": [
-        "nail_media/video_assets.py",
-        "nail_media/video_frames.py"
+        "nail_media/model/video_assets.py",
+        "nail_media/tool/media/video_frames.py"
       ],
       "test_paths": [
         "tests/test_video_assets.py",
@@ -67,19 +67,24 @@
     "ai-tagging": {
       "spec": "sdd/specs/domains/ai-tagging/spec.md",
       "source_paths": [
-        "nail_media/tag_schema.py",
-        "nail_media/tag_pipeline.py",
-        "nail_media/ollama_client.py"
+        "nail_media/model/tag_schema.py",
+        "nail_media/service/tagging/tag_pipeline.py",
+        "nail_media/tool/llm/ollama_client.py",
+        "nail_media/service/tagging/part_autocorrect.py"
       ],
       "test_paths": [
-        "tests/test_tag_pipeline.py"
+        "tests/test_tag_pipeline.py",
+        "tests/test_tag_retag.py",
+        "tests/test_nail_part_consistency.py",
+        "tests/test_part_autocorrect.py"
       ]
     },
     "manual-review": {
       "spec": "sdd/specs/domains/manual-review/spec.md",
       "source_paths": [
-        "nail_media/tag_review.py",
-        "nail_media/api.py"
+        "nail_media/service/tagging/tag_review.py",
+        "nail_media/api/application.py",
+        "nail_media/service/part_review.py"
       ],
       "test_paths": [
         "tests/test_review_recommendation.py"
@@ -88,7 +93,7 @@
     "recommendation": {
       "spec": "sdd/specs/domains/recommendation/spec.md",
       "source_paths": [
-        "nail_media/recommendation.py"
+        "nail_media/service/search/recommendation.py"
       ],
       "test_paths": [
         "tests/test_review_recommendation.py"
@@ -97,7 +102,7 @@
     "visual-search": {
       "spec": "sdd/specs/domains/visual-search/spec.md",
       "source_paths": [
-        "nail_media/visual_search.py"
+        "nail_media/service/search/visual_search.py"
       ],
       "test_paths": [
         "tests/test_visual_search.py"
@@ -106,12 +111,145 @@
     "archive": {
       "spec": "sdd/specs/domains/archive/spec.md",
       "source_paths": [
-        "nail_media/archive.py",
-        "nail_media/sync.py"
+        "nail_media/service/archive/archive.py",
+        "nail_media/service/archive/sync.py"
       ],
       "test_paths": [
         "tests/test_archive_merge.py",
         "tests/test_sync.py"
+      ]
+    },
+    "nail-recognition": {
+      "spec": "sdd/specs/domains/nail-recognition/spec.md",
+      "source_paths": [
+        "nail_media/tool/vision/__init__.py",
+        "nail_media/tool/vision/perceptual.py",
+        "nail_media/tool/vision/dataset_export.py",
+        "nail_media/tool/vision/annotation_stats.py",
+        "nail_media/model/recognition_schema.py",
+        "nail_media/tool/vision/recognition_validator.py",
+        "nail_media/tool/vision/keypoints.py",
+        "nail_media/tool/vision/keypoint_annotation.py",
+        "nail_media/tool/vision/annotation_page.py",
+        "nail_media/service/recognition/ingest.py",
+        "nail_media/service/recognition/skill_loader.py",
+        "nail-media-skills/nail-image-recognition/SKILL.md",
+        "nail_media/tool/vision/geometry.py",
+        "nail_media/tool/llm/recognition_client.py",
+        "nail_media/repository/recognition_runs.py",
+        "nail_media/service/recognition/service.py",
+        "nail_media/api/routers/recognition.py",
+        "nail_media/service/recognition/metrics.py",
+        "frontend/src/api/recognition.ts",
+        "frontend/src/views/Recognition.vue",
+        "frontend/src/components/recognition/ReviewQueue.vue",
+        "frontend/src/components/recognition/NailPartReview.vue",
+        "nail_media/tool/maintenance/purge_stale_candidates.py"
+      ],
+      "test_paths": [
+        "tests/test_vision_dataset_export.py",
+        "tests/test_vision_annotation_stats.py",
+        "tests/test_recognition_standard.py",
+        "tests/test_recognition_output.py",
+        "tests/test_skill_loader.py",
+        "tests/test_vision_geometry.py",
+        "tests/test_recognition_service.py",
+        "tests/test_recognition_api.py",
+        "tests/test_recognition_store.py",
+        "tests/test_recognition_metrics.py"
+      ]
+    },
+    "media-editing": {
+      "spec": "sdd/specs/domains/media-editing/spec.md",
+      "source_paths": [
+        "nail_media/api/application.py",
+        "nail_media/api/context.py",
+        "nail_media/common/production_lock.py",
+        "nail_media/repository/catalog.py",
+        "nail_media/service/cloud/works_manifest.py",
+        "nail_media/task/local_jobs.py",
+        "sdd/changes/active/CHG-20261223-001-media-editing/E01-baseline.json",
+        "nail_media/repository/editing_common.py",
+        "nail_media/repository/editing_migration.py",
+        "nail_media/repository/editing_tasks.py",
+        "nail_media/repository/editing_runs.py",
+        "nail_media/repository/asset_derivatives.py",
+        "nail_media/repository/editing_publications.py",
+        "sdd/changes/active/CHG-20261223-001-media-editing/migration/001.sql",
+        "nail_media/model/editing_schema.py",
+        "nail_media/service/editing/tool_registry.py",
+        "nail_media/tool/media/editing/common.py",
+        "nail_media/tool/media/editing/inspect.py",
+        "nail_media/tool/media/editing/crop.py",
+        "nail_media/tool/media/editing/resize.py",
+        "nail_media/tool/media/editing/sharpen.py",
+        "nail_media/tool/media/editing/denoise.py",
+        "nail_media/tool/media/editing/export.py",
+        "nail_media/tool/media/vision/__init__.py",
+        "nail_media/tool/media/vision/super_resolution.py",
+        "scripts/editing_model_setup.sh",
+        "models.lock.json",
+        "nail_media/service/editing/editing_service.py",
+        "nail_media/service/editing/executor.py",
+        "nail_media/service/editing/quality_gate.py",
+        "nail_media/task/editing_worker.py",
+        "nail_media/api/routers/editing.py",
+        "nail_media/api/schemas.py",
+        "nail_media/service/editing/publication_service.py",
+        "nail_media/api/routers/cloud.py",
+        "frontend/src/views/Editing.vue",
+        "frontend/src/api/editing.ts",
+        "frontend/src/composables/useEditing.ts",
+        "frontend/src/components/editing/RecipeEditor.vue",
+        "frontend/src/components/editing/CompareViewer.vue",
+        "frontend/src/components/editing/RunTimeline.vue",
+        "frontend/src/components/editing/DerivativeReview.vue",
+        "frontend/src/components/editing/PublishPreview.vue",
+        "docs/EDITING.md",
+        "config/production.json",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/change.json",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/requirements.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/tasks.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/verification.md",
+        "sdd/changes/active/CHG-20261223-004-editing-extra-tools/traceability.json",
+        "nail_media/tool/media/editing/watermark.py",
+        "nail_media/tool/media/editing/background_blur.py",
+        "nail_media/tool/vision/foreground.py",
+        "sdd/changes/active/CHG-20261223-005-editing-text-removal/change.json",
+        "sdd/changes/active/CHG-20261223-005-editing-text-removal/requirements.md",
+        "sdd/changes/active/CHG-20261223-005-editing-text-removal/tasks.md",
+        "sdd/changes/active/CHG-20261223-005-editing-text-removal/verification.md",
+        "sdd/changes/active/CHG-20261223-005-editing-text-removal/traceability.json",
+        "nail_media/tool/media/editing/text_removal.py",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/change.json",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/requirements.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/plan.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/tasks.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/verification.md",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/traceability.json",
+        "sdd/changes/active/CHG-20261223-006-approved-derivatives-list/acceptance.feature",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/change.json",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/requirements.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/plan.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/tasks.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/verification.md",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/traceability.json",
+        "sdd/changes/active/CHG-20261223-007-media-view-toggle/acceptance.feature"
+      ],
+      "test_paths": [
+        "tests/test_editing_baseline.py",
+        "tests/test_editing_migration.py",
+        "tests/test_editing_tools.py",
+        "tests/test_editing_super_resolution.py",
+        "tests/test_editing_runtime.py",
+        "tests/test_editing_api.py",
+        "tests/test_editing_publication.py",
+        "tests/test_editing_ui.py",
+        "frontend/tests/Editing.spec.ts",
+        "tests/test_editing_regression.py",
+        "tests/test_editing_extra_tools.py",
+        "tests/test_editing_text_removal.py",
+        "tests/test_editing_approved_list.py"
       ]
     }
   }

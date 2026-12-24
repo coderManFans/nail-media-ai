@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from nail_media.native_search import NativeBaiduSearch, parse_page
+from nail_media.tool.collectors.native_search import NativeBaiduSearch, parse_page
 
 def test_parse():
     html='<img src="https://example.org/logo.png"><div class="imgitem"><img src="https://example.org/nail.jpg"></div>'

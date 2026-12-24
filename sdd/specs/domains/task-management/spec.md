@@ -6,6 +6,8 @@
 - TASK-BR-001 网络异常有限重试，最多三次。
 - TASK-BR-002 登录、授权、验证码、限流及未知异常阻塞。
 - TASK-BR-003 取消后持久化状态，不自动重新执行。
+  - 实现口径：`task/reconcile.py` 在持有生产锁时对账 `local-job.json` / `task_state` / `task_runs`；
+    收敛方向只有"更安全"（cancelled 或 blocked），永不改回 pending；幂等；无锁时抛 `BlockingIOError`。
 - TASK-BR-004 加工失败保留素材，独立重试不重新采集。
 - TASK-BR-005 调度启停需授权，单工作者，停止不启动新任务。
 - TASK-BR-006 执行记录含开始、结束、结果及诊断。

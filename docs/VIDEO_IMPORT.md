@@ -20,7 +20,7 @@ ffprobe -version
 不需要再跑 `yt-dlp` 下载：
 
 ```bash
-python -m nail_media.video_import \
+python -m nail_media.tool.media.video_import \
   runtime/tiktok-smoke/7363977699095891205.mp4 \
   --source-url 'https://www.tiktok.com/@_/video/7363977699095891205' \
   --platform tiktok \
@@ -40,7 +40,7 @@ open runtime/video-library/videos
 ## 归档元数据
 
 ```bash
-python -m nail_media.archive \
+python -m nail_media.service.archive.archive \
   --db runtime/video-library/catalog.sqlite3 \
   --checkout ../nail-media-data \
   --confirm-authorized

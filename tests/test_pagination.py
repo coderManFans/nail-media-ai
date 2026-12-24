@@ -1,5 +1,5 @@
-from nail_media.pagination import collect_pages
-from nail_media.json_images import extract_json_images
+from nail_media.tool.media.pagination import collect_pages
+from nail_media.tool.collectors.json_images import extract_json_images
 
 def test_pages():
     calls=[]

@@ -1,5 +1,5 @@
 import pytest
-from nail_media.tiktok_video import validate_tiktok_url, normalize_info
+from nail_media.tool.tiktok.tiktok_video import validate_tiktok_url, normalize_info
 
 URL = "https://www.tiktok.com/@_/video/7363977699095891205"
 

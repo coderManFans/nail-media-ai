@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "PERMDEL-BR-001": {
+      "tests": [
+        "tests/test_cloud_delete_sync.py::test_sync_real_delete_requires_authorization",
+        "tests/test_cloud_delete_sync.py::test_sync_only_removes_deleted_keys_not_failed_or_rejected"
+      ],
+      "status": "verified"
+    },
+    "PERMDEL-BR-002": {
+      "tests": [
+        "tests/test_workbench_permanent_delete.py::test_deleted_marks_endpoint_returns_pending",
+        "tests/test_workbench_permanent_delete.py::test_pending_works_only_matches_authoritative_source",
+        "tests/test_workbench_permanent_delete.py::test_consume_deleted_marks_removes_selected_shas"
+      ],
+      "status": "verified"
+    },
+    "PERMDEL-BR-003": {
+      "tests": [
+        "tests/test_workbench_permanent_delete.py::test_permanent_delete_dry_run_does_not_write",
+        "tests/test_workbench_permanent_delete.py::test_permanent_delete_requires_authorization",
+        "tests/test_workbench_permanent_delete.py::test_permanent_delete_real_writes_and_deletes",
+        "tests/test_workbench_permanent_delete.py::test_permanent_delete_rejects_empty_shas"
+      ],
+      "status": "verified"
+    },
+    "PERMDEL-BR-004": {
+      "tests": [
+        "tests/test_workbench_permanent_delete.py::test_frontend_permanent_delete_ui_registered"
+      ],
+      "status": "verified"
+    }
+  }
+}

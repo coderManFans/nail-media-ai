@@ -1,4 +1,4 @@
-from nail_media.task_store import TaskStore
+from nail_media.repository.task_store import TaskStore
 
 def test_persistence(tmp_path):
     path=tmp_path/"tasks.sqlite3"

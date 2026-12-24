@@ -2,7 +2,7 @@ import hashlib
 import json
 import sqlite3
 import pytest
-from nail_media.nail_part_review import run
+from nail_media.service.part_review import run
 from test_nail_part_consistency import sample
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def library(tmp_path):
         db.execute("CREATE TABLE crawler_assets(sha256 TEXT,payload TEXT)")
         db.execute("CREATE TABLE image_tags(image_sha TEXT,model TEXT,version TEXT,status TEXT,payload TEXT)")
         db.execute("INSERT INTO crawler_assets VALUES (?,?)",(sha,json.dumps({"path":str(path)})))
-        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?)",(sha,"qwen2.5vl:7b","v2","review",json.dumps(sample().result())))
+        db.execute("INSERT INTO image_tags VALUES (?,?,?,?,?)",(sha,"qwen2.5vl:7b","v2","review",json.dumps(sample(nail_part="foot",description="脚趾展示美甲").result())))
     return tmp_path,path
 
 def valid(path,model):
@@ -30,17 +30,17 @@ def test_integrity_failure_skips_model(library,mode):
     else:
         path.write_bytes(b"corrupt")
     calls=[]
-    assert run(root,analyzer=lambda *a:calls.append(a))["failed"]==1
+    assert run(root,analyzer=lambda *a:calls.append(a),scope="all")["failed"]==1
     assert calls==[]
 
 def test_explicit_retry_and_resume(library):
     root,path=library
     def fail(*args):
         raise TimeoutError()
-    assert run(root,analyzer=fail)["failed"]==1
-    assert run(root,analyzer=valid)["processed"]==0
-    assert run(root,analyzer=valid,retry_failed=True)["review"]==1
-    assert run(root,analyzer=valid,retry_failed=True)["processed"]==0
+    assert run(root,analyzer=fail,scope="all")["failed"]==1
+    assert run(root,analyzer=valid,scope="all")["processed"]==0
+    assert run(root,analyzer=valid,retry_failed=True,scope="all")["review"]==1
+    assert run(root,analyzer=valid,retry_failed=True,scope="all")["processed"]==0
 
 @pytest.mark.parametrize("limit",[0,101])
 def test_review_limit(library,limit):

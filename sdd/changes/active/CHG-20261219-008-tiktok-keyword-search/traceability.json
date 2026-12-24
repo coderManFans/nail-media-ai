@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "COL-BR-006": {
+      "status": "verified",
+      "tests": [
+        "tests/test_tiktok_browser_search.py::test_search_url_encodes_the_keyword",
+        "tests/test_tiktok_browser_search.py::test_extracts_and_dedupes_video_ids",
+        "tests/test_tiktok_browser_search.py::test_search_collects_up_to_the_limit_with_human_pacing",
+        "tests/test_tiktok_browser_search.py::test_captcha_stops_the_crawl_immediately",
+        "tests/test_tiktok_browser_search.py::test_no_results_is_empty_not_success",
+        "tests/test_tiktok_browser_search.py::test_browser_is_always_closed_even_when_scrolling_raises",
+        "tests/test_tiktok_browser_search.py::test_invalid_input_is_rejected",
+        "tests/test_tiktok_task_routing.py::test_keyword_search_feeds_the_existing_download_pipeline",
+        "tests/test_tiktok_task_routing.py::test_risk_control_is_reported_as_a_verification_failure",
+        "tests/test_tiktok_task_routing.py::test_no_results_is_not_a_failure",
+        "tests/test_tiktok_browser_search.py::test_shell_page_is_never_reported_as_a_normal_empty_result",
+        "tests/test_tiktok_task_routing.py::test_shell_page_is_reported_as_a_verification_problem"
+      ]
+    },
+    "COL-BR-007": {
+      "status": "verified",
+      "tests": [
+        "tests/test_tiktok_browser_search.py::test_login_wall_is_reported_not_treated_as_empty",
+        "tests/test_tiktok_browser_search.py::test_login_waiting_detects_the_session_cookie_by_name_only",
+        "tests/test_tiktok_browser_search.py::test_login_returns_success_as_soon_as_the_cookie_appears",
+        "tests/test_tiktok_browser_search.py::test_login_can_be_cancelled",
+        "tests/test_tiktok_task_routing.py::test_login_state_is_checked_before_opening_a_browser",
+        "tests/test_tiktok_task_routing.py::test_link_list_mode_never_opens_the_platform",
+        "tests/test_tiktok_task_routing.py::test_link_list_entry_is_also_a_search_task_for_the_mode_helper",
+        "tests/test_tiktok_task_routing.py::test_search_visit_url_is_recorded_for_the_history_dialog",
+        "tests/test_tiktok_login_wiring.py::test_tiktok_login_is_supported_from_the_api",
+        "tests/test_tiktok_login_wiring.py::test_login_is_not_restarted_when_a_session_already_exists",
+        "tests/test_tiktok_login_wiring.py::test_tiktok_login_does_not_need_a_mediacrawler_script",
+        "tests/test_collection_live_task.py::test_tiktok_keyword_only_task_becomes_live_search",
+        "tests/test_collection_live_task.py::test_tiktok_task_with_link_list_is_accepted",
+        "tests/test_collection_live_task.py::test_tiktok_task_without_keyword_is_rejected",
+        "tests/test_tiktok_session_import.py::test_only_tiktok_whitelisted_live_cookies_are_imported",
+        "tests/test_tiktok_session_import.py::test_jar_is_written_with_owner_only_permissions",
+        "tests/test_tiktok_session_import.py::test_injection_uses_the_collection_profile_only"
+      ]
+    }
+  }
+}

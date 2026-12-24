@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "INTERACT-BR-001": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_normalize_cloud_payload_fills_missing_fields"
+      ],
+      "status": "verified"
+    },
+    "INTERACT-BR-002": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_normalize_cloud_payload_filters_bad_keys"
+      ],
+      "status": "verified"
+    },
+    "INTERACT-BR-003": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_repository_replace_all_clears_stale",
+        "tests/test_interaction_sync.py::test_run_sync_writes_local"
+      ],
+      "status": "verified"
+    },
+    "INTERACT-BR-004": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_scheduler_handle_exists_and_runs",
+        "tests/test_interaction_sync.py::test_scheduler_is_idempotent_lock"
+      ],
+      "status": "verified"
+    },
+    "INTERACT-BR-005": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_get_interactions",
+        "tests/test_interaction_sync.py::test_manual_sync_real_requires_authorization"
+      ],
+      "status": "verified"
+    },
+    "INTERACT-BR-006": {
+      "tests": [
+        "tests/test_interaction_sync.py::test_frontend_interaction_display_registered"
+      ],
+      "status": "verified"
+    }
+  }
+}

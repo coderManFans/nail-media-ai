@@ -1,7 +1,7 @@
 import json
 import sqlite3
-from nail_media.catalog import Catalog
-from nail_media.statistics import statistics
+from nail_media.repository.catalog import Catalog
+from nail_media.repository.statistics import statistics
 
 
 def test_empty_and_post_export(tmp_path):

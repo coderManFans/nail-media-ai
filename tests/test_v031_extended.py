@@ -2,9 +2,9 @@ import json
 import sqlite3
 import pytest
 from PIL import Image
-from nail_media.catalog import Catalog
-from nail_media.icrawler_engine import run_icrawler_task
-from nail_media.collection_provenance import query
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.crawler.icrawler_engine import run_icrawler_task
+from nail_media.repository.collection_provenance import query
 from test_v031_acceptance import workspace, confirm
 
 def task(run="r1"):

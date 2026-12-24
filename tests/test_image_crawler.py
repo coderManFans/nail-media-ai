@@ -1,4 +1,4 @@
-from nail_media.image_crawler import RateLimiter, extract_images
+from nail_media.tool.collectors.image_crawler import RateLimiter, extract_images
 
 def test_extract():
     html='<img src="/a.jpg"><img src="/a.jpg"><img data-src="//example.org/b.png"><img src="data:image/png;base64,abc">'

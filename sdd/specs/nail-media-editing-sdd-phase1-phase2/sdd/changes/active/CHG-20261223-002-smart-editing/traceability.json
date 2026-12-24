@@ -1,0 +1,52 @@
+{
+  "rules": {
+    "EDIT2-BR-001": {
+      "tests": [
+        "tests/test_editing_capabilities.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-002": {
+      "tests": [
+        "tests/test_editing_plan_repo.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-003": {
+      "tests": [
+        "tests/test_editing_skills.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-004": {
+      "tests": [
+        "tests/test_editing_planner.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-005": {
+      "tests": [
+        "tests/test_editing_smart_tools.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-006": {
+      "tests": [
+        "tests/test_editing_ai_review.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-007": {
+      "tests": [
+        "tests/test_editing_plan_api.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT2-BR-008": {
+      "tests": [
+        "tests/test_editing_ai_regression.py"
+      ],
+      "status": "planned"
+    }
+  }
+}

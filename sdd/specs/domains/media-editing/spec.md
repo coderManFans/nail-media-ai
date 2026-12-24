@@ -1,0 +1,39 @@
+# media-editing
+状态：DRAFT / 第一期规则已注册（实现中，未验收）
+目标范围：美甲素材加工（原图 → 派生成品 → 人工审核 → 受控发布）。默认关闭，不影响既有采集、打标、V3 识别与互动同步。
+当前实现线索见索引；存在代码不等于验收通过。规则下的测试节点是已验证的执行证据，规则状态随证据更新，未列证据的条款视为未验收。
+
+变更集：`sdd/changes/active/CHG-20261223-001-media-editing`（第一期 E01–E09）；
+`CHG-20261223-004-editing-extra-tools`（第一期扩展：去水印与背景虚化 E10–E11）；
+`CHG-20261223-005-editing-text-removal`（第一期扩展：去除图片文字 E12）；
+`CHG-20261223-006-approved-derivatives-list`（素材列表只读筛选已批准成品 E13）；
+`CHG-20261223-007-media-view-toggle`（素材列表列表/卡片视图切换与互斥展示 E14）。
+编号约定：沿用随包原始编号 `EDIT1-BR-00n`（第一期）与 `EDIT2-BR-00n`（第二期，未注册）。
+原 validator 的规则 ID 正则 `^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b` 不接受首段含数字；
+经用户 2026-12-23 决策"保留原编号"，已把 `sdd/scripts/validate.py` 的两处正则扩展为
+`[A-Z][A-Z0-9]*-[A-Z]+-\d{3}`（向后兼容全部既有规则 ID）。
+
+## 稳定规则（第一期）
+- EDIT1-BR-001 注册 media-editing 领域、规则与变更集，记录实际 HEAD、现有 HTTP 操作、数据库结构与测试基线；基线可重复校验，既有操作不得因本期改动消失。
+  - 证据：`tests/test_editing_baseline.py::test_domain_and_rules_are_registered_in_index`、
+    `tests/test_editing_baseline.py::test_existing_http_operations_are_all_still_registered`
+- EDIT1-BR-002 迁移与仓储：迁移前备份、单事务、可重复执行、版本分配互斥、claim fence 与分页查询。
+- EDIT1-BR-003 工具与 schema：实现统一工具协议，校验参数边界、EXIF 方向、输出哈希；可选依赖缺失时明确拒绝而非降级伪造。
+- EDIT1-BR-004 超分 adapter：本地模型能力探测、真实 smoke、资源限制；模型不可用时以 `MODEL_UNAVAILABLE` 阻断。
+- EDIT1-BR-005 任务运行时：复用生产锁、持久 claim、协作式取消、过期租约恢复、失败分类重试上限、派生文件原子提交。
+- EDIT1-BR-006 API 与审核：注册 `/api/editing` 路由，写保护、审核状态机、派生图读取隔离、更新 HTTP 契约基线。
+- EDIT1-BR-007 发布与删除兼容：以原图 sha 为稳定身份，发布 journal、锁、dry-run 预演、回滚与删除保护。
+- EDIT1-BR-008 工作台：编辑、原图/成品对比、任务进度、人工审核与发布预演界面。
+- EDIT1-BR-009 验收与交付：默认关闭开关，既有测试回归、真实模型实测、用户真机验收与 PR。
+
+- EDIT1-BR-010 去水印工具：`watermark_removal` 注册进工具契约与工作台；auto 模式用本机 Vision OCR 定位水印关键词/边缘短文字并用 OpenCV Telea 修复，region 模式修复手动像素区域；无匹配 SKIPPED，区域过大或越界拒绝，OCR 不可用明确 MODEL_UNAVAILABLE；不改原图、不伪造成功。
+- EDIT1-BR-011 背景虚化工具：`background_blur` 注册进工具契约与工作台；用本机 Vision 前景遮罩保持主体清晰、背景高斯虚化（强度/边缘过渡可调）；无主体或全图主体 SKIPPED，系统不支持遮罩时 MODEL_UNAVAILABLE；不改尺寸、不静默降级。
+
+- EDIT1-BR-012 去除图片文字工具：`text_removal` 注册进工具契约与工作台；auto 模式用本机 Vision OCR 删除全部达到置信度阈值的文字框（含教程字幕/文案，区别于去水印的仅关键词策略），region 模式修复手动像素区域；无文字 SKIPPED，区域过大/越界拒绝，OCR 不可用明确 MODEL_UNAVAILABLE；不改原图、不伪造成功。
+
+- EDIT1-BR-013 素材列表筛选已批准成品：素材管理可切换「原始素材 / 加工成品（仅 feature flag 开启时）」；加工成品视图只读列出 `review_status=APPROVED` 的成品（不复制原图、不改工作 ID、不发布云端），展示中文结构化字段并提供原图/成品对比；后端 `GET /api/editing/derivatives` 只读分页，支持 review_status/source_sha 过滤与参数校验，功能关闭返回 503。
+
+- EDIT1-BR-014 素材列表视图切换：素材管理同一时刻只渲染列表或卡片中的一种；工具栏提供「切换为卡片视图 / 切换为列表视图」按钮，原始素材与加工成品两个范围都支持，默认列表；卡片模式不显示依赖勾选的云端批量操作条，点击卡片可打开素材详情/加工成品对比；智能检索页保持卡片视图；不改变数据、接口与既有操作逻辑。
+
+## 第二期（未注册，勿实施）
+- 第二期 `EDIT2-BR-001`–`EDIT2-BR-008`（智能编辑）在第一期验收并获人工批准后才注册与实施。

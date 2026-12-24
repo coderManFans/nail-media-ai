@@ -2,8 +2,8 @@ import fcntl
 import subprocess
 import sys
 import pytest
-from nail_media.production_lock import production_lock
-from nail_media import collection_admin
+from nail_media.common.production_lock import production_lock
+from nail_media.task import collection_admin
 
 def test_direct_collection_cannot_enter_busy_root(tmp_path):
     with production_lock(tmp_path):
@@ -25,7 +25,7 @@ def test_wrong_inherited_file_rejected(tmp_path):
                 pass
 
 def test_other_process_cannot_acquire(tmp_path):
-    code = "from nail_media.production_lock import production_lock; import sys;\ntry:\n with production_lock(sys.argv[1]): pass\nexcept BlockingIOError: sys.exit(7)"
+    code = "from nail_media.common.production_lock import production_lock; import sys;\ntry:\n with production_lock(sys.argv[1]): pass\nexcept BlockingIOError: sys.exit(7)"
     with production_lock(tmp_path):
         assert subprocess.run([sys.executable,"-c",code,str(tmp_path)],timeout=10).returncode == 7
     assert subprocess.run([sys.executable,"-c",code,str(tmp_path)],timeout=10).returncode == 0

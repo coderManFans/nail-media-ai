@@ -3,3 +3,4 @@ __pycache__/
 .env
 runtime/
 .pytest_cache/
+runtime/media-library/tiktok-session.json

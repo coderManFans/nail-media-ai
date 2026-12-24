@@ -1,0 +1,92 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "nail_shape": {
+      "enum": [
+        "短圆甲",
+        "圆甲",
+        "杏仁甲",
+        "方甲",
+        "方圆甲",
+        "尖甲",
+        "棺材甲",
+        "未知"
+      ],
+      "title": "Nail Shape",
+      "type": "string"
+    },
+    "nail_length": {
+      "enum": [
+        "短甲",
+        "中长甲",
+        "长甲",
+        "未知"
+      ],
+      "title": "Nail Length",
+      "type": "string"
+    },
+    "shape_evidence": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Shape Evidence",
+      "type": "string"
+    },
+    "length_evidence": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Length Evidence",
+      "type": "string"
+    },
+    "ratio": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ratio"
+    },
+    "visible_nails": {
+      "default": 0,
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Visible Nails",
+      "type": "integer"
+    },
+    "measurement_status": {
+      "default": "unavailable",
+      "enum": [
+        "measured",
+        "unavailable"
+      ],
+      "title": "Measurement Status",
+      "type": "string"
+    },
+    "review_reasons": {
+      "items": {
+        "enum": [
+          "SINGLE_NAIL",
+          "MIXED",
+          "SHAPE_UNCERTAIN",
+          "LENGTH_UNCERTAIN",
+          "MEASUREMENT_UNAVAILABLE",
+          "NON_FINISHED"
+        ],
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Review Reasons",
+      "type": "array"
+    }
+  },
+  "required": [
+    "nail_shape",
+    "nail_length"
+  ],
+  "title": "NailRecognitionOutput",
+  "type": "object"
+}

@@ -3,7 +3,7 @@ import pytest
 import httpx
 from PIL import Image
 from pydantic import ValidationError
-from nail_media.nail_part_review import parse_part, analyze_part
+from nail_media.service.part_review import parse_part, analyze_part
 
 @pytest.mark.parametrize("part,evidence,confidence,expected",[
     ("手部",["手掌","手指"],"95%","hand"),

@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261221-002-cloud-upload-ui",
+  "title": "工作台新增云端上传菜单页（可视化操作 COS 上传）",
+  "status": "implementing",
+  "base_commit": "a481f2864aaa15fa0e84e37a1bbefa564702c137",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "CLOUD-BR-001",
+    "CLOUD-BR-002",
+    "CLOUD-BR-003",
+    "CLOUD-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "在工作台左侧菜单新增「云端上传」页，可视化展示合格图数量、凭证配置状态、dry-run 预览与上传结果（已传/跳过/失败）。后端提供 GET /api/cloud/status（只读、不泄露密钥）与 POST /api/cloud/upload（需写保护+显式授权确认+limit 限制），复用 CHG-001 的 export_manifest 与 cos_uploader。不含真实云上传（环境未开通、无凭证），不含小程序端改造。"
+}

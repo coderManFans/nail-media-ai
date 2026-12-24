@@ -16,7 +16,8 @@ NAIL_MEDIA_ENABLE_WRITES=1 uvicorn nail_media.api:app --host 127.0.0.1 --port 80
 
 ```bash
 cd frontend
-npm install
+node -v          # 需要 >= 22（.nvmrc 写的是 22，与 frontend/Dockerfile 的 node:22-alpine 一致）
+npm ci           # 用 package-lock.json 精确安装，不要用 npm install
 npm run build
 npm run dev
 ```

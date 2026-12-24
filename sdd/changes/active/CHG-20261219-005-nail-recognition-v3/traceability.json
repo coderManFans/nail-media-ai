@@ -1,0 +1,75 @@
+{
+  "rules": {
+    "REC-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_non_finished_cannot_carry_class",
+        "tests/test_recognition_api.py::test_queue_lists_unknown_runs_with_labels_not_raw_codes"
+      ]
+    },
+    "REC-BR-002": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_shape_evidence_must_be_contour"
+      ]
+    },
+    "REC-BR-003": {
+      "status": "partial",
+      "tests": [
+        "tests/test_recognition_output.py::test_single_nail_must_be_marked",
+        "tests/test_recognition_output.py::test_mixed_evidence_cannot_be_single_class",
+        "tests/test_recognition_api.py::test_queue_lists_unknown_runs_with_labels_not_raw_codes"
+      ]
+    },
+    "REC-BR-004": {
+      "status": "verified",
+      "tests": [
+        "tests/test_recognition_output.py::test_measurement_consistency",
+        "tests/test_recognition_output.py::test_length_ratio_working_thresholds",
+        "tests/test_vision_geometry.py::test_unmeasurable_cases_return_reason",
+        "tests/test_vision_geometry.py::test_ratio_matches_definition",
+        "tests/test_recognition_measurement.py::test_model_supplied_ratio_is_never_trusted",
+        "tests/test_recognition_measurement.py::test_reliable_keypoints_produce_a_real_measurement",
+        "tests/test_recognition_measurement.py::test_measured_ratio_overrides_a_wrong_model_claim",
+        "tests/test_recognition_measurement.py::test_ambiguous_orientation_refuses_to_measure_instead_of_guessing",
+        "tests/test_recognition_measurement.py::test_detector_failure_is_reported_not_swallowed",
+        "tests/test_recognition_measurement.py::test_missing_smile_line_is_a_stable_reason",
+        "tests/test_recognition_measurement.py::test_detector_is_off_unless_explicitly_enabled",
+        "tests/test_recognition_measurement.py::test_out_of_bound_keypoints_are_unmeasurable"
+      ],
+      "evidence": [
+        "evidence/n05-n06-geometry-and-service.md"
+      ]
+    },
+    "REC-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_skill_loader.py::test_loads_and_exposes_resources",
+        "tests/test_recognition_multi_image.py::test_supported_model_receives_the_references",
+        "tests/test_recognition_multi_image.py::test_unsupported_model_degrades_to_text_rules_and_records_why",
+        "tests/test_recognition_multi_image.py::test_no_references_means_no_degradation_flag",
+        "tests/test_recognition_multi_image.py::test_reference_count_is_capped",
+        "tests/test_recognition_multi_image.py::test_default_registry_rejects_unknown_models"
+      ],
+      "evidence": [
+        "evidence/n03-skill-multi-image.md"
+      ]
+    },
+    "REC-BR-006": {
+      "status": "partial",
+      "tests": [
+        "tests/test_skill_loader.py::test_tampered_file_is_rejected",
+        "tests/test_skill_loader.py::test_version_mismatch_and_missing_manifest",
+        "tests/test_recognition_service.py::test_missing_skill_fails_loudly_without_fallback"
+      ]
+    },
+    "REC-BR-007": {
+      "status": "partial",
+      "tests": [
+        "tests/test_vision_dataset_export.py::test_export_writes_blank_labels_and_separate_predictions",
+        "tests/test_vision_annotation_stats.py::test_preview_file_is_blind",
+        "tests/test_recognition_service.py::test_service_never_writes_image_tags"
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "ASSETCLOUD-BR-001": {
+      "tests": [
+        "tests/test_asset_cloud_actions.py::test_upload_with_shas_only_uploads_selected",
+        "tests/test_asset_cloud_actions.py::test_upload_without_shas_keeps_full_list"
+      ],
+      "status": "verified"
+    },
+    "ASSETCLOUD-BR-002": {
+      "tests": [
+        "tests/test_asset_cloud_actions.py::test_run_delete_assets_real_writes_both_sides",
+        "tests/test_asset_cloud_actions.py::test_delete_assets_real"
+      ],
+      "status": "verified"
+    },
+    "ASSETCLOUD-BR-003": {
+      "tests": [
+        "tests/test_asset_cloud_actions.py::test_delete_assets_dry_run_no_write",
+        "tests/test_asset_cloud_actions.py::test_delete_assets_requires_authorization"
+      ],
+      "status": "verified"
+    },
+    "ASSETCLOUD-BR-004": {
+      "tests": [
+        "tests/test_asset_cloud_actions.py::test_frontend_cloud_actions_registered",
+        "tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend"
+      ],
+      "status": "verified"
+    }
+  }
+}

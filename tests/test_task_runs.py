@@ -1,6 +1,6 @@
 import pytest
-from nail_media.task_runs import TaskRuns
-from nail_media.production_lock import production_lock
+from nail_media.repository.task_runs import TaskRuns
+from nail_media.common.production_lock import production_lock
 
 def test_history_survives_restart(tmp_path):
     runs = TaskRuns(tmp_path)

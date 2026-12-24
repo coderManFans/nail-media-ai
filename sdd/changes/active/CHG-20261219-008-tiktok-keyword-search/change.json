@@ -1,0 +1,17 @@
+{
+  "id": "CHG-20261219-008-tiktok-keyword-search",
+  "title": "TikTok 关键词搜索（真实浏览器会话，不逆向签名）",
+  "status": "verifying",
+  "base_commit": "4bd125b8f821c4d9ae7dbff7f4ca9647fa084145",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "collection"
+  ],
+  "affected_rules": [
+    "COL-BR-006",
+    "COL-BR-007"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "真实运行验证：TikTok 关键词 \"nail art\" → 搜索 3 条 → 下载 3 条 → 抽帧/聚类/打标；沿用既有下载与打标链路；风控信号与登录墙都不会被报成\"没有新增素材\""
+}

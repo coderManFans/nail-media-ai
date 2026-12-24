@@ -2,9 +2,10 @@ import json
 import fcntl
 from unittest.mock import Mock
 import pytest
-from nail_media import collection_admin as admin, collection_scheduler as scheduler
-from nail_media.task_store import TaskStore
-from nail_media.local_jobs import Jobs
+from nail_media.task import collection_admin as admin
+from nail_media.task import collection_scheduler as scheduler
+from nail_media.repository.task_store import TaskStore
+from nail_media.task.local_jobs import Jobs
 
 @pytest.fixture
 def task(tmp_path, monkeypatch):
@@ -49,7 +50,7 @@ def test_retry_exhaustion(tmp_path,task,monkeypatch):
     assert not history(tmp_path)[-1]["retry_scheduled"]
 
 def test_processing_failure_does_not_recollect(tmp_path,task,monkeypatch):
-    from nail_media import postprocess
+    from nail_media.task import postprocess
     execute=Mock(return_value={"status":"success"})
     monkeypatch.setattr(admin,"execute",execute)
     monkeypatch.setattr(postprocess,"run",lambda *_, **kwargs:[{"stage":"index","status":"failed"}])
@@ -78,7 +79,7 @@ def test_scheduler_recovers_and_filters(tmp_path,task,monkeypatch):
     assert scheduler.tick("unused",cycle=cycle)["interrupted"]==1
 
 def test_cancel_never_uses_historical_pid(tmp_path,monkeypatch):
-    from nail_media import local_jobs
+    from nail_media.task import local_jobs
     kill=Mock()
     monkeypatch.setattr(local_jobs.os,"killpg",kill)
     (tmp_path/"local-job.json").write_text(json.dumps({"pid":123}))
@@ -87,7 +88,7 @@ def test_cancel_never_uses_historical_pid(tmp_path,monkeypatch):
     kill.assert_not_called()
 
 def test_cancel_owned_process(tmp_path,monkeypatch):
-    from nail_media import local_jobs
+    from nail_media.task import local_jobs
     kill=Mock()
     monkeypatch.setattr(local_jobs.os,"killpg",kill)
     jobs=Jobs(tmp_path)
@@ -98,6 +99,52 @@ def test_cancel_owned_process(tmp_path,monkeypatch):
     jobs.process.poll.return_value=-15
     assert jobs.status()["state"]=="cancelled"
 
-def test_collection_requires_authorization(tmp_path):
-    with pytest.raises(PermissionError):
-        Jobs(tmp_path).start("collection",2,False,"test")
+def test_collection_requires_a_task_id_not_an_authorization_flag(tmp_path):
+    """采集前置条件是平台登录态（接口层校验），后台作业只要求给出任务编号。"""
+    with pytest.raises(ValueError):
+        Jobs(tmp_path).start("collection", 2, False, None)
+
+
+def test_job_status_recovers_after_backend_restart(tmp_path, monkeypatch):
+    """接口重启后进程句柄丢失：不能永远显示"unknown"，要按采集历史给结论。"""
+    from nail_media.task.local_jobs import Jobs
+    root = tmp_path / "library"
+    root.mkdir()
+    (root / "local-job.json").write_text(json.dumps(
+        {"kind": "collection", "task_id": "xhs", "pid": 999999, "started": 1000.0}), encoding="utf-8")
+    jobs = Jobs(root)
+    monkeypatch.setattr(Jobs, "pid_alive", staticmethod(lambda pid: False))
+
+    assert jobs.status()["state"] == "ended"             # 还没有历史 → 不猜成功
+
+    (root / "collection-history.jsonl").write_text("\n".join(json.dumps(event) for event in (
+        {"id": "xhs", "status": "success", "started": 990.0},       # 上一次运行，忽略
+        {"id": "xhs", "status": "failed", "started": 1000.5},       # 本次运行
+    )) + "\n", encoding="utf-8")
+    assert jobs.status()["state"] == "failed"
+
+    (root / "collection-history.jsonl").write_text(json.dumps(
+        {"id": "xhs", "status": "success", "started": 1001.0}) + "\n", encoding="utf-8")
+    assert jobs.status()["state"] == "success"
+
+
+def test_job_status_keeps_running_while_process_is_alive(tmp_path, monkeypatch):
+    from nail_media.task.local_jobs import Jobs
+    root = tmp_path / "library"
+    root.mkdir()
+    (root / "local-job.json").write_text(json.dumps(
+        {"kind": "collection", "task_id": "xhs", "pid": 4321, "started": 1000.0}), encoding="utf-8")
+    monkeypatch.setattr(Jobs, "pid_alive", staticmethod(lambda pid: True))
+    assert Jobs(root).status()["state"] == "running"
+
+
+def test_zombie_pid_is_not_alive():
+    """已退出但未回收的进程不能再算"运行中"（macOS 上 os.kill 对僵尸仍返回成功）。"""
+    import subprocess
+    from nail_media.task.local_jobs import Jobs
+    proc = subprocess.Popen(["true"])
+    try:
+        proc.wait()
+        assert Jobs.pid_alive(proc.pid) is False
+    finally:
+        proc.wait()

@@ -1,0 +1,130 @@
+{
+  "db": "runtime/media-library/catalog.sqlite3",
+  "stale": 20,
+  "deleted": 20,
+  "applied": true,
+  "keys": [
+    [
+      "1c17e1e7df73e648560f653c888dfb7d9aa458439d2d403a412fa0562a3e35a2",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 09:18:34"
+    ],
+    [
+      "1c7b3f2082ab42eff47bd0c55a66ea569a6456111faf17df1ebbbb1343c95369",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 09:18:37"
+    ],
+    [
+      "2815a2c57babd3337b0cd122d4515392295a401ac6e4e2fe13420b28c12b7e65",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 09:18:40"
+    ],
+    [
+      "2878ec4c5a4a58585996a5e0b22dabd55d9379d82ca77e1689c1646970cfd662",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 09:18:42"
+    ],
+    [
+      "35f778333baa1dbfacd7816702ed240574d6801dfdbe931a17e5d06d45e6caa1",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 09:18:50"
+    ],
+    [
+      "0b4adfe1928b68f0579022c0993fa11186fb9ce0c15f4c5e7259570c5516c115",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:27:32"
+    ],
+    [
+      "0c2a73b8f8666888990da13750969537649358ff033fc8db3ac4a7c0108b1ea7",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:27:41"
+    ],
+    [
+      "0dd3850c3bab3c42260885404619f4eb377783aaa088b27767aeb06ceecc3361",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:27:50"
+    ],
+    [
+      "0e1ea46d8e1ef1c6768c0a25a0efe0bd012fd8f9d126c6dcd3001f49f071b3c9",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:27:58"
+    ],
+    [
+      "1010c7c92d773d6c8f121fee75d60f29979dcb317227ab011bc4f783c74e679d",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:08"
+    ],
+    [
+      "14b03247da227d34b2a5e2005a8bd866ce0eabc09d03bd65da6844b252665f20",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:22"
+    ],
+    [
+      "1621471318fbf6708f1520ad8190d71eb60f11ecfe2cc71b834697b1eafd8005",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:31"
+    ],
+    [
+      "1806a552d20ef0334c112ff2d96160aef735787737f1efa8380b5befdb30d57f",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:41"
+    ],
+    [
+      "187afa13ef096955393f3df1e8126f2e376d11eacbf941a7528c940a9be5e56c",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:48"
+    ],
+    [
+      "192166d3b2b7ad2a0c2c23edcef60de4d1f5f4a50696dd25743152d4e998a00e",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:28:57"
+    ],
+    [
+      "192ffceb69f3090fbd11b9dc96d48a2dcec89e02ef9c390f46ef0d745033c667",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:29:08"
+    ],
+    [
+      "19d7d17bee5373d5ea39b2f2f76cc0b00fd213dfdfb20583770c917b9e638412",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:29:17"
+    ],
+    [
+      "1a0ae6f483e7adcd58912723a47ad7f3b4021c1d3717c4feef0f25044201c60e",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:29:25"
+    ],
+    [
+      "1a3dcb53795739c6ac9bd41891243bd6eebeb69cde14517ede730ae6fa8c11d0",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:29:35"
+    ],
+    [
+      "1ad86601b2f36062ad1bccbc03764458ed8ddf2a33e2643e243a84cba41276d4",
+      "qwen2.5vl:7b",
+      "qwen2.5vl:7b",
+      "2026-12-08 14:29:45"
+    ]
+  ],
+  "backup": "runtime/media-library/backups/pre-purge-candidates-20261219T162147/catalog.sqlite3",
+  "remaining": 12
+}

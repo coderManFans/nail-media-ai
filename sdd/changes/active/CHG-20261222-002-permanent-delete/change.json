@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261222-002-permanent-delete",
+  "title": "工作台删除标记同步与永久删除",
+  "status": "verified",
+  "base_commit": "b609382a89f81c4c299f77e8efa70d8bdd54701d",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "PERMDEL-BR-001",
+    "PERMDEL-BR-002",
+    "PERMDEL-BR-003",
+    "PERMDEL-BR-004"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "把工作台删除与小程序后台删除统一为一套生命周期：工作台删除即永久删除（受控删云端对象 + 从权威源剔除并重发 works.json，小程序下次启动下架、免提审）；小程序后台删除先由云函数删云端图/下架/写 meta/deleted_marks.json（软删除标记），工作台拉取标记并把权威源中仍存在的作品标为待永久删除，美甲师确认后永久删除（剔除权威源、重发 works.json、清理云端残留对象、消费标记）。新增 GET /api/cloud/deleted-marks 与 POST /api/cloud/permanent-delete，均受 dry-run 与显式授权闸门约束；前端 CloudUpload.vue 增加标记展示与永久删除入口，含二次确认与结构化结果。不含真实云端删除/发布（需显式授权），不含小程序端实际删除逻辑改动。"
+}
