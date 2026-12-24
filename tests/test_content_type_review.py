@@ -384,3 +384,23 @@ def test_deleted_marked_assets_excluded_from_upload_manifest(tmp_path):
                     (SHA_A, 1.0, "deleted"))
     rows = load_manifest_rows(str(db), str(images))
     assert [row["sha256"] for row in rows] == [SHA_D]
+
+
+def test_finished_with_tutorial_caption_is_corrected_to_process():
+    from nail_media.model.tag_schema import TagsV2
+
+    raw = payload()
+    for key in ("need_review", "review_reasons", "recommendation_eligible", "text_source"):
+        raw.pop(key, None)
+    raw.update(text="#紫色渐变猫眼教程 30S速通 划重点！！",
+               description="手指上涂有紫色渐变猫眼美甲，展示完成效果")
+    result = TagsV2.model_validate(raw).result()
+    assert result["content_type"] == "process"
+    assert result["content_type_original"] == "finished"
+    assert result["content_type_source"] == "evidence_correction"
+    assert "content_type_process_evidence" in result["review_reasons"]
+    assert result["need_review"] is True
+    assert result["recommendation_eligible"] is False
+    assert strong_process_cues("今天是简易版飘带星星猫眼教程")
+    assert strong_process_cues("#紫色渐变猫眼教程 30S速通 划重点！！")
+    assert strong_process_cues("手把手教你做猫眼")

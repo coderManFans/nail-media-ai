@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "TAG-BR-008": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_finished_with_tutorial_caption_is_corrected_to_process"
+      ]
+    }
+  }
+}

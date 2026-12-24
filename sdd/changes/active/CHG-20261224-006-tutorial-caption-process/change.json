@@ -1,0 +1,12 @@
+{
+  "id": "CHG-20261224-006-tutorial-caption-process",
+  "title": "教程/步骤字幕自动判为制作过程并全库重跑",
+  "status": "verifying",
+  "base_commit": "8434a57f1209b06cc1e43883701d93316dc063a4",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": ["ai-tagging"],
+  "affected_rules": ["TAG-BR-008"],
+  "verification": "PASS",
+  "acceptance_scope": "OCR 图片文字/描述/视觉依据出现「教程、速通、划重点、手把手、教你、教学、步骤、第X步」等教程字幕线索时，即使模型初判 finished 也必须自动纠偏为 process 并保留原值与复核原因；随后对 runtime/media-library 全部素材重跑打标、人脸检测与过程复核，保护人工标签。"
+}

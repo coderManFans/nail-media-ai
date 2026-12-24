@@ -78,3 +78,8 @@
     `tests/test_content_type_review.py::test_strong_process_cues_requires_explicit_process_evidence`、
     `tests/test_content_type_review.py::test_backfill_auto_corrects_only_determinable_unqualified_ai_tags`、
     `tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract`
+- TAG-BR-008 教程/步骤字幕强制判为制作过程：
+  - 图片文字（OCR）、描述或视觉依据出现「教程、速通、划重点、手把手、教你、教学、步骤、第X步」
+    等教程/步骤字幕线索时，即使模型初判 `finished`，也必须自动纠偏为 `process`，保留原值、来源与复核原因，
+    不得提升推荐资格；打标后对全库重跑时必须同时保留人工标签优先。
+  - 证据（草案）：`tests/test_content_type_review.py::test_finished_with_tutorial_caption_is_corrected_to_process`
