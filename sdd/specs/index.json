@@ -39,6 +39,7 @@
         "nail_media/service/cloud/export_manifest.py",
         "nail_media/service/cloud/works_manifest.py",
         "scripts/publish_works.py",
+        "scripts/delete_non_finished_from_cloud.py",
         "nail_media/api/routers/content_type_review.py",
         "frontend/src/components/recognition/ContentTypeReview.vue",
         "frontend/src/api/contentTypeReview.ts"
@@ -47,7 +48,8 @@
         "tests/test_catalog.py",
         "tests/test_video_assets.py",
         "tests/test_content_type_and_upload_gate.py",
-        "tests/test_content_type_review.py"
+        "tests/test_content_type_review.py",
+        "tests/test_delete_non_finished_cloud.py"
       ]
     },
     "image-processing": {

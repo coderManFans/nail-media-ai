@@ -42,6 +42,17 @@
   - 证据（草案）：`tests/test_content_type_review.py::test_qualify_image_excludes_face`、
     `tests/test_content_type_review.py::test_deleted_marked_assets_excluded_from_upload_manifest`、
     `tests/test_content_type_review.py::test_review_writes_manual_tags_and_updates_cloud_eligibility`
+- COS-BR-007 云端非美甲成品图片清理：脚本 `scripts/delete_non_finished_from_cloud.py` 对比本地
+  catalog 的有效内容类型（manual_tags 优先于 AI 标签）与云端 `nails/` 原图对象，只保留
+  `content_type=finished` 的云端图片；`process`/`product`/`unrelated`/`unknown` 以及缺少标签的本地素材
+  对应的云端原图列入删除候选。脚本只匹配 `<prefix>/<64位sha>.<ext>` 原图 key，跳过 `nails/derivatives/`
+  成品与其它前缀；云端存在但本地找不到对应素材的对象不删除并单独统计；dry-run 不调用删除接口，
+  真实删除必须显式 `--confirm-authorized` 且凭证只从环境变量读取，失败按上限重试并报告。
+  - 证据（草案）：`tests/test_delete_non_finished_cloud.py::test_load_local_content_types_manual_priority_and_missing`、
+    `tests/test_delete_non_finished_cloud.py::test_select_non_finished_keys_skips_finished_derivatives_and_remote_only`、
+    `tests/test_delete_non_finished_cloud.py::test_main_dry_run_lists_and_never_deletes`、
+    `tests/test_delete_non_finished_cloud.py::test_main_real_delete_requires_authorization_and_deletes_only_candidates`、
+    `tests/test_delete_non_finished_cloud.py::test_main_limit_and_failure_reporting`
 - CLOUD-BR-001 云端上传状态接口只返回凭证是否配置与合格图数量，响应中不得出现任何密钥值。
   - 证据（草案）：`tests/test_cloud_router.py::test_status_reports_configured_without_leaking_secrets`
 - CLOUD-BR-002 真实上传必须经写保护且带显式授权确认，否则拒绝；dry-run 不受授权限制且不联网。

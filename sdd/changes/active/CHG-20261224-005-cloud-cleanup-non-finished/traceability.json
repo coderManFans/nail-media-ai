@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "COS-BR-007": {
+      "status": "verified",
+      "tests": [
+        "tests/test_delete_non_finished_cloud.py::test_load_local_content_types_manual_priority_and_missing",
+        "tests/test_delete_non_finished_cloud.py::test_select_non_finished_keys_skips_finished_derivatives_and_remote_only",
+        "tests/test_delete_non_finished_cloud.py::test_main_dry_run_lists_and_never_deletes",
+        "tests/test_delete_non_finished_cloud.py::test_main_real_delete_requires_authorization_and_deletes_only_candidates",
+        "tests/test_delete_non_finished_cloud.py::test_main_limit_and_failure_reporting"
+      ]
+    }
+  }
+}
