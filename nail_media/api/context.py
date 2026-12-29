@@ -33,7 +33,7 @@ def allowed_origins() -> tuple[str, ...]:
 
 
 def demo_mode() -> bool:
-    """DEPLOY-BR-004：演示模式默认关闭真实采集与云端写入。"""
+    """DEPLOY-BR-004：演示模式关闭云端写入与外部互动同步（采集/打标等本地流程可用）。"""
     return os.environ.get(ENV_DEMO_MODE) == '1'
 
 
@@ -68,7 +68,7 @@ class ApiContext:
             raise HTTPException(403, 'Local writes disabled or invalid origin')
 
     def block_in_demo(self, action: str) -> None:
-        """演示模式下禁用真实采集 / 云端写入等外部副作用入口。"""
+        """演示模式下禁用云端写入 / 互动同步等外部副作用入口。"""
         if demo_mode():
             raise HTTPException(403, f"演示模式已禁用{action}：仅使用本地演示数据，不开启真实采集与云端写入")
 

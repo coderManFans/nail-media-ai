@@ -1,7 +1,7 @@
 # Docker 演示部署与验收入口（D01–D07）
 
 变更集：`sdd/changes/active/CHG-20261229-001-docker-demo-deploy`、`sdd/changes/active/CHG-20261229-002-crossplatform-vision`。
-验收统一在 Docker 环境执行，默认不触碰本机 `runtime/media-library`、不开启真实采集与 COS。
+验收统一在 Docker 环境执行，默认不触碰本机 `runtime/media-library`、不开启 COS 云端写入。
 
 ## 一键启动（D05）
 
@@ -83,7 +83,8 @@ NAIL_MEDIA_OLLAMA_URL=http://192.168.1.10:11434 docker compose --profile demo up
 
 ## 运行隔离（D04）
 
-- `NAIL_MEDIA_DEMO_MODE=1` 时禁用：真实采集任务与生产流水线、采集任务配置修改、采集调度、平台扫码登录、COS 上传/删除/永久删除、云端互动数据同步（返回 403 中文原因）。
+- `NAIL_MEDIA_DEMO_MODE=1` 时禁用：COS 上传/删除/永久删除、云端互动数据同步（返回 403 中文原因）。
+- 真实采集任务与生产流水线、采集任务配置修改、采集调度、平台扫码登录在演示模式下可用（仅依赖演示数据卷，不注入云端凭证）。
 - 交互定时同步由 `NAIL_MEDIA_DISABLE_SCHEDULER=1` 关闭；素材加工开关 `NAIL_MEDIA_EDITING_ENABLED=0` 默认关闭。
 - 写保护保持开启（`NAIL_MEDIA_ENABLE_WRITES=1` + Origin 白名单），仅允许本地人工审核/标签编辑。
 - 镜像不打包 Cookie、账号、COS 密钥：`.dockerignore` 排除 `runtime/`、`logs/`、`.env*`、`*cookie*`、`*tiktok-session*`、密钥证书与归档；compose 不注入任何云端凭证。

@@ -179,15 +179,21 @@ def main() -> int:
         detail = body.get("detail", "") if isinstance(body, dict) else str(body)
         check.record("D06-6 语义检索", None, f"模型不可用（HTTP {code}：{detail}）")
 
-    # 7. 演示模式隔离
+    # 7. 演示模式隔离：仅云端写入/互动同步被隔离；采集配置与任务可用
     blocked = [
-        ("真实采集任务", check.request("POST", "/api/jobs", {"kind": "collection", "limit": 1, "task_id": "demo"})),
         ("COS 上传", check.request("POST", "/api/cloud/upload", {"dry_run": False, "confirm_authorized": True, "limit": 1})),
         ("云端互动同步", check.request("POST", "/api/interactions/sync", {"dry_run": True})),
     ]
     isolation = all(code == 403 and "演示模式" in str(body) for _, (code, body) in blocked)
-    check.record("D04 运行隔离（采集/COS/云同步 403）", isolation,
-                 "; ".join(f"{name}=HTTP {code}" for name, (code, _body) in blocked))
+    _, tasks = check.request("GET", "/api/collection", origin=False)
+    editable = [{"id": t["id"], "keyword": t["keyword"], "limit": t["limit"],
+                 "interval_hours": t["interval_hours"], "enabled": t["enabled"]}
+                for t in (tasks if isinstance(tasks, list) else [])]
+    save_code, save_body = check.request("PUT", "/api/collection", editable)
+    collection_ok = save_code == 200 and not (isinstance(save_body, dict) and "演示模式" in str(save_body))
+    check.record("D04 运行隔离（COS/云同步 403，采集配置可用）", isolation and collection_ok,
+                 "; ".join(f"{name}=HTTP {code}" for name, (code, _body) in blocked)
+                 + f"; PUT /api/collection=HTTP {save_code}")
 
     # 8. 关闭重启数据不丢
     if args.restart:

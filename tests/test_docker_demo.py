@@ -267,18 +267,14 @@ def test_d03_semantic_search_unavailable_returns_actionable_503(monkeypatch, tmp
 
 # --------------------------------------------------------------------------- DEPLOY-BR-004 运行隔离
 
-def test_d04_demo_mode_blocks_collection_and_cloud_writes(monkeypatch, tmp_path):
+def test_d04_demo_mode_blocks_cloud_writes_but_allows_collection(monkeypatch, tmp_path):
     root = seed_root(tmp_path, count=1)
     monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
     monkeypatch.setenv("NAIL_MEDIA_DEMO_MODE", "1")
     client = TestClient(create_app(root))
 
+    # 云端上传/删除/永久删除与互动云同步仍被演示模式隔离
     blocked = [
-        client.post("/api/jobs", json={"kind": "collection", "limit": 1, "task_id": "t1"}, headers=ORIGIN),
-        client.post("/api/jobs", json={"kind": "pipeline", "limit": 1, "authorized": True}, headers=ORIGIN),
-        client.post("/api/collection/scheduler/start", headers=ORIGIN),
-        client.post("/api/collection/sessions/baidu/login", headers=ORIGIN),
-        client.put("/api/collection", json=[], headers=ORIGIN),
         client.post("/api/cloud/upload", json={"dry_run": False, "confirm_authorized": True, "limit": 1}, headers=ORIGIN),
         client.post("/api/cloud/delete-assets", json={"shas": ["a" * 64], "dry_run": False, "confirm_authorized": True}, headers=ORIGIN),
         client.post("/api/cloud/permanent-delete", json={"shas": ["a" * 64], "dry_run": False, "confirm_authorized": True}, headers=ORIGIN),
@@ -287,6 +283,24 @@ def test_d04_demo_mode_blocks_collection_and_cloud_writes(monkeypatch, tmp_path)
     for response in blocked:
         assert response.status_code == 403, response.text
         assert "演示模式" in response.json()["detail"]
+
+    # 采集任务配置/执行/调度/登录不再被演示模式拦截（去掉「真实采集与生产流水线」限制）
+    collection_router = (ROOT / "nail_media" / "api" / "routers" / "collection.py").read_text(encoding="utf-8")
+    jobs_router = (ROOT / "nail_media" / "api" / "routers" / "jobs.py").read_text(encoding="utf-8")
+    assert "block_in_demo" not in collection_router and "block_in_demo" not in jobs_router
+
+    workdir = tmp_path / "cfg"
+    (workdir / "config").mkdir(parents=True)
+    (workdir / "config" / "collection.json").write_text(json.dumps({"tasks": [{
+        "id": "t1", "name": "示例", "platform": "baidu", "keyword": "日式美甲",
+        "limit": 3, "interval_hours": 24, "enabled": True,
+    }]}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.chdir(workdir)
+    saved = client.put("/api/collection", json=[{
+        "id": "t1", "keyword": "日式美甲教程", "limit": 5, "interval_hours": 12, "enabled": False,
+    }], headers=ORIGIN)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()[0]["keyword"] == "日式美甲教程"
     # 只读接口仍可用
     assert client.get("/api/cloud/status").status_code == 200
     assert client.get("/api/statistics").status_code == 200

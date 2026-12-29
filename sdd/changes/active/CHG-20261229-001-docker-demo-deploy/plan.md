@@ -27,7 +27,7 @@
 - 语义检索编码器初始化失败 → `HTTPException(503, 中文建议)`。
 - 前端：`useAiStatus` + App 顶部标签（AI 在线 / AI 离线演示）与离线提示；Dashboard 用 `el-descriptions` 展示 AI 能力状态与演示数据数量（遵循 UI-001/UI-003/UI-010）。
 ### D04 运行隔离
-- `demo_mode()` + `ctx.block_in_demo(action)`：jobs（collection/pipeline/resume）、collection（配置/调度/登录/resume/reset）、cloud（非 dry-run 上传/删除/资产删除/永久删除）、interactions 同步。
+- `demo_mode()` + `ctx.block_in_demo(action)`：cloud（非 dry-run 上传/删除/资产删除/永久删除）、interactions 同步；采集任务配置/调度/登录/执行不做演示模式拦截。
 - `.dockerignore` 排除 `runtime`、`.env*`、`*cookie*`、`*tiktok-session*`、密钥证书、归档、日志；compose 不注入凭证并设 `NAIL_MEDIA_DEMO_MODE=1`、`NAIL_MEDIA_DISABLE_SCHEDULER=1`、`NAIL_MEDIA_EDITING_ENABLED=0`。
 ### D05 一键演示
 - `compose.yaml`：`profiles: ["demo"]` 的 `api`（内部 8000，卷 `demo-media`）、`web`（18080，依赖 api healthy）、`ollama`（`ollama/ollama:0.40.26`，卷 `ollama-data`）、`ollama-pull`（一次性拉取 `qwen2.5vl:7b`，失败仅提示）。

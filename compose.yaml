@@ -21,7 +21,7 @@ services:
       # 跨平台视觉（DEPLOY-BR-007）：Linux 容器用 RapidOCR + OpenCV YuNet；可显式指定 provider
       NAIL_MEDIA_OCR_PROVIDER: ${NAIL_MEDIA_OCR_PROVIDER:-auto}
       NAIL_MEDIA_FACE_PROVIDER: ${NAIL_MEDIA_FACE_PROVIDER:-auto}
-      # 演示模式：禁用真实采集、云端上传/删除与互动云同步；交互定时器不启动
+      # 演示模式：仅隔离云端上传/删除与互动云同步；真实采集、调度与打标可用
       NAIL_MEDIA_DEMO_MODE: "1"
       NAIL_MEDIA_DISABLE_SCHEDULER: "1"
       NAIL_MEDIA_EDITING_ENABLED: "0"
