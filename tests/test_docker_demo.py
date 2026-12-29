@@ -98,7 +98,8 @@ def test_d01_backend_image_pins_dependencies_and_supports_arm64():
     assert vision_pins and all("==" in line for line in vision_pins)
     assert any(line.startswith("rapidocr-onnxruntime==") for line in vision_pins)
     assert "--no-deps" in dockerfile
-    for dep in ("onnxruntime==", "pyclipper==", "Shapely==", "six==", "opencv-python-headless=="):
+    for dep in ("onnxruntime==", "pyclipper==", "Shapely==", "six==", "opencv-python-headless==",
+                "icrawler==", "bs4=="):
         assert any(line.startswith(dep) for line in pins), dep
 
 
