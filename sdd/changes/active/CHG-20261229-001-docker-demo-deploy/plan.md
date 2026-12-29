@@ -16,8 +16,8 @@
 ### D01 容器构建
 - 后端 `Dockerfile`：`python:3.12-slim-bookworm`（amd64/arm64），安装 `ffmpeg libgomp1 curl`；`pip install -r requirements.lock`（精确版本）；
   构建期预下载 CLIP 权重（失败不阻塞）；`HEALTHCHECK` 打 `/api/health`；入口脚本 `docker/entrypoint.sh`。
-- 前端 `frontend/Dockerfile`：`node:22-alpine` `npm ci && npm run build` → `nginx:1.27-alpine`；`nginx.conf` 8080 端口、`/api/` 反代 `api:8000`（透传 Host/Origin）、SPA `try_files`、`/healthz`。
-- Origin：`ApiContext.check_write` 改用 `allowed_origins()` = 默认（含 8080）+ `NAIL_MEDIA_ALLOWED_ORIGINS`。
+- 前端 `frontend/Dockerfile`：`node:22-alpine` `npm ci && npm run build` → `nginx:1.27-alpine`；`nginx.conf` 18080 端口、`/api/` 反代 `api:8000`（透传 Host/Origin）、SPA `try_files`、`/healthz`。
+- Origin：`ApiContext.check_write` 改用 `allowed_origins()` = 默认（含 18080）+ `NAIL_MEDIA_ALLOWED_ORIGINS`。
 ### D02 数据初始化
 - `nail_media/service/demo/seed.py`：`import_images`（`inspect_image` 校验 → sha256 精确去重 → `similar(phash)` 近似去重 → 复制到 `root/images` → 写 `crawler_assets`/`crawler_observations`/`collection_asset_events`）；`seed_if_needed` 幂等；复用 `cluster_pipeline.run` 聚类；报告写 `demo-seed.json`。
 - 入口脚本：卷内无 `demo-seed.json` 且无 `catalog.sqlite3` 时执行 `--seed-dir`；compose 命名卷 `demo-media:/app/runtime/media-library`。
@@ -30,7 +30,7 @@
 - `demo_mode()` + `ctx.block_in_demo(action)`：jobs（collection/pipeline/resume）、collection（配置/调度/登录/resume/reset）、cloud（非 dry-run 上传/删除/资产删除/永久删除）、interactions 同步。
 - `.dockerignore` 排除 `runtime`、`.env*`、`*cookie*`、`*tiktok-session*`、密钥证书、归档、日志；compose 不注入凭证并设 `NAIL_MEDIA_DEMO_MODE=1`、`NAIL_MEDIA_DISABLE_SCHEDULER=1`、`NAIL_MEDIA_EDITING_ENABLED=0`。
 ### D05 一键演示
-- `compose.yaml`：`profiles: ["demo"]` 的 `api`（内部 8000，卷 `demo-media`）、`web`（8080，依赖 api healthy）、`ollama`（`ollama/ollama:0.40.26`，卷 `ollama-data`）、`ollama-pull`（一次性拉取 `qwen2.5vl:7b`，失败仅提示）。
+- `compose.yaml`：`profiles: ["demo"]` 的 `api`（内部 8000，卷 `demo-media`）、`web`（18080，依赖 api healthy）、`ollama`（`ollama/ollama:0.40.26`，卷 `ollama-data`）、`ollama-pull`（一次性拉取 `qwen2.5vl:7b`，失败仅提示）。
 ### D06 验收
 - `tests/test_docker_demo.py`（离线单测 + 流程集成）；真实容器验收按 `docs/DOCKER_DEMO.md` 执行并写 `evidence/D01.md`–`D06.md`。
 

@@ -8,7 +8,8 @@ Phase 1: multi-platform nail art catalog collection, deduplication and authorize
 docker compose --profile demo up -d --build
 ```
 
-启动后访问 <http://localhost:8080>（演示数据卷独立、默认关闭真实采集与 COS、AI 离线时明确标识）。
+启动后访问 <http://localhost:18080>（默认端口 18080，避开常见的 8080 冲突；可用 `NAIL_MEDIA_WEB_PORT` 覆盖）。
+演示数据卷独立、默认关闭真实采集与 COS、AI 离线时明确标识。
 详细说明（服务/数据卷/AI 接入/运行隔离/验收命令）见 [docs/DOCKER_DEMO.md](docs/DOCKER_DEMO.md)。
 
 ## 本地开发

@@ -1,6 +1,6 @@
 # Docker 演示部署（D01–D05）
 # 一键启动：docker compose --profile demo up -d --build
-# 本地访问：http://localhost:8080
+# 本地访问：http://localhost:18080（默认避开常见的 8080 冲突；可用 NAIL_MEDIA_WEB_PORT 覆盖宿主端口，如 18080）
 # 数据卷：demo-media（独立演示素材库，不碰宿主 runtime/media-library）
 services:
   api:
@@ -12,7 +12,8 @@ services:
       NAIL_MEDIA_ROOT: /app/runtime/media-library
       # 本地人工审核/标签编辑需要写权限；写保护仍校验 Origin 白名单
       NAIL_MEDIA_ENABLE_WRITES: "1"
-      NAIL_MEDIA_ALLOWED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
+      # 宿主端口改了以后 Origin 白名单跟着变（写保护仍校验 Origin）
+      NAIL_MEDIA_ALLOWED_ORIGINS: "http://localhost:${NAIL_MEDIA_WEB_PORT:-18080},http://127.0.0.1:${NAIL_MEDIA_WEB_PORT:-18080}"
       # 统一模型地址：默认指向 compose 内 ollama；可覆盖为宿主机 http://host.docker.internal:11434
       NAIL_MEDIA_OLLAMA_URL: ${NAIL_MEDIA_OLLAMA_URL:-http://ollama:11434}
       NAIL_MEDIA_TAG_MODEL: ${NAIL_MEDIA_TAG_MODEL:-qwen2.5vl:7b}
@@ -31,7 +32,7 @@ services:
       dockerfile: Dockerfile
     profiles: ["demo"]
     ports:
-      - "8080:8080"
+      - "${NAIL_MEDIA_WEB_PORT:-18080}:18080"
     depends_on:
       api:
         condition: service_healthy

@@ -20,7 +20,7 @@ from nail_media.service.demo import seed as demo_seed
 from test_nail_part_consistency import sample
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = {"Origin": "http://localhost:8080"}
+ORIGIN = {"Origin": "http://localhost:18080"}
 
 
 # --------------------------------------------------------------------------- 工具
@@ -100,20 +100,21 @@ def test_d01_frontend_nginx_proxy_and_healthcheck():
     assert "npm ci" in dockerfile and "npm run build" in dockerfile
     assert "HEALTHCHECK" in dockerfile
     nginx = (ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
-    assert "listen 8080;" in nginx
+    assert "listen 18080;" in nginx
     assert "location /api/" in nginx and "proxy_pass http://api:8000;" in nginx
     assert "try_files $uri $uri/ /index.html;" in nginx
     compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
-    assert '"8080:8080"' in compose
+    assert '"${NAIL_MEDIA_WEB_PORT:-18080}:18080"' in compose
+    assert "NAIL_MEDIA_WEB_PORT" in (ROOT / "docs" / "DOCKER_DEMO.md").read_text(encoding="utf-8")
     assert "condition: service_healthy" in compose
 
 
 def test_d01_origin_whitelist_covers_docker_demo_and_is_configurable(monkeypatch, tmp_path):
-    assert "http://localhost:8080" in api_context.allowed_origins()
-    assert "http://127.0.0.1:8080" in api_context.allowed_origins()
-    monkeypatch.setenv("NAIL_MEDIA_ALLOWED_ORIGINS", "http://example.lan:8080, http://localhost:8080")
-    assert "http://example.lan:8080" in api_context.allowed_origins()
-    assert api_context.allowed_origins().count("http://localhost:8080") == 1
+    assert "http://localhost:18080" in api_context.allowed_origins()
+    assert "http://127.0.0.1:18080" in api_context.allowed_origins()
+    monkeypatch.setenv("NAIL_MEDIA_ALLOWED_ORIGINS", "http://example.lan:18080, http://localhost:18080")
+    assert "http://example.lan:18080" in api_context.allowed_origins()
+    assert api_context.allowed_origins().count("http://localhost:18080") == 1
 
     root = seed_root(tmp_path)
     monkeypatch.setenv("NAIL_MEDIA_ENABLE_WRITES", "1")
@@ -311,7 +312,7 @@ def test_d05_compose_demo_profile_is_one_command_stack():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for text in (docs, readme):
         assert "docker compose --profile demo up -d --build" in text
-        assert "http://localhost:8080" in text
+        assert "http://localhost:18080" in text
     entry = (ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
     assert "nail_media.service.demo.seed" in entry and "NAIL_MEDIA_DEMO_SEED" in entry
 

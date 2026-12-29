@@ -2,7 +2,7 @@
 """D06 Docker 演示验收脚本（仅标准库）：对已启动的 demo 栈执行端到端检查。
 
 用法（先在项目根执行 docker compose --profile demo up -d --build）：
-  python3 scripts/docker_demo_acceptance.py [--base http://localhost:8080] [--restart]
+  python3 scripts/docker_demo_acceptance.py [--base http://localhost:18080] [--restart]
 
 检查项：健康检查、首次演示数据、AI 能力状态、图片导入与去重、AI 标签（在线时）、
 人工审核、条件/文字/语义检索、演示模式隔离、可选重启后数据保留。
@@ -19,7 +19,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-ORIGIN = "http://localhost:8080"
 REVIEW_PAYLOAD = {
     "is_nail_art": True, "image_quality": "high", "colors": ["酒红色"], "styles": ["法式"],
     "nail_shape": "圆甲", "nail_length": "短甲", "decorations": [], "finish": [],
@@ -33,6 +32,7 @@ REVIEW_PAYLOAD = {
 class Checker:
     def __init__(self, base: str, compose: list[str]):
         self.base = base.rstrip("/")
+        self.origin = self.base          # 写保护 Origin 与访问地址保持一致
         self.compose = compose
         self.failures: list[str] = []
 
@@ -46,7 +46,7 @@ class Checker:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         headers = {"Content-Type": "application/json"} if body is not None else {}
         if origin:
-            headers["Origin"] = ORIGIN
+            headers["Origin"] = self.origin
         req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
@@ -90,7 +90,7 @@ class Checker:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base", default="http://localhost:8080")
+    parser.add_argument("--base", default="http://localhost:18080")
     parser.add_argument("--compose", default="docker compose --profile demo")
     parser.add_argument("--restart", action="store_true", help="执行 compose restart 并校验重启后数据保留")
     args = parser.parse_args()

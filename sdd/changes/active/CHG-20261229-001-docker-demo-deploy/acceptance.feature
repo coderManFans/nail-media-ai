@@ -5,8 +5,8 @@
   场景: 容器镜像固定依赖、支持 ARM64、带健康检查与 Nginx 代理
     假如 后端镜像使用多架构 python:3.12-slim-bookworm 且依赖由 requirements.lock 精确固定
     并且 后端镜像内置 /api/health 健康检查
-    当 前端镜像由 node:22-alpine 构建并由 nginx:1.27-alpine 提供 8080 端口服务
-    那么 nginx 把 /api/ 反向代理到 api:8000 且写白名单包含 http://localhost:8080
+    当 前端镜像由 node:22-alpine 构建并由 nginx:1.27-alpine 提供 18080 端口服务
+    那么 nginx 把 /api/ 反向代理到 api:8000 且写白名单包含 http://localhost:18080
 
   @DEPLOY-BR-002
   场景: 独立 Demo 数据卷自动初始化且导入去重
@@ -35,7 +35,7 @@
   场景: 一键启动演示栈
     当 执行 docker compose --profile demo up -d --build
     那么 启动 api、web、ollama 与模型准备服务
-    并且 浏览器访问 http://localhost:8080 可用，演示数据独立存放在命名卷
+    并且 浏览器访问 http://localhost:18080 可用，演示数据独立存放在命名卷
 
   @DEPLOY-BR-006
   场景: Docker 环境端到端验收

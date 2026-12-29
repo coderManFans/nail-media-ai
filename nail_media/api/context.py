@@ -17,8 +17,8 @@ DEFAULT_ALLOWED_ORIGINS = (
     'http://127.0.0.1:5173', 'http://localhost:5173',
     'http://127.0.0.1:5174', 'http://localhost:5174',
     'http://127.0.0.1:8000',
-    # DEPLOY-BR-001：Docker 演示入口（Nginx 8080）
-    'http://127.0.0.1:8080', 'http://localhost:8080',
+    # DEPLOY-BR-001：Docker 演示入口（Nginx 18080）
+    'http://127.0.0.1:18080', 'http://localhost:18080',
 )
 # 保留旧导出名，实际校验走 allowed_origins()（支持环境变量扩展白名单）
 ALLOWED_ORIGINS = DEFAULT_ALLOWED_ORIGINS
