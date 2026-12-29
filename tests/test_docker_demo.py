@@ -83,7 +83,7 @@ def seed_root(tmp_path: Path, count: int = 2) -> Path:
 def test_d01_backend_image_pins_dependencies_and_supports_arm64():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "python:3.12-slim-bookworm" in dockerfile
-    assert "requirements.lock" in dockerfile
+    assert "requirements.lock" in dockerfile and "requirements.vision.lock" in dockerfile
     assert "HEALTHCHECK" in dockerfile and "/api/health" in dockerfile
     assert "ENTRYPOINT" in dockerfile and "docker/entrypoint.sh" in dockerfile
     # 固定依赖：lock 文件必须存在且每行精确钉版本（允许 --hash 之外的注释/空行）
@@ -92,6 +92,14 @@ def test_d01_backend_image_pins_dependencies_and_supports_arm64():
     assert len(pins) >= 10
     assert all("==" in line for line in pins), [line for line in pins if "==" not in line][:5]
     assert not any(line.startswith("nail-media-ai") for line in pins)
+    # 跨平台视觉依赖：RapidOCR 用 --no-deps 单独固定，避免拉取带 GUI 依赖的 opencv-python
+    vision_lock = (ROOT / "requirements.vision.lock").read_text(encoding="utf-8").splitlines()
+    vision_pins = [l.strip() for l in vision_lock if l.strip() and not l.strip().startswith("#")]
+    assert vision_pins and all("==" in line for line in vision_pins)
+    assert any(line.startswith("rapidocr-onnxruntime==") for line in vision_pins)
+    assert "--no-deps" in dockerfile
+    for dep in ("onnxruntime==", "pyclipper==", "Shapely==", "six==", "opencv-python-headless=="):
+        assert any(line.startswith(dep) for line in pins), dep
 
 
 def test_d01_frontend_nginx_proxy_and_healthcheck():
@@ -301,13 +309,15 @@ def test_d04_dockerignore_and_compose_keep_secrets_and_runtime_out():
 
 def test_d05_compose_demo_profile_is_one_command_stack():
     compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
-    for service in ("api:", "web:", "ollama:", "ollama-pull:"):
+    for service in ("api:", "web:"):
         assert service in compose
-    assert compose.count('profiles: ["demo"]') >= 4
+    assert compose.count('profiles: ["demo"]') >= 2
     assert "demo-media:/app/runtime/media-library" in compose
     assert "./runtime" not in compose, "演示数据卷不能挂载宿主 runtime 目录"
-    assert "NAIL_MEDIA_OLLAMA_URL: ${NAIL_MEDIA_OLLAMA_URL:-http://ollama:11434}" in compose
-    assert "ollama/ollama:0.40.26" in compose
+    # 复用宿主机 Ollama（不再在容器里重复拉模型），Linux 宿主也能解析 host.docker.internal
+    assert "NAIL_MEDIA_OLLAMA_URL: ${NAIL_MEDIA_OLLAMA_URL:-http://host.docker.internal:11434}" in compose
+    assert "host.docker.internal:host-gateway" in compose
+    assert "ollama/ollama" not in compose and "ollama-data" not in compose
     docs = (ROOT / "docs" / "DOCKER_DEMO.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for text in (docs, readme):

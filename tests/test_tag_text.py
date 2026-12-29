@@ -50,6 +50,7 @@ def test_model_prompt_does_not_ask_for_text():
 def test_ocr_backend_reports_unavailable_instead_of_pretending_no_text(monkeypatch):
     from nail_media.tool.vision import ocr
     monkeypatch.setattr(ocr, "_modules", lambda: None)
+    monkeypatch.setenv("NAIL_MEDIA_OCR_PROVIDER", "unavailable")
     outcome = ocr.recognize("/tmp/does-not-matter.png")
     assert outcome == {"text": "", "lines": [], "backend": "unavailable"}
     assert ocr.available() is False
@@ -71,7 +72,7 @@ def test_ocr_reads_chinese_text_from_a_real_image(tmp_path):
     ImageDraw.Draw(canvas).text((40, 80), "新年美甲", fill="black", font=font)
     canvas.save(image)
     outcome = ocr.recognize(image)
-    assert outcome["backend"] == "vision"
+    assert outcome["backend"] in ocr.AVAILABLE_BACKENDS
     assert "美甲" in outcome["text"] or "新年" in outcome["text"]
 
 

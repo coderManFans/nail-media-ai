@@ -44,3 +44,5 @@
 - Docker 镜像体积（torch + CLIP 权重约 2GB），首次构建需联网；离线构建会跳过权重预下载。
 - `ollama-pull` 首次拉取 `qwen2.5vl:7b` 约 6GB，耗时取决于网络；可用宿主机 Ollama 覆盖 `NAIL_MEDIA_OLLAMA_URL`。
 - Linux 容器无 macOS Vision，图片文字识别与人脸检测能力为不可用（能力状态与前端明确展示，不伪造）。
+
+> 后续变更 `CHG-20261229-002-crossplatform-vision` 已调整：演示入口默认端口 8080→18080（可用 `NAIL_MEDIA_WEB_PORT` 覆盖）、compose 移除容器内 Ollama 改为复用宿主机 Ollama（`host.docker.internal:11434`）、Linux 容器 OCR/人脸由 RapidOCR / OpenCV YuNet Provider 提供（不再恒为不可用）。本变更集其余结论仍有效。

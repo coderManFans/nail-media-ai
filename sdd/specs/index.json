@@ -84,7 +84,8 @@
         "nail_media/tool/vision/face.py",
         "nail_media/service/tagging/face_backfill.py",
         "nail_media/service/tagging/content_type_backfill.py",
-        "nail_media/service/tagging/style_evidence_backfill.py"
+        "nail_media/service/tagging/style_evidence_backfill.py",
+        "nail_media/tool/vision/ocr.py"
       ],
       "test_paths": [
         "tests/test_tag_pipeline.py",
@@ -93,7 +94,8 @@
         "tests/test_part_autocorrect.py",
         "tests/test_content_type_and_upload_gate.py",
         "tests/test_content_type_review.py",
-        "frontend/tests/ContentTypeReview.spec.ts"
+        "frontend/tests/ContentTypeReview.spec.ts",
+        "tests/test_vision_providers.py"
       ]
     },
     "manual-review": {
@@ -293,10 +295,17 @@
         "demo/seed/manifest.json",
         "docs/DOCKER_DEMO.md",
         "README.md",
-        "scripts/docker_demo_acceptance.py"
+        "scripts/docker_demo_acceptance.py",
+        "requirements.vision.lock",
+        "models.vision.lock.json",
+        "models/vision/face_detection_yunet_2023mar.onnx",
+        "nail_media/tool/vision/ocr.py",
+        "nail_media/tool/vision/face.py",
+        "scripts/vision_cross_platform_compare.py"
       ],
       "test_paths": [
-        "tests/test_docker_demo.py"
+        "tests/test_docker_demo.py",
+        "tests/test_vision_providers.py"
       ]
     }
   }

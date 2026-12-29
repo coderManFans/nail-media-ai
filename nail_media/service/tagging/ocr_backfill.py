@@ -53,7 +53,7 @@ def run(root, *, limit=200, model="qwen2.5vl:7b", version="v2",
             except ValueError:
                 report["errors"].append({"image_sha": sha, "error": "invalid_payload"})
                 continue
-            if payload.get("text_source") == "vision":
+            if payload.get("text_source") in ocr_tool.AVAILABLE_BACKENDS:
                 continue
             report["processed"] += 1
             asset = assets.get(sha)

@@ -5,6 +5,7 @@ export type AiStatus = {
   notice: string
   ollama: {url: string; reachable: boolean; tagging_model: string; tagging_ready: boolean; models: string[]}
   capabilities: {ai_tagging: boolean; semantic_search: boolean; ocr_text: boolean; face_detection: boolean; editing: boolean}
+  providers?: {ocr: string; face: string}
   demo: {enabled: boolean; seeded: boolean; assets: number; tags: number; vectors: number}
 }
 

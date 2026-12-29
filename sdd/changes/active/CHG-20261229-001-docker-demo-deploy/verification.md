@@ -16,3 +16,5 @@
 - Docker：`docker compose --profile demo up -d --build` 后 api/web/ollama 均 healthy；`python3 scripts/docker_demo_acceptance.py --restart` 12 项 PASS（真实 Ollama `qwen2.5vl:7b` 打标 7 张、语义检索 7 条、导入去重 1/1/1、重启数据保留、演示模式 403 隔离）。
 - 分支：`feat/docker-demo-deploy`；人工验收/PR 合并与规格收敛待人工执行。
 - 剩余风险见 `evidence/D06.md` 第 4 节（ollama-pull 在受限网络被拦截、Linux 无 OCR、amd64 未实测、前端既有 unhandled error）。
+
+> 后续变更 `CHG-20261229-002-crossplatform-vision` 已调整：演示入口默认端口 8080→18080（可用 `NAIL_MEDIA_WEB_PORT` 覆盖）、compose 移除容器内 Ollama 改为复用宿主机 Ollama（`host.docker.internal:11434`）、Linux 容器 OCR/人脸由 RapidOCR / OpenCV YuNet Provider 提供（不再恒为不可用）。本变更集其余结论仍有效。

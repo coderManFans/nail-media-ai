@@ -8,7 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     NAIL_MEDIA_ROOT=/app/runtime/media-library \
     NAIL_MEDIA_DISABLE_SCHEDULER=1 \
-    HF_HOME=/app/.cache/huggingface
+    HF_HOME=/app/.cache/huggingface \
+    # OpenCV 推理日志静默；视觉 Provider 通过 models/vision 与 RapidOCR 工作
+    OPENCV_LOG_LEVEL=SILENT
 
 WORKDIR /app
 
@@ -17,14 +19,16 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg libgomp1 curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.lock ./
+COPY requirements.lock requirements.vision.lock ./
 # torch/torchvision 锁为 +cpu 轮子（无 CUDA 依赖，容器内只跑 CPU 推理）
-RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock \
+    && pip install --no-cache-dir --no-deps -r requirements.vision.lock
 
-COPY pyproject.toml models.lock.json ./
+COPY pyproject.toml models.lock.json models.vision.lock.json ./
 COPY nail_media ./nail_media
 COPY scripts ./scripts
 COPY config ./config
+COPY models ./models
 COPY demo ./demo
 COPY docker/entrypoint.sh /usr/local/bin/nail-entrypoint
 RUN chmod +x /usr/local/bin/nail-entrypoint

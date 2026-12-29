@@ -4,7 +4,8 @@ import {useWorkspace} from '../composables/useWorkspace'
 import {useAiStatus} from '../composables/useAiStatus'
 const {stats,names}=useWorkspace()
 const {status:aiStatus,error:aiError,loadAiStatus}=useAiStatus()
-const capabilityLabel=(ok:boolean)=>ok?'可用':'不可用'
+const providerNames:Record<string,string>={vision:'Apple Vision',rapidocr:'RapidOCR',opencv_yunet:'OpenCV YuNet',unavailable:'不可用'}
+const capabilityLabel=(ok:boolean,provider?:string)=>ok?(provider&&providerNames[provider]?`可用（${providerNames[provider]}）`:'可用'):'不可用'
 const capabilityRows=computed(()=>{
   const s=aiStatus.value
   if(!s)return []
@@ -13,8 +14,8 @@ const capabilityRows=computed(()=>{
     {label:'AI 打标模型',value:s.ollama.tagging_model+(s.ollama.tagging_ready?'（已就绪）':'（未就绪）')},
     {label:'AI 打标',value:capabilityLabel(s.capabilities.ai_tagging)},
     {label:'语义检索 / 以图搜图',value:capabilityLabel(s.capabilities.semantic_search)},
-    {label:'图片文字识别',value:capabilityLabel(s.capabilities.ocr_text)},
-    {label:'人脸检测',value:capabilityLabel(s.capabilities.face_detection)},
+    {label:'图片文字识别',value:capabilityLabel(s.capabilities.ocr_text,s.providers?.ocr)},
+    {label:'人脸检测',value:capabilityLabel(s.capabilities.face_detection,s.providers?.face)},
   ]
 })
 onMounted(()=>{void loadAiStatus()})

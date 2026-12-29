@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 from nail_media.model.video_assets import sha256_file
+from nail_media.tool.vision import ocr as ocr_tool
 
 DEFAULT_MODEL="ViT-B-32"
 DEFAULT_WEIGHTS="laion2b_s34b_b79k"
@@ -79,7 +80,7 @@ def text_matches(tags, keywords):
     """多个关键词必须全部出现在图片文字里（AND），不做模糊匹配。"""
     if not keywords:
         return True
-    if tags.get("text_source") not in ("vision", "tesseract"):
+    if tags.get("text_source") not in ocr_tool.AVAILABLE_BACKENDS:
         return False          # 没做过文字识别 ≠ 图里没有字，不能拿来当检索依据
     haystack = _text_key(tags.get("text", ""))
     return all(_text_key(word) in haystack for word in keywords)

@@ -171,6 +171,7 @@ def test_qualify_image_excludes_face():
 
 def test_face_detector_reports_unavailable_without_vision(monkeypatch):
     monkeypatch.setattr(face_tool, "_modules", lambda: None)
+    monkeypatch.setenv("NAIL_MEDIA_FACE_PROVIDER", "unavailable")
     assert face_tool.available() is False
     assert face_tool.detect("/tmp/does-not-matter.jpg") == {
         "has_face": False, "faces": 0, "backend": "unavailable"}

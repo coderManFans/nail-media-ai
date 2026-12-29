@@ -1,6 +1,6 @@
-# Docker 演示部署与验收入口（D01–D06）
+# Docker 演示部署与验收入口（D01–D07）
 
-变更集：`sdd/changes/active/CHG-20261229-001-docker-demo-deploy`。
+变更集：`sdd/changes/active/CHG-20261229-001-docker-demo-deploy`、`sdd/changes/active/CHG-20261229-002-crossplatform-vision`。
 验收统一在 Docker 环境执行，默认不触碰本机 `runtime/media-library`、不开启真实采集与 COS。
 
 ## 一键启动（D05）
@@ -12,7 +12,7 @@ docker compose --profile demo up -d --build
 - 本地访问：<http://localhost:18080>（默认端口 18080，避开常见的 8080 冲突）
 - 换端口：`NAIL_MEDIA_WEB_PORT=18090 docker compose --profile demo up -d`（Origin 白名单与验收脚本 `--base` 同步）
 - 停止：`docker compose --profile demo down`（保留数据卷）
-- 重置演示数据：`docker compose --profile demo down -v`（删除 `demo-media` / `ollama-data` 卷）
+- 重置演示数据：`docker compose --profile demo down -v`（删除 `demo-media` 卷）
 - 查看状态/日志：`docker compose --profile demo ps`、`docker compose --profile demo logs -f api`
 
 ## 服务与端口（D01）
@@ -21,11 +21,12 @@ docker compose --profile demo up -d --build
 |---|---|---|
 | `web` | `18080`（宿主） | Nginx 提供前端构建产物并反向代理 `/api/` 到 `api:8000`，带 `/healthz` 健康检查 |
 | `api` | 仅容器内 `8000` | FastAPI 后端，镜像内置 `HEALTHCHECK`（`GET /api/health`） |
-| `ollama` | 仅容器内 `11434` | 本地视觉模型服务（`ollama/ollama:0.40.26`，多架构，支持 ARM64） |
-| `ollama-pull` | 一次性 | 联网时拉取打标模型 `qwen2.5vl:7b`；离线/失败只提示，不影响演示数据浏览 |
+
+- 模型推理**复用宿主机 Ollama**（`host.docker.internal:11434`，compose 已配置 `extra_hosts: host.docker.internal:host-gateway`），容器内不再重复拉取模型；宿主机先执行 `ollama pull qwen2.5vl:7b` 并保持 `ollama serve` 运行。离线或宿主机无 Ollama 时接口返回 `offline_demo`，页面明确标识「AI 离线演示」，演示数据仍可浏览。
 
 - 后端镜像 `python:3.12-slim-bookworm`、前端 `node:22-alpine` + `nginx:1.27-alpine`，均为多架构基础镜像（amd64/arm64）。
-- 依赖由 `requirements.lock` 精确固定；构建时预下载语义检索 CLIP 权重，容器离线也能做语义/以图搜图（预下载失败不阻塞启动）。
+- 依赖由 `requirements.lock` 精确固定；跨平台视觉依赖（RapidOCR）由 `requirements.vision.lock` 固定并用 `--no-deps` 安装，避免拉取带 GUI 依赖的 `opencv-python` 覆盖 headless 版本；构建时预下载语义检索 CLIP 权重，容器离线也能做语义/以图搜图（预下载失败不阻塞启动）。
+- 人脸检测权重 `models/vision/face_detection_yunet_2023mar.onnx`（YuNet，MIT，232KB）随仓库/镜像分发，`models.vision.lock.json` 登记 sha256，运行时只读校验且不自动下载。
 - 写操作白名单：`ALLOWED_ORIGINS` 默认包含 `http://localhost:18080`、`http://127.0.0.1:18080`，可用 `NAIL_MEDIA_ALLOWED_ORIGINS`（逗号分隔）追加其它来源。
 
 ## 数据初始化与导入（D02）
@@ -52,19 +53,33 @@ docker compose --profile demo exec api python -m nail_media.service.demo.seed \
 
 ## AI 接入（D03）
 
-- 统一模型地址：`NAIL_MEDIA_OLLAMA_URL`（默认 `http://127.0.0.1:11434`，compose 内默认 `http://ollama:11434`）。
+- 统一模型地址：`NAIL_MEDIA_OLLAMA_URL`（默认 `http://127.0.0.1:11434`，compose 内默认 `http://host.docker.internal:11434` 复用宿主机 Ollama）。
 - 能力检测接口：`GET /api/ai/status`
   - `mode`: `online`（Ollama 可达且打标模型就绪）/ `offline_demo`
   - `ollama`: 地址、是否可达、可用模型列表、打标模型与是否就绪
   - `capabilities`: AI 打标、语义检索、图片文字识别、人脸检测、素材加工开关
+  - `providers`: 当前 OCR / 人脸检测后端（`vision`（Apple Vision）/ `rapidocr` / `opencv_yunet` / `unavailable`）
   - `demo`: 演示模式、是否已初始化、素材/标签/向量数量
 - Ollama 就绪：在「任务管理」或素材管理页启动「补打标签」（`POST /api/jobs` `kind=tags`）即可真实推理。
 - 离线时：页面顶部显示「AI 离线演示」标签与提示，仍可浏览演示数据、已生成标签与人工审核；语义检索不可用时 `GET /api/search?q=...` 返回 503 中文建议（改用颜色/款式/甲型/图片文字筛选）。
-- 复用宿主机 Ollama（跳过容器模型拉取）：
+- 覆盖模型地址（如连接其他机器上的 Ollama）：
 
 ```bash
-NAIL_MEDIA_OLLAMA_URL=http://host.docker.internal:11434 docker compose --profile demo up -d
+NAIL_MEDIA_OLLAMA_URL=http://192.168.1.10:11434 docker compose --profile demo up -d
 ```
+
+## 跨平台视觉 Provider（D07）
+
+| 能力 | macOS 原生 | Docker / Linux | 不可用时 |
+|---|---|---|---|
+| AI 标签 | 宿主机 Ollama | 宿主机 Ollama（`host.docker.internal`） | 标记「AI 离线演示」 |
+| 图片文字识别 | Apple Vision | RapidOCR（ONNX Runtime，模型随包） | `text_source=unavailable`，界面显示「本机未启用文字识别」 |
+| 人脸检测 | Apple Vision | OpenCV YuNet（`models.vision.lock.json` 校验 sha256） | `has_face_source=unavailable` 且 `face_verification_unavailable` 进入人工复核，不冒充「无人脸」 |
+
+- Provider 选择：`NAIL_MEDIA_OCR_PROVIDER`、`NAIL_MEDIA_FACE_PROVIDER`，取值 `auto|vision|rapidocr|opencv_yunet|unavailable`，默认 `auto`（darwin 优先 Vision，Linux 用 RapidOCR / OpenCV YuNet）。
+- YuNet 参数：长边缩到 640px 再推理（人脸落在训练范围 10–300px），置信度阈值 0.75（真实素材标定：真实人脸全命中、无脸样本 0 误报，见验收证据）。
+- 统一结果格式：OCR `{"text","lines","backend"}` + 像素框 `{"text","confidence","x","y","width","height"}`；人脸 `{"has_face","faces","backend"}`。下游打标、图片文字检索、水印/文字擦除与合格判定无需区分后端。
+- 真实图片对照测试（同一张图对比 macOS Vision 与容器 RapidOCR/YuNet）通过宿主机 `scripts/vision_cross_platform_compare.py` 执行，结果记录在证据目录；`unavailable` 不允许视为「无人脸/无文字」。
 
 ## 运行隔离（D04）
 
@@ -107,4 +122,4 @@ curl -s 'http://localhost:18080/api/search?color=粉色&style=法式'
 curl -s 'http://localhost:18080/api/search?text=圣诞'
 ```
 
-浏览器侧访问 <http://localhost:18080>：数据总览（含 AI 能力状态）、素材管理（列表/详情/人工审核/标签筛选）、智能检索（语义/文字/条件）、任务管理（补打标签）。验收记录见 `sdd/changes/active/CHG-20261229-001-docker-demo-deploy/evidence/`。
+浏览器侧访问 <http://localhost:18080>：数据总览（含 AI 能力状态与识别引擎）、素材管理（列表/详情/人工审核/标签筛选）、智能检索（语义/文字/条件）、任务管理（补打标签）。验收记录见 `sdd/changes/active/CHG-20261229-001-docker-demo-deploy/evidence/`。

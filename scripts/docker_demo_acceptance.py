@@ -110,6 +110,13 @@ def main() -> int:
                  f"mode={ai.get('mode')} tagging_model={ai['ollama']['tagging_model']} "
                  f"tagging_ready={ai['ollama']['tagging_ready']} semantic_search={ai['capabilities']['semantic_search']} "
                  f"notice={ai.get('notice')}")
+    providers = ai.get("providers", {}) if isinstance(ai, dict) else {}
+    check.record("D07 跨平台视觉 Provider",
+                 providers.get("ocr") == "rapidocr" and providers.get("face") == "opencv_yunet"
+                 and ai.get("capabilities", {}).get("ocr_text") is True
+                 and ai.get("capabilities", {}).get("face_detection") is True,
+                 f"ocr={providers.get('ocr')} face={providers.get('face')} "
+                 f"ollama_url={ai.get('ollama', {}).get('url')}")
 
     # 3. 图片导入与去重（demo/seed/import-sample：1 新增 / 1 精确重复 / 1 近似重复）
     out = check.run_compose("exec", "-T", "api", "python", "-m", "nail_media.service.demo.seed",
@@ -156,7 +163,8 @@ def main() -> int:
         hits = [item["image_sha"] for item in found] if isinstance(found, list) else []
         check.record("D06-6 条件检索（人工标签）", review_sha in hits, f"命中 {len(hits)} 条")
         code, body = check.request("GET", "/api/search?" + urllib.parse.urlencode({"text": "圣诞"}), origin=False)
-        check.record("D06-6 图片文字检索", code == 200, f"HTTP {code} 命中 {len(body) if isinstance(body, list) else 0} 条（Linux 无 OCR 可为 0）")
+        check.record("D06-6 图片文字检索", code == 200,
+                     f"HTTP {code} 命中 {len(body) if isinstance(body, list) else 0} 条（OCR 引擎 {providers.get('ocr')}）")
     semantic_ready = bool(ai.get("capabilities", {}).get("semantic_search")) if isinstance(ai, dict) else False
     if semantic_ready:
         status, _ = check.request("POST", "/api/jobs", {"kind": "index", "limit": 20})

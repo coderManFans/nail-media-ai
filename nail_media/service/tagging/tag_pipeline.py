@@ -74,21 +74,27 @@ def run(root, *, model="qwen2.5vl:7b", limit=5, retry_failed=False, analyzer=ana
                     result = analyzer(image,model)
                     result = Tags.model_validate({k:v for k,v in result.items() if k!="need_review"}).result()
                     status = "review" if result["need_review"] else "success"
-                # 人脸检测：本地 Vision 离线判断，有人脸的素材不作为合格成品
+                # 人脸检测：跨平台 Provider 离线判断（macOS Vision / OpenCV YuNet），
+                # 有人脸的素材不作为合格成品；不可用时不得当作"无人脸"，按未验证进入人工复核
                 detector = face_detector
                 if detector is None and analyzer is analyze and not fallback:
                     detector = face_tool.detect
                 if detector is not None and isinstance(result, dict):
                     try:
                         face_outcome = detector(image) or {}
-                        if face_outcome.get("backend") != face_tool.UNAVAILABLE:
+                        face_backend = face_outcome.get("backend") or face_tool.UNAVAILABLE
+                        if face_backend != face_tool.UNAVAILABLE:
                             result["has_face"] = bool(face_outcome.get("has_face"))
-                            result["has_face_source"] = face_outcome.get("backend") or "vision"
+                            result["has_face_source"] = face_backend
                             if result["has_face"]:
                                 result["recommendation_eligible"] = False
+                        else:
+                            _mark_face_unverified(result)
                     except Exception as exc:
                         report.setdefault("face_errors", []).append(
                             {"error": type(exc).__name__})
+                        if isinstance(result, dict):
+                            _mark_face_unverified(result)
                 # 主模型判 finished 时追加一次聚焦复核：只降级为 process，不反向升级
                 verifier = process_verifier
                 if verifier is None and analyzer is analyze and not fallback:
@@ -147,9 +153,20 @@ def _attach_text(result, image, recognizer, report):
         result["text"], result["text_source"] = "", "unavailable"
         return
     result["text"] = str(outcome.get("text") or "")[:300]
-    result["text_source"] = outcome.get("backend") or "unavailable"
-    if result["text_source"] not in ("vision", "tesseract"):
-        result["text_source"] = "unavailable"
+    result["text_source"] = outcome.get("backend") or ocr_tool.UNAVAILABLE
+    if result["text_source"] not in ocr_tool.AVAILABLE_BACKENDS:
+        result["text_source"] = ocr_tool.UNAVAILABLE
+
+
+def _mark_face_unverified(result: dict) -> None:
+    """人脸检测不可用：不当作"无人脸"，记录来源并转人工复核（TAG-BR-006 / TAG-BR-008）。"""
+    result["has_face_source"] = face_tool.UNAVAILABLE
+    reasons = list(result.get("review_reasons") or [])
+    if "face_verification_unavailable" not in reasons:
+        reasons.append("face_verification_unavailable")
+    result["review_reasons"] = reasons
+    result["need_review"] = True
+    result["recommendation_eligible"] = False
 
 
 def _refine(recognition_service, db_path, root, sha, image, model, tags, status, report):

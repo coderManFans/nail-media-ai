@@ -22,3 +22,5 @@
 - 治理与开发流程：`sdd/governance/constitution.md`、`testing-policy.md`、`ui-standards.md`。
 - 原图、人工标签、互动 ID 不被改写；演示数据独立存放于命名卷。
 - 真实模型调用不伪造，离线时明确标识（不允许 mock 冒充真实推理）。
+
+> 后续变更 `CHG-20261229-002-crossplatform-vision` 已调整：演示入口默认端口 8080→18080（可用 `NAIL_MEDIA_WEB_PORT` 覆盖）、compose 移除容器内 Ollama 改为复用宿主机 Ollama（`host.docker.internal:11434`）、Linux 容器 OCR/人脸由 RapidOCR / OpenCV YuNet Provider 提供（不再恒为不可用）。本变更集其余结论仍有效。

@@ -68,6 +68,23 @@ def face_available() -> bool:
         return False
 
 
+def ocr_provider() -> str:
+    """当前 OCR 后端（vision/rapidocr/unavailable），供前端识别跨平台适配结果。"""
+    from nail_media.tool.vision import ocr
+    try:
+        return str(ocr.provider())
+    except Exception:
+        return "unavailable"
+
+
+def face_provider() -> str:
+    from nail_media.tool.vision import face
+    try:
+        return str(face.provider())
+    except Exception:
+        return "unavailable"
+
+
 def editing_enabled() -> bool:
     from nail_media.service.editing.editing_service import feature_enabled
     try:
@@ -142,6 +159,10 @@ def build_status(root, *, probe=None, timeout: float = 1.0) -> dict:
             "ocr_text": ocr_available(),
             "face_detection": face_available(),
             "editing": editing_enabled(),
+        },
+        "providers": {
+            "ocr": ocr_provider(),
+            "face": face_provider(),
         },
         "demo": _demo_stats(root),
     }

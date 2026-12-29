@@ -8,8 +8,10 @@ test = ["pytest>=8,<10"]
 crawler = ["icrawler==0.6.10"]
 video = ["yt-dlp>=2025.1"]
 vision = ["open-clip-torch>=2.30,<4", "torch>=2.5", "numpy>=1.26"]
-# 图片文字：macOS 自带 Vision 框架（离线、0.2 秒/张、不幻觉）。非 macOS 自动降级为 unavailable。
+# 图片文字：macOS 用系统 Vision 框架（离线、0.2 秒/张、不幻觉）。
 ocr = ["pyobjc-framework-Vision>=10,<12", "pyobjc-framework-Quartz>=10,<12"]
+# 跨平台视觉（Docker/Linux）：OCR 用 RapidOCR（ONNX Runtime），人脸用 OpenCV YuNet（权重见 models.lock.json）
+vision-linux = ["rapidocr-onnxruntime>=1.4,<2", "opencv-python-headless>=4.9,<5"]
 api = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "python-multipart>=0.0.18"]
 # 云存储批量上传（微信云开发/COS）；凭证只从环境变量读取
 cloud = ["cos-python-sdk-v5>=1.9,<2"]

@@ -15,8 +15,9 @@
 - TAG-BR-003 图片文字（打标时同步识别）：
   - 打标流程必须为每张图片产出 `text` 字段，内容是图片中**真实可见**的文字（水印、店名/账号、
     教程字幕、款式名、话题标签、价格等），并记录 `text_source`。
-  - 识别必须使用本地 OCR（macOS Vision），**不得**让视觉大模型"顺便猜字"：实测 7B 模型对教程字幕
-    漏抄约 40% 且可能补全不存在的文字。`text_source` 只能是 `vision` 或 `unavailable`。
+  - 识别必须使用本地 OCR（跨平台 Provider，见 TAG-BR-010：macOS 用 Apple Vision，Docker/Linux 用 RapidOCR），
+    **不得**让视觉大模型"顺便猜字"：实测 7B 模型对教程字幕漏抄约 40% 且可能补全不存在的文字。
+    `text_source` 只能是 `vision` / `rapidocr`（`tesseract` 为历史兼容）或 `unavailable`。
   - "没有文字"与"没识别"必须区分：OCR 不可用时必须是 `text_source=unavailable` + `text=""`，
     界面显示"本机未启用文字识别"，不能显示"无可见文字"。
   - 文字只做记录与检索，**不得参与**颜色/款式/部位判定；仅允许按 TAG-BR-004 用于把误判的 finished 纠正为 process（纠正后强制复核、不提升推荐资格）。
@@ -55,8 +56,10 @@
     `tests/test_content_type_review.py::test_review_requires_write_origin_and_valid_payload`、
     `tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract`
 - TAG-BR-006 是否有人脸标识：
-  - 标签新增 `has_face`（布尔，历史 payload 缺省 false）；打标时用本地 Vision 人脸检测判断并记录
-    `has_face_source`（不可用时明确 unavailable，不假装无人脸）；prompt/schema 必须要求模型判定是否有人脸，
+  - 标签新增 `has_face`（布尔，历史 payload 缺省 false）；打标时用本地人脸检测 Provider（见 TAG-BR-010：
+    macOS Apple Vision，Docker/Linux OpenCV YuNet）判断并记录 `has_face_source`（`vision` / `opencv_yunet`）；
+    不可用时明确 `has_face_source=unavailable` 且追加 `face_verification_unavailable`、`need_review=true`、
+    `recommendation_eligible=false`，绝不假装无人脸放行；prompt/schema 必须要求模型判定是否有人脸，
     只认真实人脸，不把手/指甲图案当人脸。
   - `has_face=true` 时 `recommendation_eligible=false`，且不得计入合格图片；历史标签可用 `face_backfill`
     回填 `has_face`/`has_face_source`，回填不得修改人工标签、content_type 与颜色/款式等字段。
@@ -88,3 +91,28 @@
     否则回退到整段视觉依据/描述；补全后清理对应 `missing_style_evidence:*` 复核原因并重算
     `need_review`/`recommendation_eligible`。仍无任何视觉依据时保留复核原因；人工标签对应的 AI 行不被改写。
   - 证据（草案）：`tests/test_content_type_review.py::test_style_evidence_backfill_restores_missing_reasons_and_protects_manual`
+
+- TAG-BR-010 跨平台视觉 Provider（OCR 与人脸检测）：
+  - OCR 与人脸检测必须抽象为 Provider 接口，按环境选择实现并保持统一结果格式：
+    macOS 用 Apple Vision（`vision`），Docker/Linux 用 RapidOCR（`rapidocr`）与 OpenCV YuNet（`opencv_yunet`）；
+    可用 `NAIL_MEDIA_OCR_PROVIDER` / `NAIL_MEDIA_FACE_PROVIDER`（`auto|vision|rapidocr|opencv_yunet|unavailable`）覆盖，默认 `auto`。
+  - 统一格式：OCR 返回 `{"text","lines","backend"}` 与像素框 `{"text","confidence","x","y","width","height"}`
+    （下游水印/文字擦除/图片文字检索无需区分后端）；人脸返回 `{"has_face","faces","backend"}`。
+  - 不可用语义：任何 Provider 不可用（依赖缺失、权重缺失/校验不符、推理异常、读图失败）一律返回 `backend=unavailable`，
+    不得把"无法检测"当作"无文字/无人脸"：OCR 写 `text_source=unavailable` 且界面显示「本机未启用文字识别」；
+    人脸按 TAG-BR-006 进入人工复核（fail-closed），保留模型 `has_face` 但不提升推荐/上传资格。
+  - YuNet 权重只从 `models.vision.lock.json` 读取 sha256 校验，禁止运行时自动下载；推理前长边缩到 640px，
+    置信度阈值 0.75（基于真实素材标定）。
+  - 跨平台实现必须用真实图片对照验证（同一素材对比 macOS Vision 与容器 RapidOCR/YuNet），不得用 mock 或将
+    "无法检测" 视为通过；对照结果记录在变更集证据中。
+  - 证据（草案）：`tests/test_vision_providers.py::test_ocr_provider_selection_follows_env_and_availability`、
+    `tests/test_vision_providers.py::test_rapidocr_returns_unified_lines_text_and_boxes`、
+    `tests/test_vision_providers.py::test_rapidocr_engine_load_failure_degrades_to_unavailable`、
+    `tests/test_vision_providers.py::test_face_provider_selection_and_unavailable_semantics`、
+    `tests/test_vision_providers.py::test_yunet_detect_filters_low_scores_and_uses_unified_schema`、
+    `tests/test_vision_providers.py::test_yunet_no_face_and_unreadable_image_are_distinguished`、
+    `tests/test_vision_providers.py::test_yunet_downscales_large_images_before_detect`、
+    `tests/test_vision_providers.py::test_yunet_model_matches_vision_lock_and_file_sha256`、
+    `tests/test_vision_providers.py::test_face_unavailable_fails_closed_to_manual_review`、
+    `tests/test_vision_providers.py::test_face_detector_exception_also_fails_closed`、
+    `tests/test_vision_providers.py::test_rapidocr_text_source_is_stored_and_searchable`

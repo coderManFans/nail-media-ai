@@ -1,0 +1,5 @@
+# 跨平台视觉 OCR（Docker/Linux）：RapidOCR + ONNX Runtime（DEPLOY-BR-007）。
+# 用 `pip install --no-deps -r requirements.vision.lock` 安装：
+# 依赖（onnxruntime/pyclipper/shapely/six/tqdm/PyYAML/numpy/Pillow/opencv-python-headless）已由 requirements.lock 固定，
+# 避免 --no-deps 缺失额外拉取带 GUI 依赖的 opencv-python 覆盖 headless 版本。
+rapidocr-onnxruntime==1.4.4

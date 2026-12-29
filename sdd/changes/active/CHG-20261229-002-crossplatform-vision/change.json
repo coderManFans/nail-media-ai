@@ -1,0 +1,18 @@
+{
+  "id": "CHG-20261229-002-crossplatform-vision",
+  "title": "跨平台视觉 Provider（Linux RapidOCR / OpenCV YuNet）与复用宿主机 Ollama（D07）",
+  "status": "verifying",
+  "base_commit": "c802b69a56ef01aeb84e6cc9e8ad1ffc3738add1",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "ai-tagging",
+    "deployment"
+  ],
+  "affected_rules": [
+    "TAG-BR-010",
+    "DEPLOY-BR-007"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "D07 跨平台视觉：OCR（Apple Vision / RapidOCR）与人脸检测（Apple Vision / OpenCV YuNet）抽象为 Provider，按环境选择、统一结果格式、不可用不得当作无文字/无人脸；Linux 容器真实素材对照验证；Docker 演示栈默认复用宿主机 Ollama（host.docker.internal）不再在容器内拉模型。（本变更集只新增 TAG-BR-010 / DEPLOY-BR-007，并同步修订 TAG-BR-003/006、DEPLOY-BR-003/005 的跨平台表述。）"
+}
