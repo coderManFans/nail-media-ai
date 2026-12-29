@@ -211,6 +211,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.post("/api/interactions/sync")
     def manual_sync(body: SyncInput, request: Request):
+        ctx.block_in_demo('云端互动数据同步')
         if body.dry_run:
             raw = fetch_interactions()
             clean = normalize_cloud_payload(raw)

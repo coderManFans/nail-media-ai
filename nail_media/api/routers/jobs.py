@@ -26,6 +26,8 @@ def register(app: FastAPI, ctx) -> None:
     @app.post('/api/jobs')
     def start_job(body: JobInput, request: Request):
         ctx.check_write(request)
+        if body.kind in ('collection', 'pipeline', 'resume'):
+            ctx.block_in_demo('真实采集与生产流水线')
         if body.kind == 'collection':
             if not body.task_id:
                 raise HTTPException(422, 'Missing task')

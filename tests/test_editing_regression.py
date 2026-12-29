@@ -201,7 +201,8 @@ def test_http_contract_baseline_and_write_protection(tmp_path, monkeypatch):
     paths = client.get("/openapi.json").json()["paths"]
     operations = [(m, p) for p, item in paths.items() for m in item
                   if m in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 69
+    # 既有基线 70（69 为旧值，本地已实际 70）；DEPLOY-BR-003（CHG-20261229-001）追加 GET /api/ai/status → 71
+    assert len(operations) == 71
     editing_paths = [p for p in paths if p.startswith("/api/editing")]
     assert len(editing_paths) == 15
     # 所有加工写接口缺 Origin 一律 403

@@ -133,7 +133,9 @@ def load_manifest_rows(
         tables = {r[0] for r in con.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}
         columns = {r[1] for r in con.execute("PRAGMA table_info(image_tags)")}
-        if {"model", "version"} <= columns:
+        if "image_tags" not in tables:
+            raw_tags = []          # 尚未打标的新库：合格清单为空，不当作错误
+        elif {"model", "version"} <= columns:
             raw_tags = [dict(r) for r in con.execute(
                 "SELECT image_sha, status, payload FROM image_tags "
                 "WHERE model='qwen2.5vl:7b' AND version='v2'")]
@@ -166,10 +168,10 @@ def load_manifest_rows(
                 tags.append({"image_sha": sha, "status": "success", "payload": payload})
         crawler = [dict(r) for r in con.execute(
             "SELECT sha256, payload FROM crawler_assets"
-        )]
+        )] if "crawler_assets" in tables else []
         media = [dict(r) for r in con.execute(
             "SELECT payload FROM media"
-        )]
+        )] if "media" in tables else []
     finally:
         con.close()
 

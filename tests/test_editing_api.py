@@ -438,7 +438,8 @@ def test_editing_routes_are_registered_and_openapi_grew_by_eleven(client):
     assert len(editing) == 15
     operations = [(method.upper(), path) for path, item in paths.items()
                   for method in item if method in ("get", "post", "put", "patch", "delete")]
-    assert len(operations) == 70
+    # DEPLOY-BR-003 追加 GET /api/ai/status → 总操作数 70 + 1 = 71（editing 路径数不变）
+    assert len(operations) == 71
     assert ("POST", "/api/editing/derivatives/{derivative_id}/publish") in operations
     assert ("POST", "/api/editing/publications/{publication_id}/rollback") in operations
     assert ("POST", "/api/editing/tasks/{task_id}/cancel") in operations

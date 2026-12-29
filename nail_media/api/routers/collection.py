@@ -34,6 +34,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.post('/api/collection/tasks/{task_id}/reset')
     def reset_collection_task(task_id: str, request: Request):
+        ctx.block_in_demo('采集任务配置')
         ctx.check_write(request)
         try:
             with production_lock(root):
@@ -75,6 +76,7 @@ def register(app: FastAPI, ctx) -> None:
     @app.post('/api/collection/sessions/{platform}/login', status_code=202)
     def platform_login(platform: str, request: Request):
         """拉起 MediaCrawler 扫码登录（只登录、不采集）。"""
+        ctx.block_in_demo('平台登录与真实采集')
         ctx.check_write(request)
         if platform not in sessions.PLATFORMS:
             raise HTTPException(404, 'Platform not found')
@@ -99,6 +101,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.post('/api/collection/scheduler/start', status_code=202)
     def scheduler_start(request: Request):
+        ctx.block_in_demo('采集调度')
         ctx.check_write(request)
         tasks = [task for task in tasks_config() if task.get('enabled')]
         blocked = []
@@ -119,6 +122,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.post('/api/collection/runs/{run_id}/resume', status_code=202)
     def processing_resume(run_id: str, request: Request):
+        ctx.block_in_demo('真实采集处理')
         ctx.check_write(request)
         original = TaskRuns(root).get(run_id)
         if original is None:
@@ -157,6 +161,7 @@ def register(app: FastAPI, ctx) -> None:
     @app.post('/api/collection/tasks')
     @app.put('/api/collection/tasks/{task_id}')
     def save_task(body: CollectionTask, request: Request, task_id: str | None = None):
+        ctx.block_in_demo('采集任务配置')
         ctx.check_write(request)
         if body.scheduled and not body.enabled:
             body.scheduled = False
@@ -218,6 +223,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.delete('/api/collection/tasks/{task_id}')
     def delete_task(task_id: str, request: Request):
+        ctx.block_in_demo('采集任务配置')
         ctx.check_write(request)
         root.mkdir(parents=True, exist_ok=True)
         try:
@@ -239,6 +245,7 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.put('/api/collection')
     def update_collection(body: list[CollectionEdit], request: Request):
+        ctx.block_in_demo('采集任务配置')
         ctx.check_write(request)
         path = Path('config/collection.json')
         root.mkdir(parents=True, exist_ok=True)

@@ -10,7 +10,7 @@ import json
 import httpx
 from PIL import Image
 
-ENDPOINT = "http://127.0.0.1:11434/api/chat"
+from nail_media.tool.llm.ollama_config import chat_url
 
 
 def _encode(path):
@@ -33,7 +33,7 @@ def analyze(path, *, prompt, schema, model="qwen2.5vl:7b", references=(), client
     body = build_body(prompt, schema, model, images)
 
     def request(c):
-        response = c.post(ENDPOINT, json=body)
+        response = c.post(chat_url(), json=body)
         response.raise_for_status()
         return json.loads(response.json()["message"]["content"])
 

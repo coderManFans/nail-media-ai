@@ -94,11 +94,22 @@ def search(root, encoder_id, query=None, *, limit=20, color=None, style=None, sh
     q=normalize(query) if query is not None else None
     path=(Path(root)/"catalog.sqlite3").resolve()
     with sqlite3.connect(path.as_uri()+"?mode=ro",uri=True) as db:
-        manual = dict(db.execute("SELECT image_sha,payload FROM manual_tags")) if db.execute("SELECT 1 FROM sqlite_master WHERE name='manual_tags' AND type='table'").fetchone() else {}
-        rows=db.execute("""SELECT a.sha256,t.payload,v.dimension,v.vector
+        tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"crawler_assets","image_clusters"} <= tables:
+            return []          # 尚未采集/聚类的空库：没有可检索素材，不当作错误
+        manual = dict(db.execute("SELECT image_sha,payload FROM manual_tags")) if "manual_tags" in tables else {}
+        joins, params = [], []
+        if "image_tags" in tables:
+            joins.append("LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model=? AND t.version='v2'")
+            params.append(tag_model)
+        if "image_vectors" in tables:
+            joins.append("LEFT JOIN image_vectors v ON v.image_sha=a.sha256 AND v.encoder=?")
+            params.append(encoder_id)
+        tags_select = "t.payload" if "image_tags" in tables else "NULL"
+        vector_select = "v.dimension,v.vector" if "image_vectors" in tables else "NULL,NULL"
+        rows=db.execute("""SELECT a.sha256,"""+tags_select+","""+vector_select+"""
             FROM crawler_assets a JOIN image_clusters c ON c.representative_sha=a.sha256
-            LEFT JOIN image_tags t ON t.image_sha=a.sha256 AND t.model=? AND t.version='v2'
-            LEFT JOIN image_vectors v ON v.image_sha=a.sha256 AND v.encoder=?""",(tag_model,encoder_id))
+            """+" ".join(joins),tuple(params))
         results=[]
         for sha,raw,dim,blob in rows:
             raw=manual.get(sha,raw)

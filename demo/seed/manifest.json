@@ -1,0 +1,83 @@
+{
+  "schema": "nail-media-demo-seed/1",
+  "note": "Docker 演示数据卷首次启动时导入 demo/seed/images；import-sample 用于验收图片导入与去重（1 新增 / 1 精确重复 / 1 近似重复）。样例图片来自本仓库已打标的成品素材，已压缩到长边 ≤900px。",
+  "images": [
+    {
+      "filename": "seed-01-solid-blue-green.jpg",
+      "sha256": "e9a98890ab2315ade56efc88f5b46f9cd698df725ac537912c8660f45a6ce89a",
+      "phash": "cf593066cf986931",
+      "width": 675,
+      "height": 900,
+      "bytes": 25402,
+      "label": "seed-01-solid-blue-green"
+    },
+    {
+      "filename": "seed-02-gradient-blue-white.jpg",
+      "sha256": "06f00ab56997ac02154cd8f4bc8984f0e20c3fdf57edf03de0cceaf929d45378",
+      "phash": "b333343d6c0c0f4f",
+      "width": 675,
+      "height": 900,
+      "bytes": 61405,
+      "label": "seed-02-gradient-blue-white"
+    },
+    {
+      "filename": "seed-03-french-blue-gold.jpg",
+      "sha256": "f07a4af0b8efc260c94547878114368bfbc06a8864c0779865fe623c3243b050",
+      "phash": "e4e46773746d1918",
+      "width": 675,
+      "height": 900,
+      "bytes": 70422,
+      "label": "seed-03-french-blue-gold"
+    },
+    {
+      "filename": "seed-04-cat-eye-silver.jpg",
+      "sha256": "be2978f1874e20f4262b0a3f3f94c18266aa9603db4788bb4b3c07805874105d",
+      "phash": "80ff80ff00fd03f1",
+      "width": 506,
+      "height": 900,
+      "bytes": 30887,
+      "label": "seed-04-cat-eye-silver"
+    },
+    {
+      "filename": "seed-05-bow-red.jpg",
+      "sha256": "92e67abcb2d9201727610913b6082c292361f8aa386eb72ee34764eaa315bf44",
+      "phash": "a72a4a2b6bfc4a43",
+      "width": 900,
+      "height": 900,
+      "bytes": 74780,
+      "label": "seed-05-bow-red"
+    },
+    {
+      "filename": "seed-06-pearl-purple.jpg",
+      "sha256": "f8a18fbd2433bea19666459884a841b1458b6bcd8458ff5f12f6bba32110debb",
+      "phash": "c2b3370d0466f2f9",
+      "width": 675,
+      "height": 900,
+      "bytes": 84330,
+      "label": "seed-06-pearl-purple"
+    }
+  ],
+  "import_sample": {
+    "directory": "demo/seed/import-sample",
+    "new": {
+      "file": "sample-new.jpg",
+      "filename": "sample-new.jpg",
+      "sha256": "764552d16299a670361fb8b0969a9ec799c4d331ff6ee305929bc4d885f0a321",
+      "phash": "ea8d1fe44819fd82",
+      "width": 506,
+      "height": 900,
+      "bytes": 39367
+    },
+    "duplicate": {
+      "file": "sample-duplicate.jpg",
+      "sha256": "e9a98890ab2315ade56efc88f5b46f9cd698df725ac537912c8660f45a6ce89a",
+      "same_as": "e9a98890ab2315ade56efc88f5b46f9cd698df725ac537912c8660f45a6ce89a"
+    },
+    "near_duplicate": {
+      "file": "sample-near-duplicate.jpg",
+      "sha256": "82a797d472e3d2f66870a757e8dc4268680e3ae653b1a03a5e80506d28bced7a",
+      "phash": "cf593066cf986931",
+      "same_as": "e9a98890ab2315ade56efc88f5b46f9cd698df725ac537912c8660f45a6ce89a"
+    }
+  }
+}

@@ -7,6 +7,8 @@ from PIL import Image
 from nail_media.model.tag_schema import TagsV2 as Tags
 from importlib.resources import files
 
+from nail_media.tool.llm.ollama_config import chat_url
+
 CONTENT_RULES = """content_type 判定规则（先看是否正在制作，不要先看甲面是否漂亮）：
 - finished（美甲成品）：画面是完成后的最终展示；没有施工动作、工具操作或步骤说明。只有确认是最终成品才可判 finished，且必须 design_visibility=clear 并只填写看得清的颜色/款式。
 - process（制作过程/教程）：满足任一条即判 process：
@@ -78,7 +80,7 @@ def verify_process(path, model="qwen2.5vl:7b", *, client=None):
                           "images": [base64.b64encode(buffer.getvalue()).decode("ascii")]}]}
 
     def request(c):
-        response = c.post("http://127.0.0.1:11434/api/chat", json=body)
+        response = c.post(chat_url(), json=body)
         response.raise_for_status()
         data = json.loads(response.json()["message"]["content"])
         if not isinstance(data, dict) or not isinstance(data.get("process"), bool):
@@ -113,7 +115,7 @@ def analyze(path, model="qwen2.5vl:7b", *, client=None):
                          "images":[base64.b64encode(buffer.getvalue()).decode("ascii")]}]}
     def request(c):
         for attempt in range(2):
-            response = c.post("http://127.0.0.1:11434/api/chat",json=body)
+            response = c.post(chat_url(),json=body)
             response.raise_for_status()
             raw = response.json()["message"]["content"]
             try:

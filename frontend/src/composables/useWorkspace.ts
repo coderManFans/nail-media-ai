@@ -113,7 +113,14 @@ const shapes=['短圆甲','圆甲','杏仁甲','方甲','方圆甲','尖甲','�
 const imageUrl=(sha:string)=>'/api/images/'+encodeURIComponent(sha)
 async function request(path:string,options?:RequestInit){
  const r=await fetch('/api'+path,options)
- if(!r.ok) throw new Error('请求失败 HTTP '+r.status+' '+(await r.text()).slice(0,200))
+ if(!r.ok){
+  // 优先展示后端结构化中文原因（如 403 演示模式/写保护、503 语义检索不可用），否则回退状态码
+  const raw=(await r.text()).slice(0,300)
+  let detail=raw
+  try{const data=JSON.parse(raw);if(typeof data?.detail==='string')detail=data.detail}
+  catch{/* 非 JSON 响应按原文展示 */}
+  throw new Error('请求失败 HTTP '+r.status+' '+detail)
+ }
  return r.json()
 }
 async function action(fn:()=>Promise<void>){

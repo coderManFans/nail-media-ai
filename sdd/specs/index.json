@@ -272,6 +272,32 @@
         "tests/test_editing_collage_split.py",
         "frontend/tests/CollageSplit.spec.ts"
       ]
+    },
+    "deployment": {
+      "spec": "sdd/specs/domains/deployment/spec.md",
+      "source_paths": [
+        "Dockerfile",
+        "compose.yaml",
+        ".dockerignore",
+        "requirements.lock",
+        "docker/entrypoint.sh",
+        "frontend/Dockerfile",
+        "frontend/nginx.conf",
+        "frontend/src/composables/useAiStatus.ts",
+        "frontend/src/App.vue",
+        "frontend/src/views/Dashboard.vue",
+        "nail_media/service/demo/seed.py",
+        "nail_media/api/routers/ai_status.py",
+        "nail_media/api/context.py",
+        "nail_media/tool/llm/ollama_config.py",
+        "demo/seed/manifest.json",
+        "docs/DOCKER_DEMO.md",
+        "README.md",
+        "scripts/docker_demo_acceptance.py"
+      ],
+      "test_paths": [
+        "tests/test_docker_demo.py"
+      ]
     }
   }
 }

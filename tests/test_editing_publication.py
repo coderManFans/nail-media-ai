@@ -798,7 +798,8 @@ def test_api_openapi_includes_publish_and_rollback(api):
         (path, method) for path, item in paths.items() for method in item
         if method in ("get", "post", "put", "delete")
     ]
-    assert len(operations) == 69
+    # 既有基线 70（69 为旧值，本地已实际 70）；DEPLOY-BR-003（CHG-20261229-001）追加 GET /api/ai/status → 71
+    assert len(operations) == 71
 
 
 # ---------------------------------------------------------------------------

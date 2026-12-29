@@ -407,6 +407,7 @@ def register(app: FastAPI, ctx) -> None:
     def cloud_upload(body: CloudUploadInput, request: Request):
         # 真实上传必须过写保护 + 显式授权；dry-run 是只读探测，不要求写权限。
         if not body.dry_run:
+            ctx.block_in_demo('云端上传')
             ctx.check_write(request)
             if not body.confirm_authorized:
                 raise HTTPException(403, "真实上传需显式确认已授权")
@@ -469,6 +470,7 @@ def register(app: FastAPI, ctx) -> None:
     def cloud_delete(body: CloudDeleteInput, request: Request):
         # 真实删除必须过写保护 + 显式授权；dry-run 是只读探测，不要求写权限。
         if not body.dry_run:
+            ctx.block_in_demo('云端删除')
             ctx.check_write(request)
             if not body.confirm_authorized:
                 raise HTTPException(403, "真实删除需显式确认已授权")
@@ -545,6 +547,7 @@ def register(app: FastAPI, ctx) -> None:
     def cloud_permanent_delete(body: PermanentDeleteInput, request: Request):
         """PERMDEL-BR-003：工作台永久删除（需写保护 + 显式授权）。"""
         if not body.dry_run:
+            ctx.block_in_demo('云端永久删除')
             ctx.check_write(request)
             if not body.confirm_authorized:
                 raise HTTPException(403, "真实永久删除需显式确认已授权")
@@ -580,6 +583,7 @@ def register(app: FastAPI, ctx) -> None:
     def cloud_delete_assets(body: AssetDeleteInput, request: Request):
         """ASSETCLOUD-BR-002：按 sha 删除素材，覆盖云端 + 小程序端（两侧同步下架）。"""
         if not body.dry_run:
+            ctx.block_in_demo('云端删除')
             ctx.check_write(request)
             if not body.confirm_authorized:
                 raise HTTPException(403, "真实删除需显式确认已授权")

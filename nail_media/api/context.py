@@ -13,11 +13,28 @@ from nail_media.service.search.visual_search import Encoder, search, DEFAULT_MOD
 from nail_media.task.local_jobs import Jobs
 from nail_media.task.scheduler_jobs import SchedulerJobs
 
-ALLOWED_ORIGINS = (
+DEFAULT_ALLOWED_ORIGINS = (
     'http://127.0.0.1:5173', 'http://localhost:5173',
     'http://127.0.0.1:5174', 'http://localhost:5174',
     'http://127.0.0.1:8000',
+    # DEPLOY-BR-001：Docker 演示入口（Nginx 8080）
+    'http://127.0.0.1:8080', 'http://localhost:8080',
 )
+# 保留旧导出名，实际校验走 allowed_origins()（支持环境变量扩展白名单）
+ALLOWED_ORIGINS = DEFAULT_ALLOWED_ORIGINS
+ENV_ALLOWED_ORIGINS = 'NAIL_MEDIA_ALLOWED_ORIGINS'
+ENV_DEMO_MODE = 'NAIL_MEDIA_DEMO_MODE'
+
+
+def allowed_origins() -> tuple[str, ...]:
+    """默认白名单 + `NAIL_MEDIA_ALLOWED_ORIGINS`（逗号分隔）扩展，保持顺序去重。"""
+    extra = [item.strip() for item in os.environ.get(ENV_ALLOWED_ORIGINS, '').split(',') if item.strip()]
+    return tuple(dict.fromkeys([*DEFAULT_ALLOWED_ORIGINS, *extra]))
+
+
+def demo_mode() -> bool:
+    """DEPLOY-BR-004：演示模式默认关闭真实采集与云端写入。"""
+    return os.environ.get(ENV_DEMO_MODE) == '1'
 
 
 class ApiContext:
@@ -33,7 +50,11 @@ class ApiContext:
 
     def encoder(self) -> Encoder:
         if self._encoder is None:
-            self._encoder = Encoder()
+            try:
+                self._encoder = Encoder()
+            except Exception as exc:  # 缺依赖或权重不可用：给结构化中文 503，不抛 500
+                raise HTTPException(503, "语义检索模型不可用：当前环境未安装或无法加载视觉编码模型，"
+                                         "请改用颜色/款式/甲型/图片文字条件检索") from exc
         return self._encoder
 
     def db(self):
@@ -43,8 +64,13 @@ class ApiContext:
         return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
 
     def check_write(self, request) -> None:
-        if os.environ.get('NAIL_MEDIA_ENABLE_WRITES') != '1' or request.headers.get('origin') not in ALLOWED_ORIGINS:
+        if os.environ.get('NAIL_MEDIA_ENABLE_WRITES') != '1' or request.headers.get('origin') not in allowed_origins():
             raise HTTPException(403, 'Local writes disabled or invalid origin')
+
+    def block_in_demo(self, action: str) -> None:
+        """演示模式下禁用真实采集 / 云端写入等外部副作用入口。"""
+        if demo_mode():
+            raise HTTPException(403, f"演示模式已禁用{action}：仅使用本地演示数据，不开启真实采集与云端写入")
 
     def collection_tasks(self):
         from nail_media.task import collection_admin
