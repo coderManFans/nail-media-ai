@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261223-007-media-view-toggle",
+  "title": "素材列表：修复列表与卡片同时显示，并增加列表/卡片切换按钮",
+  "status": "verifying",
+  "base_commit": "8174c8e5313a7916e8d4af8e4b009ae5b34704e7",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-014"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "素材管理同一时刻只显示一种视图（列表或卡片）；工具栏提供切换按钮（切换为卡片视图/切换为列表视图）；原始素材与加工成品两个范围都支持；智能检索页保持卡片；不改变数据、接口与既有云端/加工逻辑。"
+}

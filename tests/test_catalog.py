@@ -1,5 +1,5 @@
-from nail_media.catalog import Catalog
-from nail_media.collectors import Media, HtmlCollector, platform_for
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.collectors.base import Media, HtmlCollector, platform_for
 import pytest
 
 def test_dedup(tmp_path):

@@ -1,6 +1,6 @@
 import sqlite3
-from nail_media.collection_provenance import record, query
-from nail_media.task_runs import TaskRuns
+from nail_media.repository.collection_provenance import record, query
+from nail_media.repository.task_runs import TaskRuns
 
 def test_run_snapshot_is_immutable(tmp_path):
     runs=TaskRuns(tmp_path)
@@ -25,7 +25,7 @@ def test_duplicate_across_runs_and_filters():
 
 def test_http_metrics_do_not_store_signed_urls():
     import logging
-    from nail_media.icrawler_engine import DownloadMetrics
+    from nail_media.tool.crawler.icrawler_engine import DownloadMetrics
     metrics=DownloadMetrics()
     for msg in ("image #1 https://example.org/a.jpg","Response status code 403, file https://cdn.example.org/a?signature=secret"):
         metrics.emit(logging.LogRecord("downloader",20,"",0,msg,(),None))

@@ -1,6 +1,6 @@
-from nail_media.scheduler_control import SchedulerControl
-from nail_media.task_store import TaskStore
-from nail_media.orchestrator import run_cycle
+from nail_media.repository.scheduler_control import SchedulerControl
+from nail_media.repository.task_store import TaskStore
+from nail_media.task.orchestrator import run_cycle
 
 def test_stop_gate_persistent(tmp_path):
     control = SchedulerControl(tmp_path)

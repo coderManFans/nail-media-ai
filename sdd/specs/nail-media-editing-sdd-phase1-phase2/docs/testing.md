@@ -1,0 +1,3 @@
+# 测试策略与证据
+测试使用 tmp_path 创建 catalog、合成自有图片、fake COS、fake Ollama；禁止真实云端写和外部网络。单元测试工具参数边界、EXIF、透明 PNG、损坏图片、路径逃逸、像素炸弹；集成测试任务重启、锁冲突、fence、取消、重试、幂等、文件/DB 故障注入；API 测试写保护、422/409/404、分页；发布测试旧作品、多图、删除标记、互动 ID、远端成功本地失败及回滚。前端 Vitest 验证对比、任务轮询、审核和授权。真实模型独立 smoke：至少20张有权使用的图片（低清、亮片、猫眼、手绘、不同构图），记录硬件、模型 digest、耗时、峰值内存、人工款式保真评价；建议门槛≥18/20无明显款式失真，任何失真禁止自动发布。第二期智能裁剪另测至少30张（遮挡、多手、足甲、无手），至少27/30保留全部可见甲面，否则降级人工；这些是拟定验收门槛，需用户确认。真实模型未测不算通过。
+命令：`python -m pytest -q`；`cd frontend && npm ci && npm run build && npx vitest run`；`python sdd/scripts/validate.py`；按现有 UI validator 帮助执行。证据存各 change/evidence/，含 commit、命令、exit code、输出、样本授权、风险；不记录密钥或原始私人图片。

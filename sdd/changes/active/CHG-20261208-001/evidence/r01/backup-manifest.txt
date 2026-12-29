@@ -1,0 +1,37 @@
+# R01-T01 数据备份清单
+backup_dir: nail-media-ai-backups/R01-T01-20261215T225021
+created_at: 2026-12-15T22:51:21+08:00
+source_git_head: 00543a53cb22399a4130867a86f5396028c99135
+
+## 校验和（sqlite/元数据/配置）
+a9acd190a41885c607accee8273b6701bb9ba3610b030cf1da704fb988116283  db/catalog.sqlite3
+6051ceb5bd3027ef6d0e66dc4cffe9c58bb891e0a76c8264a0d4e5ff2de609ac  db/collection-tasks.sqlite3
+9e340a636b7777ee1d984121dfe366aa5bed4e73a219022b6897f521d0ffcca8  db/production.sqlite3
+5e001c7a8fbcca7fef1aed62662e7416608c640a6b34103b707f2082006abe74  db/task-runs.sqlite3
+67ab8c50ee2b2c09a92196d12160ae7e136d85d1e39254767aaceb4ab2f9d4cc  meta/local-job.json
+0b347d6227a6c3b06ac13c85594806f420f06388161c8872b8037a470f7d49d4  meta/tag-comparison.json
+e9e7e786264db3dc56c3ab4680c49c9c5379302c134c54ea6546baedeb7230d7  meta/catalog.jsonl
+b0c8f6e93142becbd724796b0c4dc073067c8c9db490c07db47ce1d96932b933  meta/collection-history.jsonl
+6a11770edbcfb846452fd622720fad64da53fca93ac36d62644fd3cdd482df75  meta/history.jsonl
+e5a05636198d9e104d54617a9af104b46ded42e8cff6f3d3a80dda585ba281f0  meta/sync-history.jsonl
+5a0f0c3e04bfacc7e3c1c2191848f65d0953f94dbebc9f04e9c3230e08c777ad  config/baidu-smoke.json
+7d87bf7c0941c550b4dd73d68e27b9a33a74c738e2d47fc22dadd4206ad4960b  config/collection.json
+2d598b1092f6951b0e1677a65e868255efb0dfc318b809ca2097c04696cec207  config/commons-smoke.json
+7c3773c039bfbd8431bcd73fe8d3d34b166377fb6834e2a743a64a2f7f72c99e  config/keywords.json
+c02c0fe2ad17c6e1df9bbf7672c6c8a8db0151747ce1db28e498d768451a77d2  config/production.json
+5742f1a950a9dc9a0988330c8483514503ab32c6943ebf66f3b4f946544ca599  config/tiktok_keywords.json
+
+## 图片文件数
+images_count: 191
+
+## 备份完整性校验
+catalog.sqlite3 integrity_check: ok
+collection-tasks.sqlite3 integrity_check: ok
+production.sqlite3 integrity_check: ok
+task-runs.sqlite3 integrity_check: ok
+
+## 隔离 UAT 副本（T01 交付）
+path: nail-media-ai-uat/R01（仓库外，仓库同级目录）
+content: 由本次备份派生 library/(4 DB + images 191 + 元数据) + config/(4 个任务配置，root 改写为 ../library)
+size: 31M
+note: 仅用于 L01-L18 模拟 UAT，禁止真实采集；API 启动需 NAIL_MEDIA_ROOT 指向该 library

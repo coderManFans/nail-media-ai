@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261221-005-delete-sync-ui",
+  "title": "工作台前端删除联动作品清单",
+  "status": "implementing",
+  "base_commit": "498fb6f1ea7bfcd4bcd09cae4f7ad8ec7de443be",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "SYNC-BR-001",
+    "SYNC-BR-002",
+    "SYNC-BR-003",
+    "SYNC-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "把 CLI 已有的 --sync-manifest 删除联动能力暴露到工作台前端：POST /api/cloud/delete 增加 sync_manifest 参数，真实删除成功且带显式授权时，从权威源 config/works-source.json 按 sha 剔除对应作品、写回源文件并重新发布 meta/works.json（dry-run 只预览剔除数、不写源不写云端）。前端 CloudUpload.vue 删除区增加「同步更新作品清单」勾选（默认开）、展示联动结果（剔除作品数/剩余数/发布状态），并更新「静态清单需重新提审」的过时文案。目标：在工作台前端一次删除即完成云端删图 + 清单下架，小程序下次启动自动生效，无需命令行。不含真实云端删除/发布（默认 dry-run，用户显式授权才写），不含小程序端改动。"
+}

@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "SYNC-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete_sync.py::test_delete_without_sync_manifest_keeps_manifest_untouched",
+        "tests/test_cloud_delete_sync.py::test_delete_with_sync_manifest_reports_sync_info"
+      ]
+    },
+    "SYNC-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete_sync.py::test_sync_dry_run_does_not_write_source_or_cloud",
+        "tests/test_cloud_delete_sync.py::test_sync_real_delete_requires_authorization"
+      ]
+    },
+    "SYNC-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete_sync.py::test_sync_only_removes_deleted_keys_not_failed_or_rejected"
+      ]
+    },
+    "SYNC-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete_sync.py::test_frontend_sync_checkbox_and_result_registered"
+      ]
+    }
+  }
+}

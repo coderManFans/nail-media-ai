@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261224-001-media-cloud-ops-dialog",
+  "title": "素材列表：云端操作改为工具栏按钮 + 弹框展示，不再铺在列表下方",
+  "status": "verifying",
+  "base_commit": "2cf3576fb00a8b9054ab9c00d149688469010b11",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-015"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "素材管理（原始素材范围）不再把「云端上传 / 云端删除 / 永久删除」整块面板直接铺在列表或卡片下方；改为工具栏「云端操作」按钮打开弹框承载同一 CloudUpload 组件，功能与接口不变；弹框关闭时不加载云端状态。"
+}

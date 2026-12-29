@@ -1,7 +1,7 @@
 import pytest
-from nail_media.postprocess import run,resume
-from nail_media.processing_runs import ProcessingRuns
-from nail_media.production_lock import production_lock
+from nail_media.task.postprocess import run,resume
+from nail_media.repository.processing_runs import ProcessingRuns
+from nail_media.common.production_lock import production_lock
 
 def test_resume_skips_successful_stages(tmp_path):
     calls=[]
@@ -36,7 +36,7 @@ def test_unknown_run(tmp_path):
         resume(tmp_path,"missing")
 
 def test_resume_updates_original_history(tmp_path):
-    from nail_media.task_runs import TaskRuns
+    from nail_media.repository.task_runs import TaskRuns
     history=TaskRuns(tmp_path)
     key=history.start("a")
     history.attempt(key,1,0,{"status":"success"})
@@ -49,7 +49,7 @@ def test_resume_updates_original_history(tmp_path):
     assert result["payload"]["processing"][0]["status"]=="success"
 
 def test_cancelled_run_cannot_resume(tmp_path):
-    from nail_media.task_runs import TaskRuns
+    from nail_media.repository.task_runs import TaskRuns
     history=TaskRuns(tmp_path)
     key=history.start("a")
     store=ProcessingRuns(tmp_path)

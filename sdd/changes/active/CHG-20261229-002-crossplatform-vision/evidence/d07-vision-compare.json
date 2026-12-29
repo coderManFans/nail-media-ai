@@ -1,0 +1,203 @@
+{
+  "host": {
+    "ocr": "vision",
+    "face": "vision"
+  },
+  "container": {
+    "ocr": "rapidocr",
+    "face": "opencv_yunet"
+  },
+  "ocr": {
+    "total": 15,
+    "nonempty": 15,
+    "exact": 10,
+    "ratios": [
+      0.917,
+      1.0,
+      0.979,
+      1.0,
+      1.0,
+      0.714,
+      1.0,
+      0.286,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.969
+    ],
+    "samples": [
+      {
+        "image": "004de06cc8c0526e",
+        "host_text": "量后拿风格山谷晕染液2号",
+        "container_text": "最后拿风格山谷晕染液2号",
+        "container_backend": "rapidocr",
+        "ratio": 0.917
+      },
+      {
+        "image": "009432b22d0d44c6",
+        "host_text": "取一点软糖胶加07这个颜色调和 用来捏姜饼人",
+        "container_text": "取一点软糖胶加07这个颜色调和 用来捏姜饼人",
+        "container_backend": "rapidocr",
+        "ratio": 1.0
+      },
+      {
+        "image": "00a25393c8b55604",
+        "host_text": "Comment \"NAILS\" if you need it念",
+        "container_text": "Comment\"NAILS\" if you need it",
+        "container_backend": "rapidocr",
+        "ratio": 0.979
+      },
+      {
+        "image": "0257947ab332f768",
+        "host_text": "先搓一个球来做头",
+        "container_text": "先搓一个球来做头",
+        "container_backend": "rapidocr",
+        "ratio": 1.0
+      },
+      {
+        "image": "038e9210d3284348",
+        "host_text": "Easy Christmas nail art",
+        "container_text": "Easy Christmas nail art",
+        "container_backend": "rapidocr",
+        "ratio": 1.0
+      },
+      {
+        "image": "04879288988b5601",
+        "host_text": "［羊一 小红书小",
+        "container_text": "[羊一一 小红书］",
+        "container_backend": "rapidocr",
+        "ratio": 0.714
+      },
+      {
+        "image": "04fb1a6702aa6738",
+        "host_text": "整手底色到这里就完成了",
+        "container_text": "整手底色到这里就完成了",
+        "container_backend": "rapidocr",
+        "ratio": 1.0
+      },
+      {
+        "image": "06ef7152e049a753",
+        "host_text": "AEE GLLG EEEE",
+        "container_text": "BEE",
+        "container_backend": "rapidocr",
+        "ratio": 0.286
+      }
+    ],
+    "mean_ratio": 0.924,
+    "nonempty_rate": 1.0
+  },
+  "face": {
+    "total": 16,
+    "detected": 13,
+    "recall": 0.812,
+    "samples": [
+      {
+        "image": "21bc9b86776ab8d5",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "3674718415a7d048",
+        "container_has_face": false,
+        "faces": 0,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "382170535b8bf16a",
+        "container_has_face": false,
+        "faces": 0,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "511e7ffbb16503e9",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "555f619075c4bc16",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "697054e503f41ae5",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "6fb43e007d63e7b7",
+        "container_has_face": false,
+        "faces": 0,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "79cf4df07daaecc6",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "7e02617344daf9b4",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "a8b5eda061b12e4b",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "c105d1be218735d7",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "cacd56e4c96cb8a9",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "da31b86bd3309fd1",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "e60cd12378f1f243",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "f921dadaa43b3e3f",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      },
+      {
+        "image": "fe2d1e0416dd588b",
+        "container_has_face": true,
+        "faces": 1,
+        "backend": "opencv_yunet"
+      }
+    ]
+  },
+  "plain": {
+    "total": 120,
+    "false_positives": 0,
+    "false_positive_rate": 0.0,
+    "samples": []
+  },
+  "failures": [],
+  "passed": true
+}

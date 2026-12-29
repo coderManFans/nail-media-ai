@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "COS-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_manifest.py::test_qualify_image_accepts_only_success_nail_high_or_medium",
+        "tests/test_cos_manifest.py::test_build_manifest_rows_filters_and_maps_fields",
+        "tests/test_cos_manifest.py::test_build_manifest_rows_skips_missing_asset_payload"
+      ]
+    },
+    "COS-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_uploader.py::test_load_credentials_from_env",
+        "tests/test_cos_uploader.py::test_load_credentials_requires_all_fields",
+        "tests/test_cos_uploader.py::test_credentials_repr_hides_secrets"
+      ]
+    },
+    "COS-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_uploader.py::test_dry_run_makes_no_upload_calls"
+      ]
+    },
+    "COS-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_uploader.py::test_skip_existing_objects",
+        "tests/test_cos_uploader.py::test_retry_then_failure_recorded_and_continue",
+        "tests/test_cos_uploader.py::test_upload_writes_fileid_metadata_header"
+      ]
+    }
+  }
+}

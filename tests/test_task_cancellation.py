@@ -1,7 +1,7 @@
 import pytest
-from nail_media.task_store import TaskStore
-from nail_media.task_runs import TaskRuns
-from nail_media.production_lock import production_lock
+from nail_media.repository.task_store import TaskStore
+from nail_media.repository.task_runs import TaskRuns
+from nail_media.common.production_lock import production_lock
 
 def test_cancel_intent_survives_restart(tmp_path):
     runs = TaskRuns(tmp_path)
@@ -57,7 +57,7 @@ def test_manual_start_cannot_bypass_cancel(tmp_path):
 def test_cancel_owned_collection_persists_before_signal(tmp_path, monkeypatch):
     import json
     from unittest.mock import Mock
-    from nail_media import local_jobs
+    from nail_media.task import local_jobs
     store = TaskStore(tmp_path/"collection-tasks.sqlite3")
     store.register([{"id":"a"}])
     assert store.claim("a")
@@ -79,7 +79,7 @@ def test_cancel_owned_collection_persists_before_signal(tmp_path, monkeypatch):
 
 def test_finish_cannot_overwrite_concurrent_cancel(tmp_path, monkeypatch):
     import sqlite3
-    from nail_media import task_store
+    from nail_media.repository import task_store
     store=TaskStore(tmp_path/"tasks.sqlite3")
     store.register([{"id":"a"}])
     assert store.claim("a")

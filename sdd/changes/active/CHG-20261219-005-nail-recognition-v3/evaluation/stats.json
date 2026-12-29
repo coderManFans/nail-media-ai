@@ -1,0 +1,40 @@
+{
+  "images": 191,
+  "groups": 185,
+  "group_size_histogram": {
+    "1": 180,
+    "2": 4,
+    "3": 1
+  },
+  "split_images": {
+    "dev": 132,
+    "locked": 59
+  },
+  "split_groups": {
+    "locked": 55,
+    "dev": 130
+  },
+  "dhash_threshold": 5,
+  "dev_ratio": 0.7,
+  "manual_tags": 17,
+  "v2_covered": 191,
+  "v2_shape": {
+    "未知": 118,
+    "方圆甲": 58,
+    "尖甲": 13,
+    "圆甲": 2
+  },
+  "v2_length": {
+    "未知": 90,
+    "中长甲": 65,
+    "长甲": 36
+  },
+  "v2_content_type": {
+    "process": 45,
+    "finished": 140,
+    "product": 5,
+    "unrelated": 1
+  },
+  "labels_filled": 0,
+  "note": "dataset.jsonl 标签为空，必须人工盲标；predictions.jsonl 不是真值。"
+}

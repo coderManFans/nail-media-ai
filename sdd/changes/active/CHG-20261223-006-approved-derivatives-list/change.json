@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261223-006-approved-derivatives-list",
+  "title": "素材列表：筛选查看已批准加工成品（本地只读）",
+  "status": "verifying",
+  "base_commit": "070036e956988b7d9f87185c97055adaa7bd94a9",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-013"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "在素材列表增加素材范围筛选（原始素材 / 加工成品），加工成品视图只读列出 review_status=APPROVED 的成品（缩略图、来源原图、版本/类型、处理方案、尺寸、审核时间、发布状态），支持分页与对比原图；不复制/替换原图、不新增小程序作品、不发布云端。"
+}

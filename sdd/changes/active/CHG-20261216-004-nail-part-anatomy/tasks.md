@@ -1,0 +1,13 @@
+# 任务
+- [x] T1 复现：库内 170/170 foot；3 张手图原提示词仍判 foot
+- [x] T2 对比方案 A/B/C/D（长规则、短规则、先依据后结论），选 C（短解剖规则，描述不被污染）
+- [x] T3 提示词加入 `PART_RULES` 并置于专业知识之前
+- [x] T4 矛盾结论降级为 unknown（保留复核原因）
+- [x] T5 `tag_pipeline` 增加 `force/--force` 重打标入口
+- [x] T6 测试：提示词规则顺序、降级行为、force 重打标、人工标签保护
+- [x] T7 存量数据重打标（T11 已执行 191 条；2026-12-19 全库 191 条复核见 `bcbc238`，`foot` 清零，人工标签未变）
+- [x] T8 提示词补充"单根手指特写判 hand"（用户决定：手部素材远多于足部，能识别就识别）
+- [x] T9 冲突改为按解剖证据纠正（记录 nail_part_original / nail_part_source），不再降级 unknown
+- [x] T10 新增低风险自动回写 `service/tagging/part_autocorrect.py`（≥0.8 置信 + 证据自洽 + 无人工标签才写回 + 写历史）
+- [x] T11 存量重打标：191 条，foot 170 → hand 190 / unknown 1，0 失败
+- [x] T12 低风险自动回写实跑：applied 1，其余按规则跳过

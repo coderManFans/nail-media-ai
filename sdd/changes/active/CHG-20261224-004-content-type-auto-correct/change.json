@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261224-004-content-type-auto-correct",
+  "title": "内容类型自动纠偏，复核队列只展示确实无法判断类型的素材",
+  "status": "verifying",
+  "base_commit": "088d58d765ce0acf50a3ba3eee1722835671ea40",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "ai-tagging"
+  ],
+  "affected_rules": [
+    "TAG-BR-007"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "对未合格且内容类型可由证据确定的 AI 标签（status=review/failed 的 finished 命中明确制作过程线索）自动纠偏为 process 并保留原值/来源/OCR 等只读字段，不修改人工标签与已合格素材；内容类型复核页的待复核队列只展示 content_type 缺失或 unknown 的素材，内容类型明确但款式/人脸等原因待复核的素材不再逐个要求人工修改，页面展示自动纠偏说明与已自动纠偏数量。真实库回填与浏览器验收在实现后执行并由负责人确认。"
+}

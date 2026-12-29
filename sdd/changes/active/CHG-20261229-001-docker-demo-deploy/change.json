@@ -1,0 +1,21 @@
+{
+  "id": "CHG-20261229-001-docker-demo-deploy",
+  "title": "Docker 演示部署与验收入口（D01–D06）",
+  "status": "verifying",
+  "base_commit": "264350db4c75f215c791dd47c96fb748d7d077ac",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "deployment"
+  ],
+  "affected_rules": [
+    "DEPLOY-BR-001",
+    "DEPLOY-BR-002",
+    "DEPLOY-BR-003",
+    "DEPLOY-BR-004",
+    "DEPLOY-BR-005",
+    "DEPLOY-BR-006"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "D01 容器构建（固定依赖、ARM64、healthcheck、Nginx 代理、Origin 白名单）；D02 独立 Demo 数据卷与自动初始化/导入去重；D03 统一 Ollama 地址与能力检测、离线明确标识；D04 演示模式运行隔离、不打包 Cookie/账号/密钥；D05 docker compose --profile demo up -d --build → http://localhost:8080；D06 全新启动/重启数据保留/图片导入去重/AI 标签/审核/搜索在 Docker 环境验收。"
+}

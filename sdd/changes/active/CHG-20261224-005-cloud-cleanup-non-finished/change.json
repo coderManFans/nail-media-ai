@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261224-005-cloud-cleanup-non-finished",
+  "title": "按本地内容类型清理云端非美甲成品图片",
+  "status": "verifying",
+  "base_commit": "8612d5cf168fc65213acb0d2f53cb139b7ec27cd",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "COS-BR-007"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "新增 scripts/delete_non_finished_from_cloud.py：读取本地 catalog.sqlite3 有效内容类型（manual_tags 优先），列出云端 nails/ 原图对象并只保留 content_type=finished；其它内容类型及缺失标签列为删除候选；跳过成品前缀 derivatives 与无法匹配本地素材的远端对象；dry-run 不删除，真实删除需显式 --confirm-authorized；凭证只从环境变量读取。真实云端执行待负责人显式授权。"
+}

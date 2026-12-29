@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "EDIT1-BR-017": {
+      "status": "verified",
+      "tests": [
+        "tests/test_asset_content_type_filter.py::test_assets_content_type_filter_uses_manual_priority_and_excludes_deleted",
+        "tests/test_asset_content_type_filter.py::test_assets_content_type_filter_combines_with_state_and_pagination"
+      ]
+    }
+  }
+}

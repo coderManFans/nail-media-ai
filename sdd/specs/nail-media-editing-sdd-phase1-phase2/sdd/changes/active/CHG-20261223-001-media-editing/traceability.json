@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "EDIT1-BR-001": {
+      "tests": [
+        "tests/test_editing_baseline.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-002": {
+      "tests": [
+        "tests/test_editing_migration.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-003": {
+      "tests": [
+        "tests/test_editing_tools.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-004": {
+      "tests": [
+        "tests/test_editing_super_resolution.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-005": {
+      "tests": [
+        "tests/test_editing_runtime.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-006": {
+      "tests": [
+        "tests/test_editing_api.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-007": {
+      "tests": [
+        "tests/test_editing_publication.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-008": {
+      "tests": [
+        "tests/test_editing_ui.py"
+      ],
+      "status": "planned"
+    },
+    "EDIT1-BR-009": {
+      "tests": [
+        "tests/test_editing_regression.py"
+      ],
+      "status": "planned"
+    }
+  }
+}

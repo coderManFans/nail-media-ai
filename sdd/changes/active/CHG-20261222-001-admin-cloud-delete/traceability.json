@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "DELCLOUD-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_admin_cloud_delete.py::test_cloud_function_uses_temp_credentials_no_secret",
+        "tests/test_admin_cloud_delete.py::test_cloud_function_rejects_non_nails_key"
+      ]
+    },
+    "DELCLOUD-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_admin_cloud_delete.py::test_cloud_function_removes_work_and_appends_mark"
+      ]
+    },
+    "DELCLOUD-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_admin_cloud_delete.py::test_store_filters_deleted_sha_on_refresh",
+        "tests/test_admin_cloud_delete.py::test_admin_delete_calls_cloud_function"
+      ]
+    },
+    "DELCLOUD-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_admin_cloud_delete.py::test_workbench_sync_removes_marked_works",
+        "tests/test_admin_cloud_delete.py::test_workbench_sync_dry_run_no_write"
+      ]
+    }
+  }
+}

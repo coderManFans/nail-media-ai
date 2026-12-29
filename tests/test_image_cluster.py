@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw
-from nail_media.image_features import features, compare
-from nail_media.cluster_pipeline import cluster
-from nail_media.similarity_index import BKTree
+from nail_media.tool.media.image_features import features, compare
+from nail_media.service.analysis.cluster_pipeline import cluster
+from nail_media.tool.media.similarity_index import BKTree
 
 def test_color_guard_and_resize(tmp_path):
     items = {}

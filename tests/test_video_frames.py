@@ -1,9 +1,9 @@
 import json
 import sqlite3
 from PIL import Image, ImageDraw
-from nail_media.video_frames import process
-from nail_media.video_assets import sha256_file
-from nail_media.catalog import Catalog
+from nail_media.tool.media.video_frames import process
+from nail_media.model.video_assets import sha256_file
+from nail_media.repository.catalog import Catalog
 
 
 def test_frames_filter_and_resume(tmp_path):

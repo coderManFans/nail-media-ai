@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "EDIT1-BR-013": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_approved_list.py::test_default_list_only_returns_approved_with_metadata",
+        "tests/test_editing_approved_list.py::test_filters_pagination_and_validation",
+        "tests/test_editing_approved_list.py::test_endpoint_is_read_only_and_feature_gated",
+        "tests/test_editing_approved_list.py::test_list_has_no_side_effects_on_source_assets"
+      ]
+    }
+  }
+}

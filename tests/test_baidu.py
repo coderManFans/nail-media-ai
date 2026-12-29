@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from nail_media.baidu import ApiHzSearch, FallbackSearch
+from nail_media.tool.collectors.baidu import ApiHzSearch, FallbackSearch
 def test_search():
     def handler(request):
         assert request.method == "POST"

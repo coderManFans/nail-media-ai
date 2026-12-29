@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "DEL-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete.py::test_delete_requires_authorization",
+        "tests/test_cloud_delete.py::test_delete_requires_write_access",
+        "tests/test_cloud_delete.py::test_dry_run_delete_allowed_without_authorization"
+      ]
+    },
+    "DEL-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_delete.py::test_delete_rejects_keys_outside_whitelist",
+        "tests/test_cos_delete.py::test_delete_credentials_never_leak"
+      ]
+    },
+    "DEL-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cos_delete.py::test_delete_dry_run_makes_no_delete_calls",
+        "tests/test_cos_delete.py::test_delete_failure_retried_then_recorded_and_continue",
+        "tests/test_cos_delete.py::test_diff_orphan_keys"
+      ]
+    },
+    "DEL-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_delete.py::test_delete_menu_and_confirm_registered_in_frontend"
+      ]
+    }
+  }
+}

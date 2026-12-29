@@ -1,0 +1,4 @@
+# 云端发布与删除兼容
+保留 work_id、images 字符串数组及所有旧字段。新增可选 imageSources 数组（与 images 同序，元素 sourceSha、derivativeId、outputSha）；旧作品从 URL 提取原 SHA。对每个图片位置校验 sourceSha，禁止按输出 SHA 重建作品。成品对象使用 nails/derivatives/<source_sha>/<output_sha>.webp；旧 orphan/delete 逻辑必须显式识别该前缀并保护被引用版本。
+发布预演返回 work_id、slot、旧新 URL、预计对象、manifest digest；真实提交必须 check_write + confirm_authorized + expected_manifest_sha。持有 production_lock 与专用 manifest 文件锁；所有既有 upload/delete/publish 脚本统一走锁。先读取权威源与远端清单、删除标记，发现差异或已删除 source 拒绝；上传对象并 HEAD/校验，保存旧清单备份，写发布 journal，再更新远端清单及本地权威源（原子替换），记录发布结果。远端写成功本地失败标 RECONCILIATION_REQUIRED，阻止后续发布直至人工核对；不假设 COS 支持 CAS，外部写者未统一前真实发布必须阻断。回滚使用同一协议恢复旧 URL，不删除旧对象。仅显式授权才能真实写。
+修改 remove_works_by_sha、works_pending_permanent_delete、_cloud_keys_for_shas、run_manifest_sync、run_permanent_delete、run_delete_assets、孤儿检测及 scripts/publish_works.py：按 sourceSha 和旧 URL 兼容识别；下架删除作品并打原图 SHA 标记；永久删除若存在 derivative 或发布记录，第一期先返回409并提示人工处理，不静默级联。禁止已删除作品被重新发布。互动表、收藏、评分、用户标签不迁移 ID。小程序源不在本包，需用户真机验收旧客户端能忽略新字段。

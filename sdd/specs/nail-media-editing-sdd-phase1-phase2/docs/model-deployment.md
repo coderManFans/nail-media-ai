@@ -1,0 +1,2 @@
+# 本地部署与模型验证
+Apple Silicon 优先 CPU/MPS 实测，不假设 CUDA。脚本默认 --check；--install-cpu/--install-ai/--pull-vlm 显式联网，运行前确认授权；安装在隔离 venv，不修改项目主环境。安装后记录 pip freeze、Python/系统版本。Real-ESRGAN 建议先验证官方 ncnn Vulkan macOS 可用构建或 PyTorch CPU/MPS adapter；不提供未经核验的下载 URL 或伪造 SHA。由 Coding Agent 在 E04 核对官方 release、许可证、架构、权重来源及 SHA256，写入 models.lock.json 后实现显式安装命令；当前脚本未安装 Real-ESRGAN，属于待验证阻塞项。rembg 权重也需显式预下载、校验、离线缓存，禁止运行时自动下载。模型缺失 capability=false。建议单并发、超分 tile 256 起步、最大16MP、内存压力时停止。记录实际机器内存，不预设32/48GB。

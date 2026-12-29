@@ -1,0 +1,47 @@
+{
+  "captured_at": "2026-12-15T22:51:08+08:00",
+  "git_head": "00543a53cb22399a4130867a86f5396028c99135",
+  "git_branch": "release/r01-v031-acceptance",
+  "platform": "macOS-26.5-arm64-arm-64bit",
+  "python": "3.12.13",
+  "row_counts": {
+    "catalog": {
+      "collection_asset_events": 30,
+      "crawler_assets": 191,
+      "crawler_observations": 47,
+      "frame_runs": 14,
+      "image_cluster_members": 191,
+      "image_clusters": 188,
+      "image_features": 191,
+      "image_recommendations": 163,
+      "image_tags": 182,
+      "image_vectors": 40,
+      "imported_post_assets": 31,
+      "imported_posts": 15,
+      "manual_tags": 16,
+      "media": 14,
+      "nail_part_candidates": 32,
+      "nail_part_history": 5,
+      "tag_dictionary": 40,
+      "tag_review_queue": 21,
+      "video_assets": 14,
+      "video_frames": 144,
+      "video_sources": 14
+    },
+    "production": {
+      "runs": 5,
+      "steps": 40
+    },
+    "collection-tasks": {
+      "scheduler_control": 1,
+      "task_state": 4
+    },
+    "task-runs": {
+      "processing_runs": 1,
+      "task_run_attempts": 5,
+      "task_run_config": 2,
+      "task_run_stages": 5,
+      "task_runs": 5
+    }
+  }
+}

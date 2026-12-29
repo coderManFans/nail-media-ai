@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "CLOUD-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_router.py::test_status_reports_configured_without_leaking_secrets",
+        "tests/test_cloud_router.py::test_status_reports_eligible_count"
+      ]
+    },
+    "CLOUD-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_router.py::test_upload_requires_authorization",
+        "tests/test_cloud_router.py::test_upload_requires_write_access",
+        "tests/test_cloud_router.py::test_dry_run_allowed_without_authorization"
+      ]
+    },
+    "CLOUD-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_router.py::test_upload_respects_limit"
+      ]
+    },
+    "CLOUD-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_cloud_router.py::test_cloud_menu_registered_in_frontend"
+      ]
+    }
+  }
+}

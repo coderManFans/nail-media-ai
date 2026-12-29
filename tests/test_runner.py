@@ -1,6 +1,6 @@
 import json
-from nail_media.runner import execute
-from nail_media.catalog import Catalog
+from nail_media.service.collection.runner import execute
+from nail_media.repository.catalog import Catalog
 
 def test_execution(tmp_path):
     f = tmp_path / "input.json"

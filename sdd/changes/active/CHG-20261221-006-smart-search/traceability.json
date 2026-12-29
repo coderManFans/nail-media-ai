@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "SRCH-BR-001": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_miniapp_smart_search.py::test_search_module_has_tokenize_and_synonyms",
+        "tests/test_miniapp_smart_search.py::test_natural_language_query_hits_tag"
+      ]
+    },
+    "SRCH-BR-002": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_miniapp_smart_search.py::test_weighted_scoring_tag_above_desc"
+      ]
+    },
+    "SRCH-BR-003": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_miniapp_smart_search.py::test_multi_keyword_and_fallback",
+        "tests/test_miniapp_smart_search.py::test_empty_query_returns_all"
+      ]
+    },
+    "SRCH-BR-004": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_miniapp_smart_search.py::test_search_wired_into_index_page"
+      ]
+    }
+  }
+}

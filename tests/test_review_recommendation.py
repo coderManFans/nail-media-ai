@@ -1,5 +1,5 @@
-from nail_media.tag_review import eligible
-from nail_media.recommendation import recommend
+from nail_media.service.tagging.tag_review import eligible
+from nail_media.service.search.recommendation import recommend
 
 def test_review_selection():
     assert eligible("failed",{})

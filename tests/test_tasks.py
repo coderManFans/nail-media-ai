@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from nail_media.tasks import plan
+from nail_media.service.collection.tasks import plan
 
 def test_defaults():
     tasks = list(plan(json.loads(Path("config/keywords.json").read_text())))

@@ -1,5 +1,5 @@
 from PIL import Image
-from nail_media.image_processing import inspect_image, similar
+from nail_media.tool.media.image_processing import inspect_image, similar
 
 def test_image(tmp_path):
     p = tmp_path / "a.png"

@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "TAG-BR-010": {
+      "status": "verified",
+      "tests": [
+        "tests/test_vision_providers.py::test_ocr_provider_selection_follows_env_and_availability",
+        "tests/test_vision_providers.py::test_rapidocr_returns_unified_lines_text_and_boxes",
+        "tests/test_vision_providers.py::test_rapidocr_engine_load_failure_degrades_to_unavailable",
+        "tests/test_vision_providers.py::test_face_provider_selection_and_unavailable_semantics",
+        "tests/test_vision_providers.py::test_yunet_detect_filters_low_scores_and_uses_unified_schema",
+        "tests/test_vision_providers.py::test_yunet_no_face_and_unreadable_image_are_distinguished",
+        "tests/test_vision_providers.py::test_yunet_downscales_large_images_before_detect",
+        "tests/test_vision_providers.py::test_yunet_model_matches_vision_lock_and_file_sha256",
+        "tests/test_vision_providers.py::test_face_unavailable_fails_closed_to_manual_review",
+        "tests/test_vision_providers.py::test_face_detector_exception_also_fails_closed",
+        "tests/test_vision_providers.py::test_rapidocr_text_source_is_stored_and_searchable",
+        "tests/test_vision_providers.py::test_real_opencv_yunet_runs_on_blank_image_when_installed"
+      ]
+    },
+    "DEPLOY-BR-007": {
+      "status": "verified",
+      "tests": [
+        "tests/test_vision_providers.py::test_docker_image_and_compose_wire_linux_vision_providers",
+        "tests/test_vision_providers.py::test_ai_status_exposes_vision_providers",
+        "tests/test_docker_demo.py::test_d05_compose_demo_profile_is_one_command_stack",
+        "tests/test_docker_demo.py::test_d03_ai_status_online_and_offline_modes"
+      ]
+    }
+  }
+}

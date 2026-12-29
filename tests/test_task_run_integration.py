@@ -1,7 +1,8 @@
 import json
-from nail_media import collection_admin, orchestrator
-from nail_media.task_store import TaskStore
-from nail_media.task_runs import TaskRuns
+from nail_media.task import collection_admin
+from nail_media.task import orchestrator
+from nail_media.repository.task_store import TaskStore
+from nail_media.repository.task_runs import TaskRuns
 
 def task():
     return {"id":"a","platform":"baidu","enabled":True,"limit":1,"interval_hours":24}

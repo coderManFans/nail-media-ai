@@ -1,0 +1,7 @@
+{
+  "name": "nail-editing-smart-crop",
+  "version": "1.0.0",
+  "status": "proposed",
+  "entrypoint": "SKILL.md",
+  "schema": "schemas/output.schema.json"
+}

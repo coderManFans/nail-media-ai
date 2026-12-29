@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "TAG-BR-004": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_and_upload_gate.py::test_prompt_contains_content_type_process_rules",
+        "tests/test_content_type_and_upload_gate.py::test_finished_with_ocr_step_text_corrected_to_process",
+        "tests/test_content_type_and_upload_gate.py::test_finished_description_with_operation_cues_corrected",
+        "tests/test_content_type_and_upload_gate.py::test_process_verifier_corrects_finished_to_process",
+        "tests/test_content_type_and_upload_gate.py::test_process_verifier_false_keeps_finished",
+        "tests/test_content_type_and_upload_gate.py::test_process_verifier_error_marks_review",
+        "tests/test_content_type_and_upload_gate.py::test_pipeline_applies_ocr_step_correction_and_marks_review",
+        "tests/test_content_type_and_upload_gate.py::test_process_verification_contract_client"
+      ]
+    },
+    "COS-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_and_upload_gate.py::test_qualify_image_requires_finished_content_type",
+        "tests/test_content_type_and_upload_gate.py::test_build_manifest_only_includes_finished",
+        "tests/test_content_type_and_upload_gate.py::test_load_manifest_rows_filters_process_from_sqlite",
+        "tests/test_content_type_and_upload_gate.py::test_cloud_upload_route_excludes_process_assets",
+        "tests/test_content_type_and_upload_gate.py::test_filter_finished_works_and_manual_override",
+        "tests/test_content_type_and_upload_gate.py::test_publish_works_script_excludes_non_finished"
+      ]
+    }
+  }
+}

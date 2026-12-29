@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261222-001-admin-cloud-delete",
+  "title": "小程序后台删除联动云端（云函数实时删+本地打标防复活+工作台同步）",
+  "status": "implementing",
+  "base_commit": "08e0731514f06deeb54da8c3aaaed60522dedf2a",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "DELCLOUD-BR-001",
+    "DELCLOUD-BR-002",
+    "DELCLOUD-BR-003",
+    "DELCLOUD-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "让美甲师在小程序管理后台删除作品时真正联动云端：新增云函数 deleteWork，用 wx-server-sdk 的临时凭证（COS 密钥不进小程序包、也不写进云函数源码）删除 nails/{sha}.* 图片、从 meta/works.json 剔除对应作品并覆盖、把删除记录追加到云存储 meta/deleted_marks.json。小程序端 store.js 新增本地删除标记 key，删除时写标并在 refreshWorksFromCloud 合并时按 sha 过滤，防止下次启动云端清单把已删作品复活；admin.js 删除时调用云函数并区分云端成功/失败提示。工作台侧新增从 meta/deleted_marks.json 拉取删除标记并剔除权威源 config/works-source.json 的命令，防止下次 publish 复活。安全：云函数校验管理口令、key 必须为 nails/ 白名单前缀、单次 limit 上限。纯静态契约测试守护云函数(用 node 注入 mock 跑纯逻辑)与小程序打标分支，不含真实云函数触发的真机验收。"
+}

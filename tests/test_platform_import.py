@@ -1,4 +1,4 @@
-from nail_media.platform_import import normalize
+from nail_media.tool.collectors.platform_import import normalize
 
 def test_baidu():
     items,rejected = normalize("baidu",[{"source_url":"https://image.baidu.com/example","image_url":"https://example.org/a.jpg"}])

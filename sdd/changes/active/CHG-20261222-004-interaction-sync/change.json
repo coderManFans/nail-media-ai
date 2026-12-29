@@ -1,0 +1,21 @@
+{
+  "id": "CHG-20261222-004-interaction-sync",
+  "title": "用户互动匿名汇总与工作台定时同步",
+  "status": "verified",
+  "base_commit": "77014b0198522f5d71ddc5d75581adabf014c103",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "INTERACT-BR-001",
+    "INTERACT-BR-002",
+    "INTERACT-BR-003",
+    "INTERACT-BR-004",
+    "INTERACT-BR-005",
+    "INTERACT-BR-006"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "按用户要求把小程序端点赞/喜欢/收藏/评分/标签四类互动从「仅设备本地」打通到工作台：用户三项决策=匿名汇总（不做用户明细）+用户标签单独存放不混入 AI 标签+云函数上报到云端、工作台定时同步（每小时+服务重启时）。小程序新增云函数 reportInteraction（纯逻辑 logic.js + wx-server-sdk 注入，读写 meta/interactions.json），store.js 四类互动成功后 fire-and-forget 上报（失败静默）；工作台新增 api/routers/interactions.py（规范化纯函数+SQLite 整表替换 repository+定时守护线程+GET /api/interactions+POST /api/interactions/sync），注册到 application.py；详情弹窗展示热度与独立用户反馈标签区。HTTP 契约 48→50。不记录用户身份、不防刷（用户已认可累加）。默认 dry-run 与显式授权才手动写；定时同步为本地库写入。"
+}

@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-RULE = re.compile(r"^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b", re.M)
+RULE = re.compile(r"^\s*-\s+([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", re.M)
 STATES = {"proposed", "approved", "implementing", "verifying", "verified", "archived"}
 TRACE = {"gap", "partial", "pending_verification", "verified"}
 
@@ -76,7 +76,7 @@ def _validate(root, collected=None, strict=False):
             for filename in ("plan.md", "tasks.md", "acceptance.feature", "traceability.json", "verification.md"):
                 check_path(str((folder / filename).relative_to(root)))
             trace = load(folder / "traceability.json")["rules"]
-            tags = set(re.findall(r"@([A-Z]+-[A-Z]+-\d{3})\b", (folder / "acceptance.feature").read_text()))
+            tags = set(re.findall(r"@([A-Z][A-Z0-9]*-[A-Z]+-\d{3})\b", (folder / "acceptance.feature").read_text()))
             if set(trace) != affected or tags != affected:
                 errors.append("Acceptance/trace mismatch: " + name)
             for rule, item in trace.items():

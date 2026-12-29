@@ -1,6 +1,6 @@
 import httpx
-from nail_media.catalog import Catalog
-from nail_media.pipeline import run_task
+from nail_media.repository.catalog import Catalog
+from nail_media.service.collection.pipeline import run_task
 
 class Blocked:
     def search(self,keyword,limit):

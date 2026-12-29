@@ -1,5 +1,5 @@
 import httpx
-from nail_media.providers import ConfiguredSearch
+from nail_media.tool.collectors.providers import ConfiguredSearch
 
 def test_gateway():
     def handler(request):

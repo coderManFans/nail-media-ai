@@ -4,10 +4,10 @@ import time
 import sys
 import subprocess
 from PIL import Image
-from nail_media.catalog import Catalog
-from nail_media.icrawler_engine import run_icrawler_task,crawl_baidu
-from nail_media.collection_provenance import query
-from nail_media.local_jobs import Jobs
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.crawler.icrawler_engine import run_icrawler_task,crawl_baidu
+from nail_media.repository.collection_provenance import query
+from nail_media.task.local_jobs import Jobs
 
 def test_near_duplicate_source(tmp_path):
     catalog=Catalog(tmp_path/"catalog.sqlite3")
@@ -41,11 +41,11 @@ def test_installed_icrawler_contract(tmp_path,monkeypatch):
     assert crawl_baidu("spring",1,tmp_path)["logged_http_failures"]==0
 
 def test_specialized_job_cancel_releases_lock(tmp_path,monkeypatch):
-    import nail_media.local_jobs as module
-    from nail_media.production_lock import production_lock
+    import nail_media.task.local_jobs as module
+    from nail_media.common.production_lock import production_lock
     real=subprocess.Popen
     def spawn(args,**kwargs):
-        assert "nail_media.nail_part_review" in args
+        assert "nail_media.service.part_review" in args
         assert "--lock-fd" in args
         return real([sys.executable,"-c","import time;time.sleep(60)"],**kwargs)
     monkeypatch.setattr(module.subprocess,"Popen",spawn)

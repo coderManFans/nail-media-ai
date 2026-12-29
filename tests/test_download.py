@@ -2,7 +2,7 @@ import io
 import httpx
 import pytest
 from PIL import Image
-from nail_media.download import download_image
+from nail_media.tool.media.download import download_image
 
 def test_download(tmp_path):
     b = io.BytesIO()

@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "TAG-BR-007": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_queue_review_shows_recognition_basis_with_image_text",
+        "tests/test_content_type_review.py::test_queue_only_lists_unknown_content_type_and_reports_auto_correction",
+        "tests/test_content_type_review.py::test_strong_process_cues_requires_explicit_process_evidence",
+        "tests/test_content_type_review.py::test_backfill_auto_corrects_only_determinable_unqualified_ai_tags",
+        "tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract"
+      ]
+    }
+  }
+}

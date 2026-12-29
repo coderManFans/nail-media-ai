@@ -2,10 +2,10 @@ import logging
 import sqlite3
 import pytest
 from pydantic import ValidationError
-from nail_media.nail_part_review import PartResult
-from nail_media.collection_provenance import query
-from nail_media.icrawler_engine import DownloadMetrics
-from nail_media.production_lock import production_lock
+from nail_media.service.part_review import PartResult
+from nail_media.repository.collection_provenance import query
+from nail_media.tool.crawler.icrawler_engine import DownloadMetrics
+from nail_media.common.production_lock import production_lock
 
 @pytest.mark.parametrize("part",["hand","foot","both","unknown"])
 def test_valid_part_enum(part):

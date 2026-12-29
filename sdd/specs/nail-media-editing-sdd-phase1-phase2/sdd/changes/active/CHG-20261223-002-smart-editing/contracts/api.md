@@ -1,0 +1,2 @@
+# 第二期 HTTP 增量
+POST /api/editing/plans {source_sha,request_text(1..1000),parent_id?} →202 {id,status}；异步计划执行使用生产锁，状态 PENDING 的实现需同步扩展 DDL（本规格以 PROPOSED 表示已受理，recipe_json=null 表示尚未完成）。GET /plans/{id} →200 {status,recipe,risk_flags,error_code,model_id,skill_digest}；POST /plans/{id}/confirm {recipe,request_key} →202 task，重新校验 recipe 与 source hash，原子关联 task；重复确认返回同 task，变更409。GET /models →200 本地 capability 列表，不返回凭证。禁止自动执行、任意模型 URL 或自动发布。模型不可用返回503或异步 FAILED，保留手工路径。

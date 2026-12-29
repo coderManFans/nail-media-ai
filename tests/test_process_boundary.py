@@ -2,13 +2,13 @@
 import subprocess
 import sys
 import pytest
-from nail_media.production_lock import production_lock
+from nail_media.common.production_lock import production_lock
 
 def test_inherited_lock_survives_parent_close(tmp_path):
     import fcntl
     child_code = """
 import sys
-from nail_media.production_lock import production_lock
+from nail_media.common.production_lock import production_lock
 with production_lock(sys.argv[1], int(sys.argv[2])):
     print('ready', flush=True)
     sys.stdin.readline()

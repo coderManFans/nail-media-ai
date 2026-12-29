@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "EDIT1-BR-016": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_collage_split.py::test_auto_detect_preview_splits_collage_without_touching_source",
+        "tests/test_editing_collage_split.py::test_manual_grid_trims_gutters_and_validates_parameters",
+        "tests/test_editing_collage_split.py::test_auto_detect_reports_no_grid_and_too_small_tiles",
+        "tests/test_editing_collage_split.py::test_auto_detect_does_not_split_single_photo_with_uniform_background_band",
+        "tests/test_editing_collage_split.py::test_commit_requires_review_confirmation_and_inserts_new_material_assets",
+        "tests/test_editing_collage_split.py::test_commit_rejects_changed_source_and_invalid_plan_requests",
+        "tests/test_editing_collage_split.py::test_collage_split_requires_writes_origin_and_feature_enabled",
+        "tests/test_editing_collage_split.py::test_commit_is_blocked_when_production_lock_is_held",
+        "tests/test_editing_collage_split.py::test_frontend_collage_split_ui_contract"
+      ]
+    }
+  }
+}

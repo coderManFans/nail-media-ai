@@ -1,0 +1,16 @@
+{
+  "id": "CHG-20261223-005-editing-text-removal",
+  "title": "素材加工新增工具：去除图片文字",
+  "status": "verifying",
+  "base_commit": "1becfe6277e07a39dd443b926b64ea645c271ac8",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing"
+  ],
+  "affected_rules": [
+    "EDIT1-BR-012"
+  ],
+  "verification": "PASS",
+  "acceptance_scope": "新增 text_removal 工具：自动删除 OCR 识别到的全部文字（含教程字幕/文案）或手动删除指定像素区域，OpenCV Telea 修复；复用本机 Vision OCR。不改变原图、既有工作 ID、发布/删除保护与默认关闭开关。"
+}

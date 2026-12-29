@@ -1,0 +1,13 @@
+# 任务
+- [x] T1 调研三条候选路径并实测（web 接口签名 / yt-dlp 列表 / 浏览器搜索页）
+- [x] T2 `tiktok_browser`：搜索页取链接、去重、人类节奏、风控与登录墙识别
+- [x] T3 `tiktok_login`：Playwright 扫码登录，只判断会话 cookie 是否存在
+- [x] T4 `login_runner` 增加 TikTok 分支（本仓库模块子进程，复用日志/取消/状态）
+- [x] T5 `orchestrator`：TikTok 关键词搜索 → `run_batch`；链接清单路径不变
+- [x] T6 API/UI：TikTok 增加「关键词搜索 / 视频链接清单」二选一，字段互斥并如实描述
+- [x] T7 单元测试：搜索协议（假浏览器）、路由、登录接线
+- [x] T8 真实运行：从日常 Chrome 导入登录态后跑 `nail art` → 3 条视频、抽帧 18 帧、打标 1/1 成功（证据 `evidence/tiktok-keyword-search.md`）
+- [x] T9 文档与规格收敛（`docs/COLLECTION.md`、COL-BR-006/007）
+- [x] T10 真实缺陷修复：`style_evidence` 的 `Field(max_length=6)` 把"第 7 个款式有依据"判成校验失败
+- [x] T11 阶段失败必须留原因（`postprocess` 记录 error_samples / error_count）
+- [x] T12 冷却拦下不再算作业失败（退出码 0），界面不显示"执行失败"

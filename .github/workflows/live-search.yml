@@ -17,10 +17,10 @@ jobs:
         env:
           APIHZ_PUBLIC_DEMO: '1'
         run: |
-          python -m nail_media.service --tasks config/baidu-smoke.json --once
-          python -m nail_media.verify_smoke runtime/history.jsonl baidu-smoke
+          python -m nail_media.service.collection.loop --tasks config/baidu-smoke.json --once
+          python -m nail_media.tool.smoke.verify_smoke runtime/history.jsonl baidu-smoke
       - name: Search Commons
         if: ${{ !cancelled() }}
         run: |
-          python -m nail_media.service --tasks config/commons-smoke.json --once
-          python -m nail_media.verify_smoke runtime/history.jsonl commons-smoke
+          python -m nail_media.service.collection.loop --tasks config/commons-smoke.json --once
+          python -m nail_media.tool.smoke.verify_smoke runtime/history.jsonl commons-smoke

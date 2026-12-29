@@ -14,15 +14,15 @@ python -m pytest tests/test_task_store.py tests/test_batch.py tests/test_icrawle
 以下命令仅生成 JSON，不会联网。首次建议只跑 2 个关键词，每词最多 3 张。
 
 ```bash
-python -m nail_media.batch --platform baidu --category 款式 --limit 3 --max-tasks 2 --output runtime/baidu-batch.json
+python -m nail_media.service.collection.batch --platform baidu --category 款式 --limit 3 --max-tasks 2 --output runtime/baidu-batch.json
 cat runtime/baidu-batch.json
 ```
 
 使用一个新的运行目录，不影响已经验证的 `runtime/baidu-test`：
 
 ```bash
-python -m nail_media.service --tasks runtime/baidu-batch.json --root runtime/baidu-batch --baidu-engine icrawler --once
-python -m nail_media.service --tasks runtime/baidu-batch.json --root runtime/baidu-batch --status
+python -m nail_media.service.collection.loop --tasks runtime/baidu-batch.json --root runtime/baidu-batch --baidu-engine icrawler --once
+python -m nail_media.service.collection.loop --tasks runtime/baidu-batch.json --root runtime/baidu-batch --status
 ```
 
 **注意**：`--once` 表示扫描一次所有当前到期的任务，不意味着只运行一个关键词。运行目录必须与状态查询保持一致。
@@ -30,7 +30,7 @@ python -m nail_media.service --tasks runtime/baidu-batch.json --root runtime/bai
 ## 常驻任务调度
 
 ```bash
-python -m nail_media.service --tasks runtime/baidu-batch.json --root runtime/baidu-batch --baidu-engine icrawler
+python -m nail_media.service.collection.loop --tasks runtime/baidu-batch.json --root runtime/baidu-batch --baidu-engine icrawler
 ```
 
 此命令会一直运行，可按 Ctrl+C 停止。任务状态保存在 `tasks.sqlite3`，已经成功的任务到下一个采集周期才会再次被领取。失败任务按 60 秒、120 秒退避重试，最多尝试 3 次。无法配置或被禁止访问的任务不会自动重试。
@@ -48,7 +48,7 @@ sqlite3 runtime/baidu-batch/catalog.sqlite3 'SELECT platform,keyword,COUNT(*) FR
 本版本 **不会自动推送 GitHub**。检查素材元数据及来源授权后，可用已有的归档命令操作：
 
 ```bash
-python -m nail_media.archive --db runtime/baidu-batch/catalog.sqlite3 --checkout ../nail-media-data --confirm-authorized
+python -m nail_media.service.archive.archive --db runtime/baidu-batch/catalog.sqlite3 --checkout ../nail-media-data --confirm-authorized
 ```
 
 归档会按素材类型及 ID 与已有 JSONL **合并**，保留旧图片记录与关键词关联。归档只写本地数据仓库工作区，仍需人工审核后执行 git add / commit / push。

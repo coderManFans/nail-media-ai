@@ -2,9 +2,9 @@ import json
 import sqlite3
 import pytest
 from PIL import Image
-from nail_media.tag_schema import Tags
-from nail_media.tag_pipeline import run
-from nail_media.video_assets import sha256_file
+from nail_media.model.tag_schema import Tags
+from nail_media.service.tagging.tag_pipeline import run
+from nail_media.model.video_assets import sha256_file
 
 def sample():
     return dict(is_nail_art=True,image_quality="high",colors=["裸粉色"],
@@ -36,7 +36,7 @@ def sample_v2():
             "design_visibility":"clear","style_evidence":{"法式":"甲尖分区"}}
 
 def test_v2_content_rules():
-    from nail_media.tag_schema import TagsV2
+    from nail_media.model.tag_schema import TagsV2
     good = TagsV2.model_validate(sample_v2()).result()
     assert good["recommendation_eligible"]
     process = TagsV2.model_validate({**sample_v2(),"content_type":"process"}).result()
@@ -49,7 +49,7 @@ def test_v2_content_rules():
 
 
 def test_router():
-    from nail_media.tag_router import route
+    from nail_media.service.tagging.tag_router import route
     calls = []
     def analyzer(image,model):
         calls.append(model)
@@ -65,7 +65,7 @@ def test_router():
     assert not result["recommendation_eligible"]
 
 def test_router_disagreement():
-    from nail_media.tag_router import route
+    from nail_media.service.tagging.tag_router import route
     def analyzer(image,model):
         return {**sample_v2(),"confidence":0.5,"colors":["红色"]} if model=="primary" else sample_v2()
     status,result = route(None,"primary","backup",analyzer)

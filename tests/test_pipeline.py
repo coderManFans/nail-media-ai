@@ -1,6 +1,6 @@
-from nail_media.pipeline import run_task
-from nail_media.catalog import Catalog
-from nail_media.collectors import Media
+from nail_media.service.collection.pipeline import run_task
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.collectors.base import Media
 
 class Provider:
     def search(self,keyword,limit):

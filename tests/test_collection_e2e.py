@@ -2,9 +2,9 @@ import io
 import sqlite3
 import httpx
 from PIL import Image
-from nail_media.catalog import Catalog
-from nail_media.collectors import Media
-from nail_media.pipeline import run_task
+from nail_media.repository.catalog import Catalog
+from nail_media.tool.collectors.base import Media
+from nail_media.service.collection.pipeline import run_task
 
 def test_collection_e2e(tmp_path):
     buf=io.BytesIO()

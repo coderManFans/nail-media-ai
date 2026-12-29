@@ -1,0 +1,25 @@
+{
+  "files": {
+    "SKILL.md": "91054babdfbfeb0d722165798980ab70cd3f8eda8b9a6e11d753b08c2cba82f2",
+    "assets/almond.png": "7ac5f250e35bab1e9eb7aa894366dda7ec9da1b5e244918f1492ffdfd113521a",
+    "assets/coffin.png": "2046ca47fd4dabc2b3ce00e35adbe547319fff8dc87aa8105d6f2eac76116b98",
+    "assets/index.json": "040c288bece0f7336e00d4a26a2bdb0c2aeb2e0a62f237b8b43201462dc6fed2",
+    "assets/round.png": "14744bc37b0a8cfabd5fed86893c9097a773707376ac98c5eddecbc9e20934aa",
+    "assets/short-round.png": "dca590f54ca3b16b7b08a12700faab567102339f6d91eb84455f832c60a53c67",
+    "assets/square.png": "4f6c8acda58c29177e58a3a56abdbe518216a1fc00bd789d5e7424984f70f355",
+    "assets/squoval.png": "564cb00899843f30ff1fb9807cff0f962cd78a63b4f46f80e776039a446dae07",
+    "assets/stiletto.png": "d625c9b3b7e4d6d121d0e039dd4a733f5e56811576011aab073a86fe45374b51",
+    "examples/ambiguous.json": "59ffdd0148bad3e2962cfed69f1d5b8937cdc92ea6cc43936fa0df3c49b8c360",
+    "examples/invalid_single_nail.json": "838d9eac21a86e21f1061d22cafdbbfdf1261741e956e0db4c5ffea86f07e652",
+    "examples/valid.json": "f5e3e6f3ac221c9d7092d16bf3ef01296620a1d7fc9ed93e5285d1d5f27932d4",
+    "prompts/recognize.md": "d8722e009481477a8eb5427a92a355c16eb97377829ed2390b13c0d9c9f0a440",
+    "prompts/review.md": "f25070b7de848f9481931eb5301ad69b650bf571a9e475b5f6cb891eedfd3b8e",
+    "references/rules.md": "502f8a26753e6981874f2ef09d0fa390aef0de1cdaecfa0d1ea577b9ca49cef2",
+    "schemas/output.schema.json": "171ae012c8cb6a9eaf621f5ccf726e1fdf2f25cb0293ca842d0e73d8d25b37fb",
+    "scripts/build_manifest.py": "407b25d834fed6cfd87c8843e2aaa238773bf388d92b8302eb79c935e36c463a",
+    "scripts/validate_output.py": "a666c02101a72272ab12cf3888e0fc8be689738f55f49a6a4c09c78f723691e0"
+  },
+  "hash": "7664aa50589a2b7daf137d736919e065ab29617d4dcbb5f92ce5f23ca8d4535d",
+  "name": "nail-image-recognition",
+  "version": "0.1.0"
+}

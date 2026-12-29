@@ -2,9 +2,9 @@ import json
 import sqlite3
 import pytest
 from fastapi.testclient import TestClient
-from nail_media.api import create_app
-from nail_media.collection_provenance import record,query
-from nail_media.production_lock import production_lock
+from nail_media.api.application import create_app
+from nail_media.repository.collection_provenance import record,query
+from nail_media.common.production_lock import production_lock
 from test_nail_part_consistency import sample
 
 ORIGIN={"Origin":"http://localhost:5173"}
@@ -93,7 +93,7 @@ def test_missing_provenance_read_does_not_create_table():
 
 def test_provenance_rollback():
     with sqlite3.connect(":memory:") as db:
-        from nail_media.collection_provenance import ensure
+        from nail_media.repository.collection_provenance import ensure
         ensure(db)
         with pytest.raises(RuntimeError):
             with db:
@@ -121,7 +121,7 @@ def test_full_candidate_confirmation(workspace):
         assert json.loads(db.execute("SELECT payload FROM image_tags").fetchone()[0])["colors"]==["粉色"]
 
 def test_retag_job_contract():
-    from nail_media.api import JobInput
+    from nail_media.api.application import JobInput
     from pydantic import ValidationError
     assert JobInput(kind="nail_part_review",scope="selected",image_sha="a"*64,full=True).full
     with pytest.raises(ValidationError):
@@ -137,7 +137,7 @@ def test_confirm_refreshes_recommendations(workspace):
     with sqlite3.connect(root/"catalog.sqlite3") as db:
         rows=db.execute("SELECT model,payload FROM image_recommendations WHERE image_sha='a'").fetchall()
         assert len(rows)==1 and rows[0][0]=="manual"
-        from nail_media.recommendation import recommend
+        from nail_media.service.search.recommendation import recommend
         manual=json.loads(db.execute("SELECT payload FROM manual_tags").fetchone()[0])
         assert json.loads(rows[0][1])==recommend(manual)
 

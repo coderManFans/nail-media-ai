@@ -1,0 +1,10 @@
+{
+  "nail_shape": "未知",
+  "nail_length": "未知",
+  "shape_evidence": "仅见侧边一角，前缘被手指遮挡",
+  "length_evidence": "游离缘端点不可定位",
+  "ratio": null,
+  "visible_nails": 2,
+  "measurement_status": "unavailable",
+  "review_reasons": ["SHAPE_UNCERTAIN", "LENGTH_UNCERTAIN", "MEASUREMENT_UNAVAILABLE"]
+}

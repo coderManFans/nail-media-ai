@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "SEARCH-BR-001": {
+      "status": "partial",
+      "tests": [
+        "tests/test_text_search.py::test_text_filter_matches_case_and_spacing_insensitively",
+        "tests/test_text_search.py::test_all_keywords_must_match",
+        "tests/test_text_search.py::test_unavailable_text_is_not_searchable",
+        "tests/test_text_search.py::test_text_combines_with_color_and_style",
+        "tests/test_text_search.py::test_text_only_keeps_confidence_order",
+        "tests/test_text_search.py::test_api_accepts_text_filter",
+        "tests/test_text_search.py::test_api_rejects_overlong_text",
+        "tests/test_text_search.py::test_api_without_text_is_unchanged"
+      ]
+    }
+  }
+}

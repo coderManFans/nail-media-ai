@@ -1,6 +1,6 @@
 import errno
 import pytest
-from nail_media.failure_policy import classify, diagnose
+from nail_media.common.failure_policy import classify, diagnose
 
 @pytest.mark.parametrize("error,code",[
     (TimeoutError(),"network"),("HTTP 503","server"),("HTTP 401","login"),

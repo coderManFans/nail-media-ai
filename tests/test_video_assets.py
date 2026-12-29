@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from nail_media.archive import merge_records
-from nail_media.catalog import Catalog
-from nail_media.video_assets import ingest_video, inspect_video, validate_source
+from nail_media.service.archive.archive import merge_records
+from nail_media.repository.catalog import Catalog
+from nail_media.model.video_assets import ingest_video, inspect_video, validate_source
 
 
 def fake_probe(*args, **kwargs):

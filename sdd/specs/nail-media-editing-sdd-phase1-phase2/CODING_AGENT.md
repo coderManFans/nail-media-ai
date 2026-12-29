@@ -1,0 +1,2 @@
+# 本地 Coding Agent 执行指令
+先读 AGENTS.md、sdd/governance 全部相关规范、sdd/config.json、sdd/specs/index.json。核对 git status、HEAD、已有 change、实际路由和数据库 schema，记录差异；不得覆盖并行修改。先提交规格注册补丁：新增 media-editing domain、规则及 traceability；按照现有 validator 要求调整元数据，不把 proposed 标为 verified。每次只执行一个任务，先测试红灯再实现，运行任务测试和回归；记录 commit、命令、退出码、实际结果、风险。遇到模型不可用只标 BLOCKED，不用 mock 冒充真实推理。禁止真实 COS 发布、删除、生产迁移，除非用户另行授权。不得修改原图、人工标签或互动 ID。第一期未通过不得开始第二期；不擅自合并 PR。每轮输出完成任务、证据、下一任务。规格冲突先澄清，不自行扩大范围。

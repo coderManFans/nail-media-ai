@@ -1,5 +1,5 @@
 import pytest
-from nail_media.collectors import Media
+from nail_media.tool.collectors.base import Media
 
 def test_public_image_params():
     assert Media("https://image.baidu.com/","https://example.org/a.jpg?w=300&format=webp","baidu").record()

@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "DEPLOY-BR-001": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d01_backend_image_pins_dependencies_and_supports_arm64",
+        "tests/test_docker_demo.py::test_d01_frontend_nginx_proxy_and_healthcheck",
+        "tests/test_docker_demo.py::test_d01_origin_whitelist_covers_docker_demo_and_is_configurable"
+      ]
+    },
+    "DEPLOY-BR-002": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d02_first_start_seeds_isolated_demo_volume",
+        "tests/test_docker_demo.py::test_d02_repeated_start_is_idempotent_and_keeps_data",
+        "tests/test_docker_demo.py::test_d02_import_dedupes_exact_and_near_duplicates"
+      ]
+    },
+    "DEPLOY-BR-003": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d03_ollama_url_is_unified_and_configurable",
+        "tests/test_docker_demo.py::test_d03_ai_status_online_and_offline_modes",
+        "tests/test_docker_demo.py::test_d03_semantic_search_unavailable_returns_actionable_503"
+      ]
+    },
+    "DEPLOY-BR-004": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d04_demo_mode_blocks_collection_and_cloud_writes",
+        "tests/test_docker_demo.py::test_d04_dockerignore_and_compose_keep_secrets_and_runtime_out"
+      ]
+    },
+    "DEPLOY-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d05_compose_demo_profile_is_one_command_stack"
+      ]
+    },
+    "DEPLOY-BR-006": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d06_full_demo_acceptance_flow",
+        "tests/test_docker_demo.py::test_d06_frontend_surfaces_ai_mode_and_capabilities"
+      ]
+    }
+  }
+}

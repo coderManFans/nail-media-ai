@@ -1,0 +1,23 @@
+{
+  "recipe_version": "1.0",
+  "steps": [
+    {
+      "tool": "quality_inspect",
+      "params": {}
+    },
+    {
+      "tool": "sharpen",
+      "params": {
+        "amount": 0.5
+      }
+    },
+    {
+      "tool": "display_export",
+      "params": {
+        "format": "webp",
+        "quality": 88,
+        "max_side": 1600
+      }
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 import json
 import sqlite3
 import hashlib
-from nail_media.nail_part_review import run
+from nail_media.service.part_review import run
 from test_nail_part_consistency import sample
 
 def test_targeted_review_preserves_original_and_manual(tmp_path):
     images=tmp_path/"images"
     images.mkdir()
-    raw=json.dumps(sample().result())
+    raw=json.dumps(sample(nail_part="unknown").result())
     with sqlite3.connect(tmp_path/"catalog.sqlite3") as db:
         db.execute("CREATE TABLE crawler_assets(sha256 TEXT,payload TEXT)")
         db.execute("CREATE TABLE image_tags(image_sha TEXT,model TEXT,version TEXT,status TEXT,payload TEXT)")

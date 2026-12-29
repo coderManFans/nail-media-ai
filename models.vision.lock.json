@@ -1,0 +1,21 @@
+{
+  "schema": "nail-media-vision-models-lock/1",
+  "note": "跨平台视觉权重唯一锁（TAG-BR-008 / DEPLOY-BR-007）：运行时只读本文件声明的 sha256，缺失或校验不符按不可用处理，禁止运行时自动下载；权重随仓库/镜像分发。",
+  "verified_at": "2026-12-29",
+  "verified_on": "macOS arm64, opencv-python-headless 4.14.0.94, Python 3.12",
+  "models": [
+    {
+      "id": "face_detection_yunet_2023mar",
+      "tool": "face_detection",
+      "filename": "face_detection_yunet_2023mar.onnx",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "bytes": 232589,
+      "license": "MIT",
+      "upstream": "opencv/opencv_zoo (face_detection_yunet)",
+      "architecture": "YuNet 2023mar（OpenCV 4.x DNN 固定输入形状）",
+      "installed": "models/vision/face_detection_yunet_2023mar.onnx",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "TAG-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_queue_review_shows_recognition_basis_with_image_text",
+        "tests/test_content_type_review.py::test_queue_filters_and_validation",
+        "tests/test_content_type_review.py::test_review_writes_manual_tags_and_updates_cloud_eligibility",
+        "tests/test_content_type_review.py::test_review_requires_write_origin_and_valid_payload",
+        "tests/test_content_type_review.py::test_frontend_content_type_review_ui_contract"
+      ]
+    },
+    "TAG-BR-006": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_prompt_requires_has_face_judgement",
+        "tests/test_content_type_review.py::test_pipeline_sets_has_face_flag",
+        "tests/test_content_type_review.py::test_face_detector_reports_unavailable_without_vision",
+        "tests/test_content_type_review.py::test_face_backfill_updates_existing_tags_only"
+      ]
+    },
+    "COS-BR-006": {
+      "status": "verified",
+      "tests": [
+        "tests/test_content_type_review.py::test_qualify_image_excludes_face",
+        "tests/test_content_type_review.py::test_deleted_marked_assets_excluded_from_upload_manifest",
+        "tests/test_content_type_review.py::test_review_writes_manual_tags_and_updates_cloud_eligibility"
+      ]
+    }
+  }
+}

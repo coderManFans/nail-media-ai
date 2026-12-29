@@ -1,0 +1,25 @@
+{
+  "id": "CHG-20261223-002-smart-editing",
+  "title": "美甲素材加工第2期",
+  "status": "proposed",
+  "base_commit": "RESOLVE_AT_IMPORT",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing",
+    "asset-management",
+    "task-management"
+  ],
+  "affected_rules": [
+    "EDIT2-BR-001",
+    "EDIT2-BR-002",
+    "EDIT2-BR-003",
+    "EDIT2-BR-004",
+    "EDIT2-BR-005",
+    "EDIT2-BR-006",
+    "EDIT2-BR-007",
+    "EDIT2-BR-008"
+  ],
+  "verification": "PENDING",
+  "acceptance_scope": "详见 requirements.md 和 acceptance.feature"
+}

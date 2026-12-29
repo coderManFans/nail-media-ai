@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "TAG-BR-003": {
+      "status": "verified",
+      "tests": [
+        "tests/test_tag_text.py::test_text_defaults_to_empty_for_old_payloads",
+        "tests/test_tag_text.py::test_text_is_normalised_and_single_line",
+        "tests/test_tag_text.py::test_text_is_truncated_to_the_limit",
+        "tests/test_tag_text.py::test_model_prompt_does_not_ask_for_text",
+        "tests/test_tag_text.py::test_ocr_backend_reports_unavailable_instead_of_pretending_no_text",
+        "tests/test_tag_text.py::test_ocr_reads_chinese_text_from_a_real_image",
+        "tests/test_tag_text.py::test_tagging_stores_text_in_a_single_model_call",
+        "tests/test_tag_text.py::test_ocr_failure_does_not_break_tagging",
+        "tests/test_ocr_backfill.py::test_backfill_fills_text_without_touching_tags",
+        "tests/test_ocr_backfill.py::test_unavailable_backend_is_not_recorded_as_empty_truth"
+      ]
+    },
+    "COL-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_collection_links.py::test_import_records_source_url_per_asset",
+        "tests/test_collection_links.py::test_legacy_events_table_still_readable_without_source_url",
+        "tests/test_collection_links.py::test_search_task_exposes_platform_search_url",
+        "tests/test_collection_links.py::test_detail_task_access_url_lists_posts",
+        "tests/test_collection_links.py::test_collection_event_records_access_url",
+        "tests/test_collection_links.py::test_assets_api_returns_source_url"
+      ]
+    }
+  }
+}

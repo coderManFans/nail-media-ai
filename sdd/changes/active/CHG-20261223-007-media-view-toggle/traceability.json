@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "EDIT1-BR-014": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_ui.py::test_material_list_has_list_card_view_toggle_and_mutually_exclusive_views"
+      ]
+    }
+  }
+}

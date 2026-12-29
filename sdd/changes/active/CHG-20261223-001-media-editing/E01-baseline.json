@@ -1,0 +1,149 @@
+{
+  "rule": "EDIT1-BR-001",
+  "recorded_at": "2026-12-23",
+  "git": {
+    "branch": "feat/media-editing-phase1",
+    "head": "21b26a22aef158d3659bade281bffd4c3ce9f0fe",
+    "note": "包基于 nail-media-ai-20261223-123739.zip；导入时解析为实际 HEAD"
+  },
+  "http": {
+    "operations": [
+      "DELETE /api/collection/sessions/{platform}/login",
+      "DELETE /api/collection/tasks/{task_id}",
+      "GET /api/assets",
+      "GET /api/assets/{sha}/provenance",
+      "GET /api/cloud/deleted-marks",
+      "GET /api/cloud/objects",
+      "GET /api/cloud/status",
+      "GET /api/collection",
+      "GET /api/collection/assets",
+      "GET /api/collection/history",
+      "GET /api/collection/runs",
+      "GET /api/collection/runs/{run_id}",
+      "GET /api/collection/scheduler",
+      "GET /api/collection/sessions",
+      "GET /api/collection/tasks",
+      "GET /api/health",
+      "GET /api/images/{sha}",
+      "GET /api/interactions",
+      "GET /api/jobs",
+      "GET /api/nail-part-candidates",
+      "GET /api/nail-part-candidates/{sha}/history",
+      "GET /api/pipeline",
+      "GET /api/recognition/queue",
+      "GET /api/recognition/skill",
+      "GET /api/reviews",
+      "GET /api/search",
+      "GET /api/statistics",
+      "GET /api/tag-dictionary",
+      "GET /api/tag-schema",
+      "POST /api/cloud/delete",
+      "POST /api/cloud/delete-assets",
+      "POST /api/cloud/permanent-delete",
+      "POST /api/cloud/upload",
+      "POST /api/collection/runs/{run_id}/resume",
+      "POST /api/collection/scheduler/start",
+      "POST /api/collection/scheduler/stop",
+      "POST /api/collection/sessions/{platform}/login",
+      "POST /api/collection/tasks",
+      "POST /api/collection/tasks/{task_id}/reset",
+      "POST /api/interactions/sync",
+      "POST /api/jobs",
+      "POST /api/jobs/cancel",
+      "POST /api/nail-part-candidates/{sha}/confirm",
+      "POST /api/nail-part-candidates/{sha}/reject",
+      "POST /api/recognition/runs/{run_id}/review",
+      "POST /api/search/image",
+      "POST /api/tag-dictionary",
+      "PUT /api/assets/{sha}/review",
+      "PUT /api/collection",
+      "PUT /api/collection/tasks/{task_id}"
+    ],
+    "count": 50,
+    "source": "nail_media/api/application.py ROUTERS"
+  },
+  "database": {
+    "path": "runtime/media-library/catalog.sqlite3",
+    "journal_mode": "delete",
+    "sqlite_version": "3.53.1",
+    "tables": [
+      "collection_asset_events",
+      "crawler_assets",
+      "crawler_observations",
+      "frame_runs",
+      "image_cluster_members",
+      "image_clusters",
+      "image_features",
+      "image_recommendations",
+      "image_tags",
+      "image_vectors",
+      "imported_post_assets",
+      "imported_posts",
+      "manual_tags",
+      "media",
+      "nail_part_candidates",
+      "nail_part_history",
+      "recognition_reviews",
+      "recognition_runs",
+      "tag_dictionary",
+      "tag_review_queue",
+      "tiktok_batch_tasks",
+      "video_assets",
+      "video_frames",
+      "video_keywords",
+      "video_sources"
+    ],
+    "table_count": 25,
+    "crawler_assets_columns": [
+      "sha256",
+      "phash",
+      "payload"
+    ],
+    "row_counts": {
+      "crawler_assets": 426,
+      "crawler_observations": 111,
+      "manual_tags": 25,
+      "image_tags": 445,
+      "video_assets": 43
+    },
+    "note": "WAL 未开启（journal_mode=delete），迁移禁止改生产库 PRAGMA"
+  },
+  "works": {
+    "source": "config/works-source.json",
+    "count": 328,
+    "id_pattern": "^cloud_[0-9a-f]{12}$",
+    "work_id_origin": "frontend/src/composables/useWorkspace.ts workIdOfSha()"
+  },
+  "toolchain": {
+    "python": "3.12.13",
+    "node": "v25.0.0",
+    "platform": "arm64"
+  },
+  "tests": {
+    "pytest_at_head": {
+      "passed": 766,
+      "failed": 1,
+      "skipped": 1,
+      "known_failure": "tests/test_admin_cloud_delete.py::test_cloud_function_uses_temp_credentials_no_secret (外部小程序目录漂移)"
+    },
+    "vitest_at_head": {
+      "passed": 45,
+      "failed": 9,
+      "known_failures": [
+        "frontend/tests/CloudUpload.spec.ts (7)",
+        "frontend/tests/Media.spec.ts (2)"
+      ]
+    },
+    "frontend_build": "PASS",
+    "sdd_validate": {
+      "errors": 0,
+      "warnings": 58
+    }
+  },
+  "sdding": {
+    "governance_revision": "1.0.0",
+    "baseline": "baseline-001",
+    "validator_rule_regex": "^\\s*-\\s+([A-Z]+-[A-Z]+-\\d{3})\\b",
+    "rule_id_mapping": "包内 EDIT1-BR-00n -> 项目内 EDIT1-BR-00n（validator 不接受首段含数字）"
+  }
+}

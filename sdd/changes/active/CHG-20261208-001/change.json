@@ -1,7 +1,7 @@
 {
   "id": "CHG-20261208-001",
   "title": "V0.3.1 本地验收统一整改",
-  "status": "implementing",
+  "status": "verifying",
   "base_commit": "54f456f84f096b9cc025307cf3dc091ca528ba7d",
   "baseline": "baseline-001",
   "governance_revision": "1.0.0",
@@ -14,5 +14,7 @@
     "COL-BR-001",
     "ASSET-BR-001",
     "TAG-BR-001"
-  ]
+  ],
+  "verification": "PARTIAL",
+  "acceptance_scope": "阶段验收：用户 2026-12-16 批准 AC-T06（commit 5f1ce20），同批决定不做 PR、远端无 CI（cedf1e6）。规则级证据仍为 partial：COL-BR-001 / ASSET-BR-001 / TAG-BR-001 均有条款依赖真实采集或真实浏览器验收，本轮未执行。因此变更集保持 verifying，不写成 verified，也不把 baseline-001 转 verified。"
 }

@@ -2,7 +2,7 @@ import json
 import sqlite3
 import numpy as np
 import pytest
-from nail_media.visual_search import normalize,search
+from nail_media.service.search.visual_search import normalize,search
 
 def test_normalize():
     assert np.allclose(normalize([3,4]),[.6,.8])

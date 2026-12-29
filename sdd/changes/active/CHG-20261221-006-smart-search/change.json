@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261221-006-smart-search",
+  "title": "小程序端智能检索（自然语言搜作品）",
+  "status": "implementing",
+  "base_commit": "77bb2f8dd759f0a582a5deeec63e7580d1271434",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "SRCH-BR-001",
+    "SRCH-BR-002",
+    "SRCH-BR-003",
+    "SRCH-BR-004"
+  ],
+  "verification": "NOT_RUN",
+  "acceptance_scope": "把小程序首页搜索从「整串 indexOf 匹配」升级为本地智能检索：用户输入自然语言（如「最新款猫眼美甲」），经分词与同义词/别名扩展后，对作品的标签/标题/描述/分类做加权评分，按相关度排序返回；支持多关键词 AND 与部分匹配回退；空查询返回全部。检索逻辑放小程序 utils/search.js 纯函数模块，不依赖网络/云端 API，随动态清单自动覆盖新作品（删图下架后同步搜不到）。首页补充热门搜索词快捷入口。工作台侧仅新增静态契约测试守护小程序搜索模块的纯函数与接入分支，不改工作台运行时代码。不含云端语义/向量检索、不含真实设备交互验收。"
+}
