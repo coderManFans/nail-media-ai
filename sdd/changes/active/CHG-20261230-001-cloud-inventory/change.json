@@ -1,0 +1,19 @@
+{
+  "id": "CHG-20261230-001-cloud-inventory",
+  "title": "云端对账独立菜单与不合格图片清理",
+  "status": "verifying",
+  "base_commit": "2e7f60242e2528a20431b1ff5059840ef9f096cc",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "asset-management"
+  ],
+  "affected_rules": [
+    "CLOUDINV-BR-001",
+    "CLOUDINV-BR-002",
+    "CLOUDINV-BR-003",
+    "CLOUDINV-BR-004"
+  ],
+  "verification": "PARTIAL",
+  "acceptance_scope": "新增独立顶层菜单「云端对账」：GET /api/cloud/inventory 对全部本地素材（crawler_assets + AI/人工标签 + 本地删除标记）与云端 nails/ 原图、works-source.json、meta/deleted_marks.json 全量对比；识别两边都有/只在本地/只在云端及不合格清理候选（非 finished、含人脸、本地已删、云端已标记删除），保护 derivatives/meta 且仅云端对象不自动清理；POST /api/cloud/inventory/cleanup 只允许服务端重算候选，dry-run 不删除，真实清理受写保护 + Origin + 显式授权 + 演示模式拦截，删除后仅命中作品清单时剔除作品并重发 works.json，保留本地素材与记录。真实 COS 生产清理尚需凭证与负责人显式授权后执行。"
+}

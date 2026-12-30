@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "CLOUDINV-BR-001": {
+      "status": "verified",
+      "tests": [
+        "tests/test_cloud_inventory.py::test_frontend_inventory_is_standalone_menu_not_nested",
+        "tests/test_cloud_inventory.py::test_frontend_inventory_labels_and_cleanup_flow_contract"
+      ]
+    },
+    "CLOUDINV-BR-002": {
+      "status": "verified",
+      "tests": [
+        "tests/test_cloud_inventory.py::test_load_local_assets_manual_priority_face_and_deleted",
+        "tests/test_cloud_inventory.py::test_build_inventory_covers_all_local_assets_and_cloud_marks",
+        "tests/test_cloud_inventory.py::test_inventory_unconfigured_returns_hint_without_fake_cloud_state",
+        "tests/test_cloud_inventory.py::test_inventory_returns_full_comparison_and_no_secrets"
+      ]
+    },
+    "CLOUDINV-BR-003": {
+      "status": "verified",
+      "tests": [
+        "tests/test_cloud_inventory.py::test_build_inventory_covers_all_local_assets_and_cloud_marks",
+        "tests/test_cloud_inventory.py::test_select_cleanup_targets_only_allows_candidates",
+        "tests/test_cloud_inventory.py::test_frontend_inventory_labels_and_cleanup_flow_contract"
+      ]
+    },
+    "CLOUDINV-BR-004": {
+      "status": "verified",
+      "tests": [
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_dry_run_reports_without_deleting_or_writing",
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_real_requires_write_origin_and_authorization",
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_demo_mode_blocks_real_delete",
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_real_deletes_only_candidates_and_syncs_works",
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_failure_does_not_remove_works_for_failed_sha",
+        "tests/test_cloud_inventory.py::test_inventory_cleanup_unconfigured_fails_closed",
+        "tests/test_cloud_inventory.py::test_frontend_inventory_labels_and_cleanup_flow_contract"
+      ]
+    }
+  }
+}

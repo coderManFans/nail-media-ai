@@ -169,5 +169,6 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261224-002 内容类型复核新增 2 个操作（queue GET + review POST）。
     # CHG-20261224-003 拼图切图新增 3 个操作（preview POST + tile GET + commit POST）。
     # 既有基线 70；DEPLOY-BR-003 追加 GET /api/ai/status → 71；
-    # CHG-20261223-002（A07）追加 models + plans create/get/confirm → 75
-    assert len(operations) == 75, f"HTTP 契约操作数变化：{len(operations)}"
+    # CHG-20261223-002（A07）追加 models + plans create/get/confirm → 75；
+    # CHG-20261230-001 云端对账追加 inventory GET + cleanup POST → 77
+    assert len(operations) == 77, f"HTTP 契约操作数变化：{len(operations)}"

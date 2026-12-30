@@ -42,14 +42,19 @@
         "scripts/delete_non_finished_from_cloud.py",
         "nail_media/api/routers/content_type_review.py",
         "frontend/src/components/recognition/ContentTypeReview.vue",
-        "frontend/src/api/contentTypeReview.ts"
+        "frontend/src/api/contentTypeReview.ts",
+        "nail_media/service/cloud/cloud_inventory.py",
+        "frontend/src/views/CloudInventory.vue",
+        "sdd/changes/active/CHG-20261230-001-cloud-inventory/change.json"
       ],
       "test_paths": [
         "tests/test_catalog.py",
         "tests/test_video_assets.py",
         "tests/test_content_type_and_upload_gate.py",
         "tests/test_content_type_review.py",
-        "tests/test_delete_non_finished_cloud.py"
+        "tests/test_delete_non_finished_cloud.py",
+        "tests/test_cloud_inventory.py",
+        "frontend/tests/CloudInventory.spec.ts"
       ]
     },
     "image-processing": {

@@ -799,8 +799,8 @@ def test_api_openapi_includes_publish_and_rollback(api):
         (path, method) for path, item in paths.items() for method in item
         if method in ("get", "post", "put", "delete")
     ]
-    # 既有基线 70；DEPLOY-BR-003 追加 GET /api/ai/status → 71；二期 A07 追加 4 个操作 → 75
-    assert len(operations) == 75
+    # 既有基线 70；DEPLOY-BR-003 追加 GET /api/ai/status → 71；二期 A07 追加 4 个操作 → 75；云端对账追加 2 个操作 → 77
+    assert len(operations) == 77
 
 
 # ---------------------------------------------------------------------------

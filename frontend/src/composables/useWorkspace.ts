@@ -2,8 +2,8 @@ import {ref} from 'vue'
 import {ElMessageBox,ElMessage} from 'element-plus'
 type Item={image_sha:string;collected_at?:number|null;status?:string;score?:number;tags?:Record<string,any>;source_url?:string|null;deleted?:boolean;deleted_at?:number|null;local_purged?:boolean;purged_at?:number|null}
 type ApprovedDerivative={id:string;source_sha:string;version:number;derivative_type:string;width:number;height:number;file_size?:number;review_status:string;reviewed_at?:string|null;recipe_name?:string|null;publication_status?:string|null}
-// 云端上传能力已并入「素材管理」，不再有独立菜单
-const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置']
+// 云端上传能力已并入「素材管理」；新增独立顶层菜单「云端对账」（不嵌入其它页面）
+const pages=['数据总览','素材管理','智能检索','标签管理','识别复核','任务管理','采集配置','云端对账']
 
 // --- 云端操作（素材列表单条/批量上传 + 详情单条上传/删除，云端与小程序端同步）---
 const cloudBusy=ref(false),cloudError=ref('')

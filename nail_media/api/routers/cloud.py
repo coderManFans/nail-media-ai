@@ -5,6 +5,7 @@
 """
 import json
 import os
+import sqlite3
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from nail_media.repository.asset_deletion_marks import mark_deleted, sync_cloud_marks
+from nail_media.service.cloud import cloud_inventory
 from nail_media.service.cloud.export_manifest import load_manifest_rows
 from nail_media.service.cloud.works_manifest import (
     DERIVATIVE_PREFIX,
@@ -25,6 +27,7 @@ from nail_media.service.cloud.works_manifest import (
     remove_works_by_sha,
     sha_from_image_url,
     shas_from_deleted_marks,
+    source_shas_of_work,
     works_pending_permanent_delete,
 )
 from nail_media.tool.cloud.cos_uploader import (
@@ -70,6 +73,14 @@ class PermanentDeleteInput(BaseModel):
     dry_run: bool = True
     confirm_authorized: bool = False
     delete_objects: bool = True
+
+
+class InventoryCleanupInput(BaseModel):
+    """CLOUDINV-BR-004：云端对账清理输入；shas 为空表示全部不合格候选。"""
+    shas: list[str] = Field(default_factory=list, max_length=5000)
+    dry_run: bool = True
+    confirm_authorized: bool = False
+    limit: int = Field(default=0, ge=0, le=5000)
 
 
 # 说明：load_manifest_rows / run_upload 均为模块级名字，测试用 monkeypatch
@@ -141,6 +152,32 @@ def run_delete(keys: list[str], config: DeleteConfig) -> DeleteResult:
 def _source_path() -> Path:
     """权威源 works-source.json 路径（项目根/config 下，与 CLI 一致）。"""
     return Path(__file__).resolve().parents[3] / "config" / "works-source.json"
+
+
+def _load_source_works_safe() -> list[dict]:
+    try:
+        return load_source_works(str(_source_path()))
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def _inventory_manifest_sync(keys: list[str], *, authorized: bool, dry_run: bool) -> dict:
+    """CLOUDINV-BR-004：清理后仅当命中作品清单时剔除并重发 works.json。"""
+    if not keys:
+        works = _load_source_works_safe()
+        if dry_run:
+            return {"dry_run": True, "would_remove_works": 0,
+                    "remaining_works": len(works)}
+        return {"dry_run": False, "removed_works": 0,
+                "remaining_works": len(works), "written": False}
+    if dry_run:
+        return run_manifest_sync(keys, authorized=False, dry_run=True)
+    source_works = _load_source_works_safe()
+    target_shas = {s for k in keys if (s := sha_from_image_url(k)) is not None}
+    if not any(source_shas_of_work(work) & target_shas for work in source_works):
+        return {"dry_run": False, "removed_works": 0,
+                "remaining_works": len(source_works), "written": False}
+    return run_manifest_sync(keys, authorized=authorized, dry_run=False)
 
 
 def run_manifest_sync(keys: list[str], *, authorized: bool, dry_run: bool) -> dict:
@@ -464,6 +501,109 @@ def register(app: FastAPI, ctx) -> None:
             "objects": objects,
             "total": len(objects),
             "orphan_count": len(orphans),
+        }
+
+    @app.get("/api/cloud/inventory")
+    def cloud_inventory_view():
+        """CLOUDINV-BR-001/002/003：只读全量本地素材 vs 云端原图对账。"""
+        db = str(ctx.root / "catalog.sqlite3")
+        try:
+            local = cloud_inventory.load_local_assets(db)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise HTTPException(503, "读取本地素材失败，请检查素材库后重试") from exc
+        if not _credentials_configured():
+            summary = cloud_inventory.build_inventory(
+                local, [], prefix=PREFIX)['summary']
+            return {
+                "configured": False,
+                "prefix": PREFIX,
+                "summary": summary,
+                "items": [],
+                "hint": "尚未配置 COS 凭证，无法读取云端对象",
+            }
+        try:
+            remote = list_remote_keys(PREFIX)
+        except Exception as exc:  # noqa: BLE001 - 不向界面泄露底层异常与凭证
+            raise HTTPException(502, "云端对象读取失败，请检查 COS 配置后重试") from exc
+        works = _load_source_works_safe()
+        marks = fetch_deleted_marks()
+        inventory = cloud_inventory.build_inventory(
+            local, remote, works=works, deleted_marks=marks, prefix=PREFIX,
+        )
+        return {
+            "configured": True,
+            "prefix": PREFIX,
+            "summary": inventory["summary"],
+            "items": inventory["items"],
+            "hint": "",
+        }
+
+    @app.post("/api/cloud/inventory/cleanup")
+    def cloud_inventory_cleanup(body: InventoryCleanupInput, request: Request):
+        """CLOUDINV-BR-004：只删服务端重算的云端不合格原图，保留本地素材。"""
+        if not body.dry_run:
+            ctx.block_in_demo('云端清理')
+            ctx.check_write(request)
+            if not body.confirm_authorized:
+                raise HTTPException(403, "云端清理需显式确认已授权")
+        if not _credentials_configured():
+            raise HTTPException(400, "尚未配置 COS 凭证，无法执行云端清理")
+        db = str(ctx.root / "catalog.sqlite3")
+        try:
+            local = cloud_inventory.load_local_assets(db)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise HTTPException(503, "读取本地素材失败，请检查素材库后重试") from exc
+        try:
+            remote = list_remote_keys(PREFIX)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(502, "云端对象读取失败，请检查 COS 配置后重试") from exc
+        works = _load_source_works_safe()
+        marks = fetch_deleted_marks()
+        inventory = cloud_inventory.build_inventory(
+            local, remote, works=works, deleted_marks=marks, prefix=PREFIX,
+        )
+        selected, target_rejected = cloud_inventory.select_cleanup_targets(
+            inventory["items"], body.shas,
+        )
+        all_keys = [key for entry in selected for key in entry["keys"]]
+        attempt_keys = all_keys[: body.limit] if body.limit else list(all_keys)
+        limited_out = len(all_keys) - len(attempt_keys)
+        config = DeleteConfig(
+            dry_run=body.dry_run,
+            authorized=body.confirm_authorized,
+            prefix_whitelist=PREFIX,
+            limit=0,
+        )
+        result = DeleteResult()
+        if attempt_keys:
+            try:
+                result = delete_keys(attempt_keys, _build_client(), config)
+            except PermissionError as exc:
+                raise HTTPException(403, str(exc)) from exc
+        result.skipped += limited_out
+
+        failed_keys = {item.get("key") for item in result.failed}
+        succeeded_entries = [
+            entry for entry in selected
+            if entry["keys"] and all(
+                key in attempt_keys and key not in failed_keys
+                for key in entry["keys"]
+            )
+        ]
+        succeeded_keys = [key for entry in succeeded_entries for key in entry["keys"]]
+        manifest_sync = _inventory_manifest_sync(
+            succeeded_keys, authorized=body.confirm_authorized, dry_run=body.dry_run,
+        )
+        return {
+            "dry_run": body.dry_run,
+            "selected": len(selected),
+            "selected_keys": len(all_keys),
+            "would_delete": result.would_delete,
+            "deleted": result.deleted,
+            "skipped": result.skipped,
+            "rejected": list(result.rejected) + target_rejected,
+            "failed": result.failed,
+            "manifest_sync": manifest_sync,
         }
 
     @app.post("/api/cloud/delete")

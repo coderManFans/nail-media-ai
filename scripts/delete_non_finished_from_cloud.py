@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -25,127 +24,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from nail_media.service.cloud.cloud_inventory import (  # noqa: E402,F401
+    CONTENT_TYPES,
+    DEFAULT_PREFIX,
+    KEY_RE,
+    _json_dict,
+    _sha_from_key,
+    load_local_content_types,
+    select_non_finished_keys,
+)
 from nail_media.tool.cloud.cos_uploader import (  # noqa: E402
     DeleteConfig,
     delete_keys,
     load_credentials_from_env,
     make_cos_client,
 )
-
-DEFAULT_PREFIX = "nails/"
-CONTENT_TYPES = ("finished", "process", "product", "unrelated", "unknown")
-KEY_RE = re.compile(r"^([0-9a-f]{64})\.(jpg|jpeg|png|webp)$", re.IGNORECASE)
-
-
-def _json_dict(value) -> dict:
-    try:
-        data = json.loads(value or "{}")
-        return data if isinstance(data, dict) else {}
-    except (ValueError, TypeError):
-        return {}
-
-
-def load_local_content_types(db_path: str) -> dict[str, dict]:
-    """返回本地每个素材的有效内容类型（manual_tags 优先于 AI 标签）。"""
-    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    try:
-        tables = {r[0] for r in con.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'")}
-        if "crawler_assets" not in tables and "image_tags" not in tables:
-            raise ValueError("catalog 缺少 crawler_assets 与 image_tags")
-        records: dict[str, dict] = {}
-
-        def ensure(sha: str) -> dict:
-            return records.setdefault(
-                str(sha).lower(), {"content_type": None, "source": "missing"})
-
-        if "crawler_assets" in tables:
-            for (sha,) in con.execute("SELECT sha256 FROM crawler_assets"):
-                ensure(sha)
-        if "image_tags" in tables:
-            columns = {r[1] for r in con.execute("PRAGMA table_info(image_tags)")}
-            if {"model", "version"} <= columns:
-                rows = con.execute(
-                    "SELECT image_sha, payload FROM image_tags "
-                    "WHERE model='qwen2.5vl:7b' AND version='v2'")
-            else:
-                rows = con.execute(
-                    "SELECT image_sha, payload FROM image_tags")
-            for sha, raw in rows:
-                if not sha:
-                    continue
-                data = _json_dict(raw)
-                ctype = data.get("content_type")
-                if ctype in CONTENT_TYPES:
-                    record = ensure(sha)
-                    record["content_type"] = ctype
-                    record["source"] = "ai"
-        if "manual_tags" in tables:
-            for sha, raw in con.execute("SELECT image_sha, payload FROM manual_tags"):
-                if not sha:
-                    continue
-                data = _json_dict(raw)
-                ctype = data.get("content_type")
-                record = ensure(sha)
-                if ctype in CONTENT_TYPES:
-                    record["content_type"] = ctype
-                    record["source"] = "manual"
-                elif record["content_type"] is None:
-                    record["source"] = "manual"
-    finally:
-        con.close()
-    for record in records.values():
-        if record["content_type"] not in CONTENT_TYPES:
-            record["content_type"] = "unknown"
-    return records
-
-
-def _sha_from_key(key: str, prefix: str) -> str | None:
-    prefix = prefix if prefix.endswith("/") or not prefix else prefix + "/"
-    if not key.startswith(prefix):
-        return None
-    rest = key[len(prefix):]
-    if "/" in rest:  # 跳过 derivatives 等嵌套前缀
-        return None
-    match = KEY_RE.fullmatch(rest)
-    return match.group(1).lower() if match else None
-
-
-def select_non_finished_keys(
-    remote_keys: list[str],
-    local_content_types: dict[str, dict],
-    prefix: str = DEFAULT_PREFIX,
-) -> dict:
-    """把云端原图 key 按本地内容类型分类，返回待删 key 与统计。"""
-    prefix = prefix if prefix.endswith("/") or not prefix else prefix + "/"
-    candidates: list[str] = []
-    breakdown: dict[str, int] = {}
-    skipped_finished = 0
-    remote_unknown = 0
-    ignored = 0
-    for key in remote_keys:
-        sha = _sha_from_key(key, prefix)
-        if sha is None:
-            ignored += 1
-            continue
-        record = local_content_types.get(sha)
-        if record is None:
-            remote_unknown += 1
-            continue
-        ctype = record["content_type"]
-        if ctype == "finished":
-            skipped_finished += 1
-            continue
-        if key not in candidates:
-            candidates.append(key)
-            breakdown[ctype] = breakdown.get(ctype, 0) + 1
-    return {
-        "candidate_keys": candidates,
-        "skipped_finished": skipped_finished,
-        "remote_unknown": remote_unknown,
-        "ignored_keys": ignored,
-        "breakdown": breakdown,
-    }
 
 
 def build_parser() -> argparse.ArgumentParser:
