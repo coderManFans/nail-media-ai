@@ -25,6 +25,7 @@ PHASE1_RULES = [f"EDIT1-BR-{n:03d}" for n in range(1, 10)]
 EXTRA_RULES = ["EDIT1-BR-010", "EDIT1-BR-011", "EDIT1-BR-012",
                "EDIT1-BR-013", "EDIT1-BR-014", "EDIT1-BR-015",
                "EDIT1-BR-016", "EDIT1-BR-017"]   # CHG-20261223-004/005/006/007 + 20261224-001/003/007
+PHASE2_RULES = [f"EDIT2-BR-{n:03d}" for n in range(1, 9)]   # CHG-20261223-002（第二期）
 TRACE_STATES = {"gap", "partial", "pending_verification", "verified"}
 
 
@@ -48,7 +49,7 @@ def test_domain_and_rules_are_registered_in_index():
 
 def test_spec_declares_exactly_the_phase1_rules():
     ids = RULE.findall(SPEC.read_text(encoding="utf-8"))
-    assert ids == PHASE1_RULES + EXTRA_RULES
+    assert ids == PHASE1_RULES + EXTRA_RULES + PHASE2_RULES
     # 规则 ID 全库唯一（validator 的 Duplicate rule 检查）
     seen = {}
     for domain, entry in load(INDEX)["domains"].items():

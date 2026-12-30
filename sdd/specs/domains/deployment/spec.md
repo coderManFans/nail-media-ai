@@ -19,7 +19,7 @@
     `tests/test_docker_demo.py::test_d03_ai_status_online_and_offline_modes`、
     `tests/test_docker_demo.py::test_d03_semantic_search_unavailable_returns_actionable_503`
 - DEPLOY-BR-004 运行隔离：演示模式（`NAIL_MEDIA_DEMO_MODE=1`）不开启 COS 上传/删除/永久删除与云端互动同步（返回 403 中文原因，只读接口仍可用）；真实采集任务与生产流水线、采集任务配置、调度与平台登录在演示模式下可用（不注入云端/Cookie 凭证）；交互定时同步关闭；`docker` 构建上下文排除运行时数据、虚拟环境、Cookie、账号与密钥，compose 不注入云端凭证。
-  - 证据：`tests/test_docker_demo.py::test_d04_demo_mode_blocks_collection_and_cloud_writes`、
+  - 证据：`tests/test_docker_demo.py::test_d04_demo_mode_blocks_cloud_writes_but_allows_collection`、
     `tests/test_docker_demo.py::test_d04_dockerignore_and_compose_keep_secrets_and_runtime_out`
 - DEPLOY-BR-005 一键演示：`docker compose --profile demo up -d --build` 启动 api/web 栈并在 <http://localhost:18080>（可用 `NAIL_MEDIA_WEB_PORT` 覆盖）提供演示入口；AI 推理复用宿主机 Ollama（`host.docker.internal:11434`，配置 `host-gateway`），不再在容器内重复拉取模型；演示数据卷 `demo-media` 为命名卷；服务具备健康检查与依赖顺序；文档（README 与 `docs/DOCKER_DEMO.md`）给出启动、停止、重置、导入与验收命令。
   - 证据：`tests/test_docker_demo.py::test_d05_compose_demo_profile_is_one_command_stack`

@@ -659,3 +659,87 @@ describe('editing assets filter', () => {
     expect(assetCall.url).not.toContain('state=success')
   })
 })
+
+// --- 第二期：自然语言计划与手工回退（A08 前端回归）---------------------------
+
+describe('useEditing plan flow', () => {
+  const PLAN_RECIPE = {
+    recipe_version: '1.0',
+    steps: [
+      {tool: 'quality_inspect', params: {}},
+      {tool: 'sharpen', params: {amount: 0.4}},
+      {tool: 'display_export', params: {format: 'webp', quality: 85, max_side: 512}},
+    ],
+  }
+
+  it('加载本地模型状态、轮询计划并人工确认创建任务', async () => {
+    vi.useFakeTimers()
+    const state = useEditing()
+    routes.push((call) => {
+      if (call.url === '/api/editing/models') {
+        return okJson({
+          models: [{id: 'qwen2.5vl:7b', available: true, digest: '9'.repeat(64)}],
+          manual_fallback: true, local_only: true, tools: [],
+          manual_template: PLAN_RECIPE,
+        })
+      }
+      if (call.url === '/api/editing/assets/' + 'a'.repeat(64) + '/derivatives') {
+        return okJson({items: [], total: 0})
+      }
+      if (call.url === '/api/editing/plans' && call.method === 'POST') {
+        return okJson({id: 'plan1', status: 'PROPOSED'})
+      }
+      if (call.url === '/api/editing/plans/plan1') {
+        return okJson({id: 'plan1', status: 'PROPOSED', recipe: PLAN_RECIPE,
+          risk_flags: ['manual_confirmation_required'], model_id: 'qwen2.5vl:7b'})
+      }
+      if (call.url === '/api/editing/plans/plan1/confirm' && call.method === 'POST') {
+        return okJson({id: 'task1', task_id: 'task1', status: 'QUEUED',
+          plan_id: 'plan1', plan_status: 'CONFIRMED', created: true})
+      }
+      if (call.url.startsWith('/api/editing/tasks')) {
+        return okJson({total: 0, items: []})
+      }
+      return undefined
+    })
+    await state.loadEditingModels()
+    expect(state.modelAvailable.value).toBe(true)
+    await state.selectAsset('a'.repeat(64))
+    const created = await state.generatePlan('锐化后导出 WebP')
+    expect(created).toMatchObject({id: 'plan1', status: 'PROPOSED'})
+    const planCall = calls.find((c) => c.url === '/api/editing/plans')!
+    expect(planCall.body).toMatchObject({source_sha: 'a'.repeat(64), request_text: '锐化后导出 WebP'})
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    await flushPromises()
+    expect(state.activePlan.value?.recipe).toEqual(PLAN_RECIPE)
+    expect(state.planPolling.value).toBe(false)
+
+    const confirmed = await state.confirmPlanAction(PLAN_RECIPE)
+    expect(confirmed).toMatchObject({task_id: 'task1', status: 'QUEUED'})
+    const confirmCall = calls.find((c) => c.url === '/api/editing/plans/plan1/confirm')!
+    expect(confirmCall.body.recipe).toEqual(PLAN_RECIPE)
+    expect(confirmCall.body.request_key).toBeTruthy()
+    expect(state.activePlan.value?.status).toBe('CONFIRMED')
+  })
+
+  it('模型不可用仍可回退手工模板并保留合法步骤', async () => {
+    const state = useEditing()
+    routes.push((call) => {
+      if (call.url === '/api/editing/models') {
+        return okJson({
+          models: [{id: 'qwen2.5vl:7b', available: false, reason: 'OLLAMA_UNREACHABLE'}],
+          manual_fallback: true, local_only: true, tools: [],
+          manual_template: PLAN_RECIPE,
+        })
+      }
+      return undefined
+    })
+    await state.loadEditingModels()
+    expect(state.modelAvailable.value).toBe(false)
+    expect(state.modelStatusText.value).toBe('本地规划模型不可用')
+    const manual = state.useManualTemplate()
+    expect(manual.steps).toEqual(PLAN_RECIPE.steps)
+    expect(state.recipeSteps.value).toEqual(PLAN_RECIPE.steps)
+    expect(state.planError.value).toBe('')
+  })
+})

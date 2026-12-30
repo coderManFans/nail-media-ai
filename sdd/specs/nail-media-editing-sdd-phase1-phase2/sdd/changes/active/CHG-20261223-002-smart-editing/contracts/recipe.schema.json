@@ -194,35 +194,113 @@
             ],
             "properties": {
               "tool": {
-                "const": "display_export"
+                "const": "watermark_removal"
               },
               "params": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "format": {
+                  "mode": {
+                    "type": "string",
                     "enum": [
-                      "webp",
-                      "png",
-                      "jpeg"
+                      "auto",
+                      "region"
                     ]
                   },
-                  "quality": {
+                  "x": {
                     "type": "integer",
-                    "minimum": 60,
-                    "maximum": 100
+                    "minimum": 0,
+                    "maximum": 8192
                   },
-                  "max_side": {
+                  "y": {
                     "type": "integer",
-                    "minimum": 128,
-                    "maximum": 4096
+                    "minimum": 0,
+                    "maximum": 8192
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 8192
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 8192
+                  },
+                  "padding": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 15
                   }
                 },
-                "required": [
-                  "format",
-                  "quality",
-                  "max_side"
-                ]
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tool",
+              "params"
+            ],
+            "properties": {
+              "tool": {
+                "const": "text_removal"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "region"
+                    ]
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8192
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8192
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 8192
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 8192
+                  },
+                  "padding": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64
+                  },
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 15
+                  },
+                  "min_confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": []
               }
             }
           },
@@ -276,15 +354,23 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "strength": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
                   "radius": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 20
+                  },
+                  "feather": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 20
                   }
                 },
-                "required": [
-                  "radius"
-                ]
+                "required": []
               }
             }
           },
@@ -304,6 +390,47 @@
                 "additionalProperties": false,
                 "properties": {},
                 "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tool",
+              "params"
+            ],
+            "properties": {
+              "tool": {
+                "const": "display_export"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "webp",
+                      "png",
+                      "jpeg"
+                    ]
+                  },
+                  "quality": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 100
+                  },
+                  "max_side": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "format",
+                  "quality",
+                  "max_side"
+                ]
               }
             }
           }

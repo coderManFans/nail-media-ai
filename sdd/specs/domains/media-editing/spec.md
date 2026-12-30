@@ -9,7 +9,7 @@
 `CHG-20261223-006-approved-derivatives-list`（素材列表只读筛选已批准成品 E13）；
 `CHG-20261223-007-media-view-toggle`（素材列表列表/卡片视图切换与互斥展示 E14）；
 `CHG-20261224-001-media-cloud-ops-dialog`（素材列表云端操作改为弹框展示 E15）。
-编号约定：沿用随包原始编号 `EDIT1-BR-00n`（第一期）与 `EDIT2-BR-00n`（第二期，未注册）。
+编号约定：沿用随包原始编号 `EDIT1-BR-00n`（第一期）与 `EDIT2-BR-00n`（第二期，已注册）。
 原 validator 的规则 ID 正则 `^\s*-\s+([A-Z]+-[A-Z]+-\d{3})\b` 不接受首段含数字；
 经用户 2026-12-23 决策"保留原编号"，已把 `sdd/scripts/validate.py` 的两处正则扩展为
 `[A-Z][A-Z0-9]*-[A-Z]+-\d{3}`（向后兼容全部既有规则 ID）。
@@ -49,9 +49,16 @@
     `tests/test_editing_collage_split.py::test_commit_is_blocked_when_production_lock_is_held`、
     `tests/test_editing_collage_split.py::test_frontend_collage_split_ui_contract`
 
-## 第二期（未注册，勿实施）
-- 第二期 `EDIT2-BR-001`–`EDIT2-BR-008`（智能编辑）在第一期验收并获人工批准后才注册与实施。
-
 - EDIT1-BR-017 素材加工仅展示美甲成品：素材加工工作台调用 `GET /api/assets` 时固定附带 `content_type=finished`，默认展示全部标签状态；后端 `GET /api/assets` 支持 `content_type` 过滤（人工标签优先于 AI 标签，缺失标签按 unknown 处理，沿用删除标记与原有状态过滤），并正确返回过滤后的总数供分页使用。封面/缩略图仍只读原图，不修改素材或标签。
+
+## 第二期（已注册，CHG-20261223-002）
+- EDIT2-BR-001 本地模型能力：Ollama loopback allowlist、模型 digest、MediaPipe/rembg 探测；不可用 fail-closed，不联网、不暴露凭证/隐藏推理。
+- EDIT2-BR-002 计划持久化：计划状态、输入/Skill/模型快照、确认幂等（request_key 同 key 返回同任务，变更 409）。
+- EDIT2-BR-003 Skill 加载：校验 manifest、版本、digest、只读加载与运行快照，不 import/exec Skill 代码。
+- EDIT2-BR-004 Agent planner：结构化输出（JSON schema + Pydantic + 注册表双校验）、上下文预算与图片限制、最多一次 JSON 修复、拒绝未知工具/字段，只产出 recipe 不执行工具。
+- EDIT2-BR-005 智能构图与背景：关键点/分割能力探测与不可用阻断、smart_crop/background_remove、background_blur 前景保护、无法可靠处理时人工降级。
+- EDIT2-BR-006 AI 质量评审：原图/成品对比、风险标记、结构化双校验、白名单合并且不自动批准/不改变人工审核状态。
+- EDIT2-BR-007 API 与 UI：自然语言计划受理/查询/确认、模型能力状态（中文且无凭证/URL）、手工模板回退、feature flag 与写保护、默认不自动执行/发布。
+- EDIT2-BR-008 真实验收：真实本地模型 smoke、样本保真、全量回归与人工审批门槛；未实测项必须标 BLOCKED/NOT_RUN。
   - 证据：`tests/test_asset_content_type_filter.py::test_assets_content_type_filter_uses_manual_priority_and_excludes_deleted`、
     `tests/test_asset_content_type_filter.py::test_assets_content_type_filter_combines_with_state_and_pagination`

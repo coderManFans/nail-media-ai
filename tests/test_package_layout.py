@@ -168,5 +168,6 @@ def test_api_routes_are_split_into_router_modules():
     # CHG-20261223-006 素材列表筛选已批准成品新增 1 个只读操作（GET /api/editing/derivatives）。
     # CHG-20261224-002 内容类型复核新增 2 个操作（queue GET + review POST）。
     # CHG-20261224-003 拼图切图新增 3 个操作（preview POST + tile GET + commit POST）。
-    # 既有基线 70（69 为旧值，本地已实际 70）；DEPLOY-BR-003（CHG-20261229-001）追加 GET /api/ai/status → 71
-    assert len(operations) == 71, f"HTTP 契约操作数变化：{len(operations)}"
+    # 既有基线 70；DEPLOY-BR-003 追加 GET /api/ai/status → 71；
+    # CHG-20261223-002（A07）追加 models + plans create/get/confirm → 75
+    assert len(operations) == 75, f"HTTP 契约操作数变化：{len(operations)}"

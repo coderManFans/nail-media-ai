@@ -1,0 +1,105 @@
+{
+  "rules": {
+    "EDIT2-BR-001": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_capabilities.py::test_provider_accepts_loopback_urls",
+        "tests/test_editing_capabilities.py::test_provider_rejects_non_loopback_or_unsafe_urls",
+        "tests/test_editing_capabilities.py::test_provider_defaults_to_loopback_and_never_returns_credentials",
+        "tests/test_editing_capabilities.py::test_probe_returns_model_digest_from_local_tags",
+        "tests/test_editing_capabilities.py::test_probe_missing_model_is_unavailable_with_reason",
+        "tests/test_editing_capabilities.py::test_probe_unreachable_or_bad_payload_is_fail_closed",
+        "tests/test_editing_capabilities.py::test_generate_sends_schema_options_and_drops_hidden_reasoning",
+        "tests/test_editing_capabilities.py::test_mediapipe_probe_reports_missing_dependency",
+        "tests/test_editing_capabilities.py::test_rembg_probe_requires_dependency_and_explicit_local_weight",
+        "tests/test_editing_capabilities.py::test_pyproject_declares_editing_ai_optional_dependencies"
+      ]
+    },
+    "EDIT2-BR-002": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_plan_repo.py::test_phase2_migration_is_idempotent_with_backup_and_wal",
+        "tests/test_editing_plan_repo.py::test_phase2_migration_refuses_without_phase1",
+        "tests/test_editing_plan_repo.py::test_plan_request_validation_and_transitions",
+        "tests/test_editing_plan_repo.py::test_create_plan_persists_snapshot_and_null_recipe",
+        "tests/test_editing_plan_repo.py::test_plan_complete_and_fail_are_state_guarded",
+        "tests/test_editing_plan_repo.py::test_confirm_creates_task_atomically_and_is_idempotent",
+        "tests/test_editing_plan_repo.py::test_confirm_revalidates_source_hash_and_allows_manual_fallback"
+      ]
+    },
+    "EDIT2-BR-003": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_skills.py::test_bundled_six_skills_load_with_digests_and_readonly_access",
+        "tests/test_editing_skills.py::test_skill_snapshot_is_stable_and_changes_with_content",
+        "tests/test_editing_skills.py::test_version_pinning_and_mismatch",
+        "tests/test_editing_skills.py::test_missing_manifest_and_bad_name",
+        "tests/test_editing_skills.py::test_tampered_file_and_aggregate_hash_are_rejected",
+        "tests/test_editing_skills.py::test_unsafe_paths_and_symlinks_are_rejected",
+        "tests/test_editing_skills.py::test_unknown_resource_and_no_code_execution"
+      ]
+    },
+    "EDIT2-BR-004": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_planner.py::test_plan_validator_accepts_valid_recipe_and_rejects_unknown_fields",
+        "tests/test_editing_planner.py::test_plan_validator_rejects_unknown_tools_bad_json_and_markdown",
+        "tests/test_editing_planner.py::test_context_builder_drops_history_then_compresses_metrics_within_budget",
+        "tests/test_editing_planner.py::test_context_builder_never_drops_request_or_constraints_and_fails_closed",
+        "tests/test_editing_planner.py::test_context_builder_image_payload_resizes_and_limits_count",
+        "tests/test_editing_planner.py::test_context_builder_checks_actual_prompt_eval_count",
+        "tests/test_editing_planner.py::test_planner_repairs_once_then_succeeds_or_fails_after_two_calls",
+        "tests/test_editing_planner.py::test_planner_model_unavailable_and_timeout_fail_closed",
+        "tests/test_editing_planner.py::test_planner_manual_template_is_always_valid_and_risk_flags_are_reported"
+      ]
+    },
+    "EDIT2-BR-005": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_smart_tools.py::test_new_smart_tools_registered_with_contract_and_recipe_rules",
+        "tests/test_editing_smart_tools.py::test_smart_recipe_validation_params_duplicates_and_transparency_conflict",
+        "tests/test_editing_smart_tools.py::test_smart_crop_includes_all_hands_and_nail_regions_with_padding",
+        "tests/test_editing_smart_tools.py::test_smart_crop_degrades_to_manual_without_guessing",
+        "tests/test_editing_smart_tools.py::test_smart_crop_unavailable_or_adapter_error_is_model_unavailable",
+        "tests/test_editing_smart_tools.py::test_background_remove_keeps_foreground_pixels_and_adds_alpha",
+        "tests/test_editing_smart_tools.py::test_background_remove_rejects_empty_full_or_low_confidence_mask",
+        "tests/test_editing_smart_tools.py::test_background_blur_accepts_radius_only_and_checks_foreground_change"
+      ]
+    },
+    "EDIT2-BR-006": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_ai_review.py::test_reviewer_compares_original_and_derivative_and_returns_risks_only",
+        "tests/test_editing_ai_review.py::test_reviewer_rejects_output_that_attempts_auto_approval",
+        "tests/test_editing_ai_review.py::test_reviewer_repairs_once_then_succeeds",
+        "tests/test_editing_ai_review.py::test_reviewer_model_unavailable_timeout_and_skill_unavailable_fail_closed",
+        "tests/test_editing_ai_review.py::test_quality_gate_merges_ai_review_without_auto_approval",
+        "tests/test_editing_ai_review.py::test_executor_ai_review_records_risks_but_derivative_stays_pending",
+        "tests/test_editing_ai_review.py::test_executor_survives_reviewer_exception_and_marks_review_blocked"
+      ]
+    },
+    "EDIT2-BR-007": {
+      "status": "verified",
+      "tests": [
+        "tests/test_editing_plan_api.py::test_plan_endpoints_are_gated_by_feature_flag_and_write_protection",
+        "tests/test_editing_plan_api.py::test_plan_input_validation_rejects_unknown_fields_and_bad_values",
+        "tests/test_editing_plan_api.py::test_models_lists_capabilities_without_credentials_and_manual_fallback",
+        "tests/test_editing_plan_api.py::test_post_plan_accepts_without_executing_and_get_exposes_contract_fields",
+        "tests/test_editing_plan_api.py::test_model_unavailable_returns_503_and_keeps_manual_path",
+        "tests/test_editing_plan_api.py::test_async_plan_processing_fills_recipe_then_confirm_creates_task_idempotently",
+        "tests/test_editing_plan_api.py::test_confirm_revalidates_recipe_and_source_hash_and_allows_manual_fallback",
+        "tests/test_editing_plan_api.py::test_worker_processes_plan_under_production_lock",
+        "tests/test_editing_plan_api.py::test_frontend_plan_editor_api_and_chinese_status_contract"
+      ]
+    },
+    "EDIT2-BR-008": {
+      "status": "pending_verification",
+      "tests": [
+        "tests/test_editing_ai_regression.py::test_live_local_model_plan_confirm_and_execute",
+        "tests/test_editing_ai_regression.py::test_sample_fidelity_lossless_export_and_original_intact",
+        "tests/test_editing_ai_regression.py::test_evaluation_harness_sample_fidelity_offline",
+        "tests/test_editing_ai_regression.py::test_phase2_cli_entrypoints_exit_zero"
+      ]
+    }
+  }
+}

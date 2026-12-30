@@ -793,13 +793,14 @@ def test_api_openapi_includes_publish_and_rollback(api):
     assert "/api/editing/derivatives/{derivative_id}/publish" in paths
     assert "/api/editing/publications/{publication_id}/rollback" in paths
     editing_paths = [p for p in paths if p.startswith("/api/editing")]
-    assert len(editing_paths) == 15
+    # 二期 A07 追加 models 与 plans（create/get/confirm）→ 15 + 4 = 19
+    assert len(editing_paths) == 19
     operations = [
         (path, method) for path, item in paths.items() for method in item
         if method in ("get", "post", "put", "delete")
     ]
-    # 既有基线 70（69 为旧值，本地已实际 70）；DEPLOY-BR-003（CHG-20261229-001）追加 GET /api/ai/status → 71
-    assert len(operations) == 71
+    # 既有基线 70；DEPLOY-BR-003 追加 GET /api/ai/status → 71；二期 A07 追加 4 个操作 → 75
+    assert len(operations) == 75
 
 
 # ---------------------------------------------------------------------------

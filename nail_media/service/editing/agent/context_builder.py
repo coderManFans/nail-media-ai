@@ -28,6 +28,8 @@ CONSTRAINTS = (
     "你是美甲素材加工规划器。只输出 JSON（严格符合给定 JSON Schema 的 recipe），"
     "不输出 Markdown 代码围栏、解释或额外字段。禁止执行或请求执行任何代码、命令、网络访问。"
     "未知工具与未知字段一律禁止。不确定时降低参数强度并在方案中保持保守。"
+    "steps 必须非空：第一步必须是 quality_inspect，最后一步必须是 display_export，"
+    "中间步骤只能使用 schema 允许的工具且按工具固定顺序排列；每个工具的 params 必须符合 schema。"
 )
 
 

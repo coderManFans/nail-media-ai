@@ -1,0 +1,25 @@
+{
+  "id": "CHG-20261223-002-smart-editing",
+  "title": "美甲素材加工第2期（智能编辑）",
+  "status": "verifying",
+  "base_commit": "e13b59866b7df8eaca7aa09862d7fa77703a3570",
+  "baseline": "baseline-001",
+  "governance_revision": "1.0.0",
+  "affected_domains": [
+    "media-editing",
+    "asset-management",
+    "task-management"
+  ],
+  "affected_rules": [
+    "EDIT2-BR-001",
+    "EDIT2-BR-002",
+    "EDIT2-BR-003",
+    "EDIT2-BR-004",
+    "EDIT2-BR-005",
+    "EDIT2-BR-006",
+    "EDIT2-BR-007",
+    "EDIT2-BR-008"
+  ],
+  "verification": "PARTIAL",
+  "acceptance_scope": "第二期 A01–A08：本地模型能力、计划持久化、Skill 加载、Agent planner、智能构图与背景、AI 质量评审、API 与 UI、真实验收。默认关闭开关；不自动执行/批准/发布；不暴露模型 URL/凭证/隐藏推理。人工最终验收与批准待执行。"
+}

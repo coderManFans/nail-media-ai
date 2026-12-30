@@ -27,7 +27,7 @@
     "DEPLOY-BR-004": {
       "status": "verified",
       "tests": [
-        "tests/test_docker_demo.py::test_d04_demo_mode_blocks_collection_and_cloud_writes",
+        "tests/test_docker_demo.py::test_d04_demo_mode_blocks_cloud_writes_but_allows_collection",
         "tests/test_docker_demo.py::test_d04_dockerignore_and_compose_keep_secrets_and_runtime_out"
       ]
     },
