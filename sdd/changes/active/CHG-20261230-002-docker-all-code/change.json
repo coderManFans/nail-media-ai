@@ -11,6 +11,6 @@
   "affected_rules": [
     "DEPLOY-BR-008"
   ],
-  "verification": "PARTIAL",
+  "verification": "PASS",
   "acceptance_scope": "Docker 演示栈作为全功能验收环境：镜像打包 nail-media-skills 静态资源，NAIL_MEDIA_EDITING_ENABLED 可一键开启素材加工（默认仍关闭），开启时入口自动执行编辑域 001/002 幂等迁移并启动 editing worker 看护循环；容器内规划模型默认指向宿主机 Ollama（host.docker.internal）并通过 NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS 显式白名单放行，仍拒绝凭据/路径/查询串/非白名单主机；前端镜像包含最新「云端对账」与「素材加工」页面。真实容器验收结果见 evidence/T02.md。"
 }
