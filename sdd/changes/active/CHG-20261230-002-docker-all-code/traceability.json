@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "DEPLOY-BR-008": {
+      "status": "verified",
+      "tests": [
+        "tests/test_docker_demo.py::test_d08_demo_container_is_also_editing_acceptance_env",
+        "tests/test_editing_capabilities.py::test_allowed_hosts_env_permits_explicit_host_only"
+      ]
+    }
+  }
+}

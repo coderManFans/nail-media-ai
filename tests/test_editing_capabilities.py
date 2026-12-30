@@ -52,10 +52,30 @@ def test_provider_accepts_loopback_urls(url):
     "http://127.0.0.1.evil.com:11434", "http://user:pass@127.0.0.1:11434",
     "file:///etc/passwd", "ftp://127.0.0.1:11434", "http://0.0.0.0:11434",
 ])
-def test_provider_rejects_non_loopback_or_unsafe_urls(url):
+def test_provider_rejects_non_loopback_or_unsafe_urls(url, monkeypatch):
+    monkeypatch.delenv(editing_provider.ALLOWED_HOSTS_ENV, raising=False)
     with pytest.raises(editing_provider.EditingProviderError) as error:
         editing_provider.EditingProvider(base_url=url, transport=FakeTransport([]))
     assert error.value.code == "MODEL_URL_NOT_ALLOWED"
+
+
+def test_allowed_hosts_env_permits_explicit_host_only(monkeypatch):
+    """容器验收：host.docker.internal 需显式白名单才能用，未配置仍拒绝。"""
+    url = "http://host.docker.internal:11434"
+    monkeypatch.delenv(editing_provider.ALLOWED_HOSTS_ENV, raising=False)
+    with pytest.raises(editing_provider.EditingProviderError):
+        editing_provider.EditingProvider(base_url=url, transport=FakeTransport([]))
+
+    monkeypatch.setenv(editing_provider.ALLOWED_HOSTS_ENV, " host.docker.internal , gateway.internal ")
+    provider = editing_provider.EditingProvider(base_url=url, transport=FakeTransport([]))
+    assert provider.base_url == "http://host.docker.internal:11434"
+    # 白名单之外的主机依旧拒绝，且仍拒绝凭据/路径/查询串
+    for bad in ("http://evil.internal:11434", "http://host.docker.internal:11434/api",
+                "http://user@host.docker.internal:11434", "http://host.docker.internal:11434?x=1"):
+        with pytest.raises(editing_provider.EditingProviderError) as error:
+            editing_provider.EditingProvider(base_url=bad, transport=FakeTransport([]))
+        assert error.value.code == "MODEL_URL_NOT_ALLOWED"
+    assert editing_provider.parse_allowed_hosts("a.b, ,*/x;c_d  ") == frozenset({"a.b", "c_d"})
 
 
 def test_provider_defaults_to_loopback_and_never_returns_credentials():

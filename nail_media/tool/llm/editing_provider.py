@@ -1,8 +1,10 @@
-"""本地编辑模型能力（EDIT2-BR-001）：Ollama loopback allowlist、模型 digest、受控调用。
+"""本地编辑模型能力（EDIT2-BR-001）：Ollama 地址 allowlist、模型 digest、受控调用。
 
 约束：
-- 只允许本机 loopback 地址（127.0.0.1 / localhost / ::1），拒绝任意模型 URL、凭据与重定向；
-- 模型可用性以本机 `/api/tags` 为准，并要求 64 位 hex digest；拿不到 digest 视为不可用；
+- 默认只允许本机 loopback 地址（127.0.0.1 / localhost / ::1）；
+  容器/验收环境用 `NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS`（逗号分隔）显式放行如 `host.docker.internal`；
+- 拒绝任意模型 URL（路径/查询串/凭据）与重定向；
+- 模型可用性以 `/api/tags` 为准，并要求 64 位 hex digest；拿不到 digest 视为不可用；
 - 每次调用带 90 秒超时、固定 num_ctx=8192、num_predict=1200、temperature=0；
 - 不保存、不返回隐藏推理（thinking/context），只返回文本和计数。
 """
@@ -17,6 +19,10 @@ from urllib.parse import urlsplit
 
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "qwen2.5vl:7b"
+# 额外允许的模型主机白名单（逗号分隔）。默认只允许 loopback；
+# 容器部署时宿主机 Ollama 只能通过 host.docker.internal 访问，需显式配置。
+ALLOWED_HOSTS_ENV = "NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS"
+_HOST_TOKEN_RE = re.compile(r"^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$")
 DEFAULT_TIMEOUT_SECONDS = 90
 DEFAULT_NUM_CTX = 8192
 DEFAULT_OUTPUT_TOKENS = 1200
@@ -45,8 +51,35 @@ def _loopback_host(host: str) -> bool:
         return False
 
 
-def validate_loopback_url(url: str) -> str:
-    """规范化并校验本机 loopback URL；拒绝非 loopback、凭据、查询串与路径。"""
+def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
+    """解析额外主机白名单（逗号/空白分隔），非法项直接丢弃。"""
+    if not raw:
+        return frozenset()
+    hosts = set()
+    for token in raw.replace(";", ",").replace(" ", ",").split(","):
+        host = token.strip().lower().strip("[]")
+        if host and _HOST_TOKEN_RE.fullmatch(host):
+            hosts.add(host)
+    return frozenset(hosts)
+
+
+def allowed_hosts_from_env(env: Mapping[str, str] | None = None) -> frozenset[str]:
+    source = os.environ if env is None else env
+    return parse_allowed_hosts(source.get(ALLOWED_HOSTS_ENV))
+
+
+def _allowed_host(host: str, allowed_hosts: frozenset[str] | set[str] | None) -> bool:
+    lowered = host.lower().strip("[]")
+    if _loopback_host(lowered):
+        return True
+    return bool(allowed_hosts) and lowered in {h.lower().strip("[]") for h in allowed_hosts}
+
+
+def validate_loopback_url(url: str, allowed_hosts: frozenset[str] | set[str] | None = None) -> str:
+    """规范化并校验模型 URL：默认仅 loopback，可额外放行显式配置的主机白名单。
+
+    任何情况下都拒绝凭据、查询串、路径与非法协议（EDIT2-BR-001）。
+    """
     if not isinstance(url, str) or not url.strip():
         raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址不能为空")
     raw = url.strip()
@@ -54,15 +87,16 @@ def validate_loopback_url(url: str) -> str:
         raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址不允许包含凭据或编码")
     parts = urlsplit(raw)
     if parts.scheme not in ("http", "https"):
-        raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址只支持本机 http/https")
+        raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址只支持 http/https")
     if parts.username is not None or parts.password is not None:
         raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址不允许包含凭据")
     if parts.path not in ("", "/") or parts.query or parts.fragment:
         raise EditingProviderError("MODEL_URL_NOT_ALLOWED", "模型地址只能是本机服务根地址")
     host = parts.hostname or ""
-    if not _loopback_host(host):
+    if not _allowed_host(host, allowed_hosts):
         raise EditingProviderError(
-            "MODEL_URL_NOT_ALLOWED", f"模型地址必须是本机 loopback（收到 {host or '空'}）")
+            "MODEL_URL_NOT_ALLOWED",
+            f"模型地址必须是本机 loopback 或 {ALLOWED_HOSTS_ENV} 白名单主机（收到 {host or '空'}）")
     try:
         port = parts.port
     except ValueError as error:
@@ -125,7 +159,7 @@ class EditingProvider:
                  transport: Transport | None = None):
         configured_url = base_url if base_url is not None else os.environ.get(
             "NAIL_MEDIA_EDITING_OLLAMA_URL", DEFAULT_OLLAMA_URL)
-        self.base_url = validate_loopback_url(configured_url)
+        self.base_url = validate_loopback_url(configured_url, allowed_hosts_from_env())
         self.model = (model or os.environ.get("NAIL_MEDIA_EDITING_MODEL") or DEFAULT_MODEL).strip()
         if not self.model:
             raise EditingProviderError("INVALID_MODEL", "模型标识不能为空")

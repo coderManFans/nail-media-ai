@@ -24,7 +24,13 @@ services:
       # 演示模式：仅隔离云端上传/删除与互动云同步；真实采集、调度与打标可用
       NAIL_MEDIA_DEMO_MODE: "1"
       NAIL_MEDIA_DISABLE_SCHEDULER: "1"
-      NAIL_MEDIA_EDITING_ENABLED: "0"
+      # 素材加工（第 2 期智能编辑）默认关闭；演示环境同时充当验收/测试环境，
+      # 验收时用 NAIL_MEDIA_EDITING_ENABLED=1 docker compose --profile demo up -d 打开
+      NAIL_MEDIA_EDITING_ENABLED: ${NAIL_MEDIA_EDITING_ENABLED:-0}
+      # 素材加工的本地规划模型：非容器默认 loopback；容器里复用宿主机 Ollama，
+      # 并通过白名单显式放行 host.docker.internal（仍拒绝凭据/路径/重定向）
+      NAIL_MEDIA_EDITING_OLLAMA_URL: ${NAIL_MEDIA_EDITING_OLLAMA_URL:-http://host.docker.internal:11434}
+      NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS: ${NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS:-host.docker.internal}
       # 不注入任何 COS / 平台账号 / Cookie 凭证
     extra_hosts:
       # Linux 宿主也能解析 host.docker.internal（Docker Desktop 原生支持）

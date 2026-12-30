@@ -407,3 +407,23 @@ def test_d06_frontend_surfaces_ai_mode_and_capabilities():
     assert "/api/ai/status" in status
     assert "AI 在线" in app and "AI 离线演示" in app and "aiStatus.notice" in app
     assert "AI 能力状态" in dashboard and "语义检索" in dashboard and "演示数据" in dashboard
+
+
+def test_d08_demo_container_is_also_editing_acceptance_env():
+    """演示容器同时当验收/测试环境：素材加工可一键开关，迁移/worker/模型地址都跟着就绪。"""
+    compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert "NAIL_MEDIA_EDITING_ENABLED: ${NAIL_MEDIA_EDITING_ENABLED:-0}" in compose
+    assert "NAIL_MEDIA_EDITING_OLLAMA_URL: ${NAIL_MEDIA_EDITING_OLLAMA_URL:-http://host.docker.internal:11434}" in compose
+    assert "NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS: ${NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS:-host.docker.internal}" in compose
+
+    entry = (ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+    assert "nail_media.repository.editing_migration" in entry and "--phase2" in entry
+    assert "nail_media.task.editing_worker" in entry and "NAIL_MEDIA_EDITING_WORKER" in entry
+
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY nail-media-skills ./nail-media-skills" in dockerfile
+    ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "nail-media-skills" not in ignore
+    # 全部代码：前端构建上下文包含独立「云端对账」与「素材加工」页面
+    assert (ROOT / "frontend" / "src" / "views" / "CloudInventory.vue").is_file()
+    assert (ROOT / "frontend" / "src" / "views" / "Editing.vue").is_file()

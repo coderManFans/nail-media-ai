@@ -30,6 +30,8 @@ COPY scripts ./scripts
 COPY config ./config
 COPY models ./models
 COPY demo ./demo
+# 加工/识别 Skill 静态资源（只读 prompts/schemas/references，无密钥）：容器内规划与复核依赖
+COPY nail-media-skills ./nail-media-skills
 COPY docker/entrypoint.sh /usr/local/bin/nail-entrypoint
 RUN chmod +x /usr/local/bin/nail-entrypoint
 

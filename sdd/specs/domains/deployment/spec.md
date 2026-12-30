@@ -3,7 +3,7 @@
 目标范围：Docker 演示部署（容器构建、数据初始化、AI 接入、运行隔离、一键演示、验收），用于验收统一在 Docker 环境执行。
 当前实现线索见索引；存在代码不等于验收通过。规则下的测试节点是执行证据，未列证据的条款视为未验收。
 
-变更集：`sdd/changes/active/CHG-20261229-001-docker-demo-deploy`（D01–D06）、`sdd/changes/active/CHG-20261229-002-crossplatform-vision`（D07：跨平台视觉 Provider 与复用宿主机 Ollama）。
+变更集：`sdd/changes/active/CHG-20261229-001-docker-demo-deploy`（D01–D06）、`sdd/changes/active/CHG-20261229-002-crossplatform-vision`（D07：跨平台视觉 Provider 与复用宿主机 Ollama）、`sdd/changes/active/CHG-20261230-002-docker-all-code`（D08：全功能验收环境，含素材加工与云端对账全部代码）。
 
 ## 稳定规则
 - DEPLOY-BR-001 容器构建：后端镜像采用多架构基础镜像（amd64/arm64）并内置 `HEALTHCHECK`（`GET /api/health`），依赖版本由 `requirements.lock`（及跨平台视觉 `requirements.vision.lock`）精确固定；前端采用多架构 node/nginx 基础镜像构建静态产物，由 Nginx 提供页面并反向代理 `/api/` 到后端；写入口 Origin 白名单默认包含 Docker 演示入口（`http://localhost:18080`、`http://127.0.0.1:18080`）并支持 `NAIL_MEDIA_ALLOWED_ORIGINS` 扩展。
@@ -39,3 +39,11 @@
   - 证据：`tests/test_vision_providers.py::test_docker_image_and_compose_wire_linux_vision_providers`、
     `tests/test_vision_providers.py::test_ai_status_exposes_vision_providers`、
     `tests/test_docker_demo.py::test_d05_compose_demo_profile_is_one_command_stack`。
+- DEPLOY-BR-008 Docker 全功能验收环境（D08）：后端镜像打包 `nail-media-skills`（只读静态资源，无密钥）且 `.dockerignore` 不排除；
+  compose 的 `NAIL_MEDIA_EDITING_ENABLED` 可外部覆盖（默认 `0`），`NAIL_MEDIA_EDITING_OLLAMA_URL` 默认指向宿主机
+  `http://host.docker.internal:11434`，`NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS` 默认显式放行 `host.docker.internal`；
+  模型地址默认仅 loopback，只有显式白名单主机可额外放行，仍拒绝凭据/路径/查询串/片段/非法协议与非白名单主机；
+  开启素材加工时入口对已有 `catalog.sqlite3` 执行编辑域 001/002 幂等迁移并启动 `editing_worker` 看护循环
+  （单机单 worker，`NAIL_MEDIA_EDITING_WORKER=0` 可关闭）；前端镜像包含最新「素材加工」「云端对账」页面。
+  - 证据：`tests/test_docker_demo.py::test_d08_demo_container_is_also_editing_acceptance_env`、
+    `tests/test_editing_capabilities.py::test_allowed_hosts_env_permits_explicit_host_only`。

@@ -85,7 +85,11 @@ NAIL_MEDIA_OLLAMA_URL=http://192.168.1.10:11434 docker compose --profile demo up
 
 - `NAIL_MEDIA_DEMO_MODE=1` 时禁用：COS 上传/删除/永久删除、云端互动数据同步（返回 403 中文原因）。
 - 真实采集任务与生产流水线、采集任务配置修改、采集调度、平台扫码登录在演示模式下可用（镜像已内置 `icrawler` 等采集依赖，仅依赖演示数据卷，不注入云端凭证）。
-- 交互定时同步由 `NAIL_MEDIA_DISABLE_SCHEDULER=1` 关闭；素材加工开关 `NAIL_MEDIA_EDITING_ENABLED=0` 默认关闭。
+- 交互定时同步由 `NAIL_MEDIA_DISABLE_SCHEDULER=1` 关闭；素材加工开关 `NAIL_MEDIA_EDITING_ENABLED` 默认 `0`（关闭，前端不显示「素材加工」菜单）：
+  演示环境同时充当验收/测试环境，验收素材加工链路时用 `NAIL_MEDIA_EDITING_ENABLED=1 docker compose --profile demo up -d` 打开，菜单即出现且 `/api/editing/*` 不再返回 503。
+- 素材加工的自然语言计划模型（EDIT2-BR-001）：非容器默认只允许 loopback（`NAIL_MEDIA_EDITING_OLLAMA_URL` 缺省 `http://127.0.0.1:11434`）；容器里 `compose.yaml` 已默认指向 `http://host.docker.internal:11434` 并把 `host.docker.internal` 加入 `NAIL_MEDIA_EDITING_MODEL_ALLOWED_HOSTS` 白名单，两边都能直接用宿主机 Ollama。仍拒绝凭据、路径、查询串与非白名单主机。
+- 开关打开时容器入口自动做两件事：① 补建编辑域表（`editing_migration` 001/002，幂等、先备份）；② 启动 `nail_media.task.editing_worker --once` 看护循环（单机单 worker，持生产锁；`NAIL_MEDIA_EDITING_WORKER=0` 可关）。不开 worker 时计划/任务会一直停在待处理。
+- 非容器本地验收不需要容器：本机 Ollama 默认 `127.0.0.1:11434` 即 loopback，无需配白名单；`.venv/bin/python -m nail_media.task.editing_worker --root runtime/media-library --loop` 与容器同一逻辑（空闲即退出，需要时重跑）。
 - 写保护保持开启（`NAIL_MEDIA_ENABLE_WRITES=1` + Origin 白名单），仅允许本地人工审核/标签编辑。
 - 镜像不打包 Cookie、账号、COS 密钥：`.dockerignore` 排除 `runtime/`、`logs/`、`.env*`、`*cookie*`、`*tiktok-session*`、密钥证书与归档；compose 不注入任何云端凭证。
 
@@ -121,6 +125,11 @@ curl -s -X PUT http://localhost:18080/api/assets/<sha>/review \
 # 6. 检索
 curl -s 'http://localhost:18080/api/search?color=粉色&style=法式'
 curl -s 'http://localhost:18080/api/search?text=圣诞'
+
+# 7. 素材加工（第 2 期智能编辑）验收：需先打开开关
+NAIL_MEDIA_EDITING_ENABLED=1 docker compose --profile demo up -d
+curl -s http://localhost:18080/api/editing/capabilities   # enabled=true, tools[].available
+curl -s http://localhost:18080/api/editing/recipes        # 默认关闭时为 503 FEATURE_DISABLED
 ```
 
-浏览器侧访问 <http://localhost:18080>：数据总览（含 AI 能力状态与识别引擎）、素材管理（列表/详情/人工审核/标签筛选）、智能检索（语义/文字/条件）、任务管理（补打标签）。验收记录见 `sdd/changes/active/CHG-20261229-001-docker-demo-deploy/evidence/`。
+浏览器侧访问 <http://localhost:18080>：数据总览（含 AI 能力状态与识别引擎）、素材管理（列表/详情/人工审核/标签筛选）、智能检索（语义/文字/条件）、任务管理（补打标签）；开启加工开关后侧边栏多出「素材加工」（智能方案/处理方案/提交任务/版本审核/发布）。验收记录见 `sdd/changes/active/CHG-20261229-001-docker-demo-deploy/evidence/`。
