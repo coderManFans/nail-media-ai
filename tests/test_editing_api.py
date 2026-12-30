@@ -111,7 +111,8 @@ def test_capabilities_is_readable_even_when_disabled(tmp_path, monkeypatch):
     assert body["enabled"] is False
     assert {tool["id"] for tool in body["tools"]} == {
         "quality_inspect", "crop", "resize", "sharpen", "denoise", "super_resolution",
-        "watermark_removal", "text_removal", "background_blur", "display_export"}
+        "watermark_removal", "text_removal", "smart_crop", "background_blur",
+        "background_remove", "display_export"}
     for tool in body["tools"]:
         assert {"id", "version", "available"} <= set(tool)
         if not tool["available"]:

@@ -140,7 +140,8 @@ def _finish_cancelled(runs: EditingRuns, tasks: EditingTasks, run: dict, fence: 
 
 def execute_run(root, run_id: str, *, worker_id: str = "worker", lease_seconds: int = DEFAULT_LEASE_SECONDS,
                 cancel_token: Callable[[], bool] | None = None,
-                max_retries: int = MAX_RETRIES) -> dict[str, Any]:
+                max_retries: int = MAX_RETRIES,
+                ai_reviewer: Callable[..., dict] | None = None) -> dict[str, Any]:
     """领取并执行一条运行，返回结果摘要（不抛业务异常）。"""
     # 统一解析为绝对路径：调用方传入相对 root 时，产物路径仍必须相对素材库根，
     # 否则工作目录拼接会多一层前缀（曾导致 /api/editing/derivatives/{id}/image 404）。
@@ -274,6 +275,22 @@ def execute_run(root, run_id: str, *, worker_id: str = "worker", lease_seconds: 
     derivative_type = "upscaled" if any(step["tool"] == schema.SUPER_RESOLUTION_TOOL
                                         for step in steps_recipe) else "edited"
     final_path = root / artifact.relative_path
+    if ai_reviewer is not None:
+        try:
+            review = ai_reviewer(
+                original_path=root / source_descriptor["relative_path"],
+                derivative_path=final_path,
+                metrics=dict(report.get("metrics") or {}),
+            )
+        except Exception as error:                         # noqa: BLE001 - AI 评审绝不阻断人工路径
+            review = {
+                "status": "BLOCKED",
+                "error_code": "REVIEWER_ERROR",
+                "risk_flags": ["ai_review_unavailable"],
+                "recommendation": f"AI 复核异常（{type(error).__name__}），请人工对比原图与成品",
+                "attempts": 0,
+            }
+        report = quality_gate.apply_ai_review(report, review)
     report["reused_steps"] = reused
     try:
         derivative = derivatives.create_for_run(

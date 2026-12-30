@@ -234,3 +234,45 @@ def check(root: Path, *, source_sha: str, original_sha_before: str | None,
         "metrics": metrics,
         "failures": [f"{item['name']}: {item['detail']}" for item in hard_failures],
     }
+
+
+AI_REVIEW_ALLOWED_KEYS = (
+    "status", "error_code", "risk_flags", "recommendation", "reasons", "suggestions",
+    "model_id", "model_digest", "skill_digest", "attempts",
+)
+
+
+def apply_ai_review(report: Mapping[str, Any], review: Mapping[str, Any] | None) -> dict[str, Any]:
+    """把 AI 复核结果并入质量报告：只记录风险/建议，不改变审核状态或硬门禁结果。
+
+    - 只拷贝白名单字段，丢弃 review_status/approved 等任何试图自动审批的字段；
+    - OK：风险标记与建议写入 warnings；BLOCKED：明确提示 AI 不可用需人工复核；
+    - `ok`（硬质量门禁）保持原值，成品仍由仓储初始化为 PENDING。
+    """
+    merged = dict(report)
+    merged["warnings"] = list(report.get("warnings") or [])
+    merged["checks"] = list(report.get("checks") or [])
+    merged["metrics"] = dict(report.get("metrics") or {})
+    merged["failures"] = list(report.get("failures") or [])
+    if not isinstance(review, Mapping):
+        return merged
+    ai: dict[str, Any] = {}
+    for key in AI_REVIEW_ALLOWED_KEYS:
+        if key in review:
+            ai[key] = review[key]
+    flags = ai.get("risk_flags")
+    flags = [str(flag) for flag in flags if str(flag).strip()] if isinstance(flags, list) else []
+    ai["risk_flags"] = flags
+    status = str(ai.get("status") or "BLOCKED")
+    ai["status"] = status
+    merged["ai_review"] = ai
+    for flag in flags:
+        merged["warnings"].append(f"AI 风险提示：{flag}")
+    recommendation = str(ai.get("recommendation") or "").strip()
+    if status == "OK":
+        if recommendation:
+            merged["warnings"].append(f"AI 复核建议：{recommendation}")
+    else:
+        code = ai.get("error_code") or "MODEL_UNAVAILABLE"
+        merged["warnings"].append(f"AI 复核不可用（{code}），请人工复核原图与成品")
+    return merged
