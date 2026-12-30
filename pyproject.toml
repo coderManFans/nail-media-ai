@@ -18,7 +18,7 @@ cloud = ["cos-python-sdk-v5>=1.9,<2"]
 # 素材加工：denoise 需要 OpenCV（headless 版，无 GUI 依赖）；缺失时该工具明确不可用
 editing = ["opencv-python-headless>=4.9,<5"]
 # 加工智能层（第二期：rembg/mediapipe 等），第一期不安装也不启用
-editing-ai = []
+editing-ai = ["mediapipe>=0.10,<1", "rembg>=2.0,<3"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
