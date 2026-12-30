@@ -1,0 +1,15 @@
+{
+  "entrypoint": "SKILL.md",
+  "files": {
+    "SKILL.md": "d8f7996930b6e377bb70a94b724182f7792183b685a20265aead4f50bab03fe6",
+    "examples/valid.json": "8938e2d4be98dfdcaa9c55754cc30641468b6340c8b9d0e40734cc9864e71c5a",
+    "prompts/system.md": "6e80de8f98807fa99190f2a7fbcbbd364078742ef47528e0e3351186eec2a389",
+    "references/rules.md": "bea0b2f142206f3396fbc3423c03eb43bc266bdd68bf47f8cd9671b241652ac3",
+    "schemas/output.schema.json": "f62b068fd5df49041d8e39ef245be721bb1c546168b581ce81dd8467fcddf6cd"
+  },
+  "hash": "eab98b907c1a660e6444aa6f15f167138b62f0169aa36687325d00c304d66732",
+  "name": "nail-editing-display",
+  "schema": "schemas/output.schema.json",
+  "status": "proposed",
+  "version": "1.0.0"
+}

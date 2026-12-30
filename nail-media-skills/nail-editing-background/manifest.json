@@ -1,0 +1,15 @@
+{
+  "entrypoint": "SKILL.md",
+  "files": {
+    "SKILL.md": "143d0d8a01ebefdb04cfd413caef9bb65314fd51df062a2d0eb45fce9a41552f",
+    "examples/valid.json": "8938e2d4be98dfdcaa9c55754cc30641468b6340c8b9d0e40734cc9864e71c5a",
+    "prompts/system.md": "0c5897c5902ca958c594a96deba812772f59dc82c809cb6e04573d461cd989d2",
+    "references/rules.md": "1fb8b28891512c312d5add8087584a11254a68f111fab23b095704aef0a01cd8",
+    "schemas/output.schema.json": "f62b068fd5df49041d8e39ef245be721bb1c546168b581ce81dd8467fcddf6cd"
+  },
+  "hash": "8d485e2b053acf6084353c57ed0b3e7eb669572ab7f2533ae597f558d3eeb042",
+  "name": "nail-editing-background",
+  "schema": "schemas/output.schema.json",
+  "status": "proposed",
+  "version": "1.0.0"
+}

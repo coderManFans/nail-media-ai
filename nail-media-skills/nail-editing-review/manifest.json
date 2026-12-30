@@ -1,0 +1,15 @@
+{
+  "entrypoint": "SKILL.md",
+  "files": {
+    "SKILL.md": "f71f762a5e98fad07a0525c11ca929ed4b945b7e8837e6b297ab644fedbf51db",
+    "examples/valid.json": "8938e2d4be98dfdcaa9c55754cc30641468b6340c8b9d0e40734cc9864e71c5a",
+    "prompts/system.md": "444ec5a4c2cdd412e864048c5391137099a366819c3f23b5c0d661249970ce61",
+    "references/rules.md": "a2e5c5e525fd5cae7d2c782ad8a1933d3ea10b5a48a0b4375ebc2bf74c3c81a1",
+    "schemas/output.schema.json": "f62b068fd5df49041d8e39ef245be721bb1c546168b581ce81dd8467fcddf6cd"
+  },
+  "hash": "0b635d6c7f53d4098d7ad9676f826209b94ba1a85159ac16e7320dbc1e393167",
+  "name": "nail-editing-review",
+  "schema": "schemas/output.schema.json",
+  "status": "proposed",
+  "version": "1.0.0"
+}

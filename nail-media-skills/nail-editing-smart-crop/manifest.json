@@ -1,0 +1,15 @@
+{
+  "entrypoint": "SKILL.md",
+  "files": {
+    "SKILL.md": "04dbd3ffaf94413e80f2a4febd0d9202643ba3342ffcffbaceb9f22239e65c04",
+    "examples/valid.json": "8938e2d4be98dfdcaa9c55754cc30641468b6340c8b9d0e40734cc9864e71c5a",
+    "prompts/system.md": "1dbe2ba65ab8648d6e19c24f2110628a2b400964755a287b8896ee198e753405",
+    "references/rules.md": "88d6f71b8f26491334de1df6ef45811a7313c4c9a79b1c813b14d1e2b1f5fef5",
+    "schemas/output.schema.json": "f62b068fd5df49041d8e39ef245be721bb1c546168b581ce81dd8467fcddf6cd"
+  },
+  "hash": "23d8c657f9eaa73aab31be4c6152eed069cd4ce2002de90919b7a5e854a2418d",
+  "name": "nail-editing-smart-crop",
+  "schema": "schemas/output.schema.json",
+  "status": "proposed",
+  "version": "1.0.0"
+}

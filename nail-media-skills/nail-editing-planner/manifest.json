@@ -1,0 +1,15 @@
+{
+  "entrypoint": "SKILL.md",
+  "files": {
+    "SKILL.md": "e6f8adbdae2cf0c986f0834ecd53e9b93f8d178aa31724084133783301feade5",
+    "examples/valid.json": "ed1ba4d287e71c1b706e1f87a2a0d82aa1dfb2b2e637f18be1a938c4eb5bffa0",
+    "prompts/system.md": "eae08a2043461b9528a529204559b37fe553ac0fd076fe93ca49a4d2a72a34f3",
+    "references/rules.md": "8e64619e0e1f11b19d27992f1b534db1ef67ed72f4f7e457f0c261900655fc43",
+    "schemas/output.schema.json": "367cbd2fd5a64a613cd6a65ba56354e5956375fe794284dee4af7c54feadad41"
+  },
+  "hash": "4597ba97e00ae3c7677164c5f7731f108dcb713a698d885631b544ad446fb9de",
+  "name": "nail-editing-planner",
+  "schema": "schemas/output.schema.json",
+  "status": "proposed",
+  "version": "1.0.0"
+}
