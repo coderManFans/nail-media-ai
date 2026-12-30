@@ -17,6 +17,7 @@ from nail_media.model.editing_schema import (
     validate_recipe as _validate_recipe,
 )
 from nail_media.tool.media.editing import (
+    background,
     background_blur,
     crop,
     denoise,
@@ -24,6 +25,7 @@ from nail_media.tool.media.editing import (
     inspect as inspect_tool,
     resize,
     sharpen,
+    smart_crop,
     text_removal,
     watermark,
 )
@@ -57,7 +59,9 @@ _ENTRIES: tuple[ToolEntry, ...] = (
     ToolEntry(super_resolution.SPEC, super_resolution.execute, super_resolution.available),
     ToolEntry(watermark.SPEC, watermark.execute, watermark.available),
     ToolEntry(text_removal.SPEC, text_removal.execute, text_removal.available),
+    ToolEntry(smart_crop.SPEC, smart_crop.execute, smart_crop.available),
     ToolEntry(background_blur.SPEC, background_blur.execute, background_blur.available),
+    ToolEntry(background.SPEC, background.execute, background.available),
     ToolEntry(export.SPEC, export.execute, export.available),
 )
 

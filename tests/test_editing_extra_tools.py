@@ -86,7 +86,7 @@ def test_new_tools_registered_with_contract_and_schema():
     ids = [spec.id for spec in registry.specs()]
     assert ids == ["quality_inspect", "crop", "resize", "sharpen", "denoise",
                    "super_resolution", "watermark_removal", "text_removal",
-                   "background_blur", "display_export"]
+                   "smart_crop", "background_blur", "background_remove", "display_export"]
     caps = {item["id"]: item for item in registry.capabilities()}
     assert {"watermark_removal", "background_blur"} <= set(caps)
     assert caps["watermark_removal"]["resource_class"] == "cpu"

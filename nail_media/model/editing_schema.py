@@ -21,6 +21,8 @@ SUPER_RESOLUTION_TOOL = "super_resolution"
 WATERMARK_TOOL = "watermark_removal"
 TEXT_REMOVAL_TOOL = "text_removal"
 BACKGROUND_BLUR_TOOL = "background_blur"
+SMART_CROP_TOOL = "smart_crop"
+BACKGROUND_REMOVE_TOOL = "background_remove"
 
 # 契约错误码（contracts/tools.md）。可选依赖/模型缺失统一归入 MODEL_UNAVAILABLE。
 ERROR_CODES = (
@@ -275,9 +277,15 @@ def validate_recipe(recipe: Any, specs: Sequence[ToolSpec]) -> dict[str, Any]:
         raise RecipeError(f"recipe.steps: {EXPORT_TOOL} 只允许出现一次，实际 {tools.count(EXPORT_TOOL)} 次")
     if tools.count(SUPER_RESOLUTION_TOOL) > 1:
         raise RecipeError(f"recipe.steps: {SUPER_RESOLUTION_TOOL} 最多一次，实际 {tools.count(SUPER_RESOLUTION_TOOL)} 次")
-    for single_tool in (WATERMARK_TOOL, TEXT_REMOVAL_TOOL, BACKGROUND_BLUR_TOOL):
+    for single_tool in (WATERMARK_TOOL, TEXT_REMOVAL_TOOL, BACKGROUND_BLUR_TOOL,
+                        SMART_CROP_TOOL, BACKGROUND_REMOVE_TOOL):
         if tools.count(single_tool) > 1:
             raise RecipeError(f"recipe.steps: {single_tool} 最多一次，实际 {tools.count(single_tool)} 次")
+    if BACKGROUND_REMOVE_TOOL in tools:
+        for step in steps:
+            if step["tool"] == EXPORT_TOOL and str(step["params"].get("format")) == "jpeg":
+                raise RecipeError(
+                    "recipe.steps: background_remove 输出透明背景，display_export 不能使用 jpeg，请改用 png 或 webp")
     if INSPECT_TOOL in tools[1:]:
         raise RecipeError(f"recipe.steps: {INSPECT_TOOL} 只允许作为首步")
     return {
