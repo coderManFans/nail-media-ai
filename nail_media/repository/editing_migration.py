@@ -70,6 +70,19 @@ CREATE INDEX IF NOT EXISTS idx_edit_publication_work ON editing_publication(work
 TABLES = ("editing_recipe", "editing_task", "editing_run", "editing_run_step",
           "asset_derivative", "editing_publication")
 
+PHASE2_TABLES = ("editing_plan",)
+PHASE2_SCHEMA = """\
+CREATE TABLE IF NOT EXISTS editing_plan (
+ id TEXT PRIMARY KEY, source_sha TEXT NOT NULL REFERENCES crawler_assets(sha256),
+ input_sha TEXT NOT NULL, request_text TEXT NOT NULL, model_id TEXT NOT NULL,
+ model_digest TEXT NOT NULL, skill_digest TEXT NOT NULL, context_json TEXT NOT NULL CHECK(json_valid(context_json)),
+ recipe_json TEXT CHECK(recipe_json IS NULL OR json_valid(recipe_json)),
+ status TEXT NOT NULL CHECK(status IN ('PROPOSED','INVALID','CONFIRMED','FAILED')),
+ error_code TEXT, created_at TEXT NOT NULL, confirmed_at TEXT,
+ task_id TEXT REFERENCES editing_task(id));
+CREATE INDEX IF NOT EXISTS idx_edit_plan_source ON editing_plan(source_sha,created_at);
+"""
+
 
 class MigrationRefused(RuntimeError):
     """前置条件不满足，拒绝迁移（空库、缺表、缺主键、缺 JSON1）。"""
@@ -203,6 +216,59 @@ def _rollback_locked(db_path) -> dict:
     return {"status": "rolled_back", "dropped": dropped}
 
 
+def preflight_phase2(db_path) -> dict:
+    """第二期迁移前置：必须已完成第一期迁移（六张表 + crawler_assets sha256 主键）。"""
+    db_path = Path(db_path)
+    if not db_path.is_file():
+        raise MigrationRefused("数据库文件不存在")
+    with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as db:
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "crawler_assets" not in tables:
+            raise MigrationRefused("缺少 crawler_assets，拒绝第二期迁移")
+        pk = [row[1] for row in db.execute("PRAGMA table_info(crawler_assets)") if row[5]]
+        if pk != ["sha256"]:
+            raise MigrationRefused("crawler_assets 主键必须是 sha256")
+        missing = [name for name in TABLES if name not in tables]
+        if missing:
+            raise MigrationRefused(f"缺少第一期表 {missing}，先执行 001 迁移")
+        exists = "editing_plan" in tables
+    return {"needs_migration": not exists, "existing_tables": [] if not exists else ["editing_plan"]}
+
+
+def migrate_phase2(db_path, *, root=None, backup_dir=None, lock_fd=None) -> dict:
+    """第二期迁移 002：备份 → 单事务建 editing_plan → 完整性检查。可重复执行（noop）。"""
+    db_path = Path(db_path)
+    root = Path(root) if root is not None else db_path.parent
+    with production_lock(root, lock_fd):
+        pre = preflight_phase2(db_path)
+        report = {"db": str(db_path), "phase": 2, "status": "noop", "backup": None,
+                  "tables": list(PHASE2_TABLES)}
+        if pre["needs_migration"]:
+            assets_before = _asset_count(db_path)
+            report["backup"] = str(backup(db_path, backup_dir or (root / "backups")))
+            with sqlite3.connect(db_path, timeout=5, isolation_level=None) as db:
+                db.execute("PRAGMA busy_timeout=5000")
+                db.execute("PRAGMA foreign_keys=ON")
+                try:
+                    db.executescript(PHASE2_SCHEMA)
+                except sqlite3.Error as exc:
+                    raise MigrationRefused(f"第二期迁移失败：{exc}") from exc
+                problems = db.execute("PRAGMA foreign_key_check").fetchall()
+                if problems:
+                    raise MigrationRefused(f"外键检查失败：{problems[:3]}")
+                if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    raise MigrationRefused("完整性检查失败")
+                if _asset_count(db_path) != assets_before:
+                    raise MigrationRefused("迁移改变了 crawler_assets 行数")
+            report["status"] = "applied"
+        return report
+
+
+def _asset_count(db_path) -> int:
+    with sqlite3.connect(f"file:{Path(db_path)}?mode=ro", uri=True) as db:
+        return int(db.execute("SELECT COUNT(*) FROM crawler_assets").fetchone()[0])
+
+
 def main() -> int:
     import argparse
     import json
@@ -214,10 +280,16 @@ def main() -> int:
     parser.add_argument("--no-wal", action="store_true")
     parser.add_argument("--lock-fd", type=int)
     parser.add_argument("--rollback", action="store_true")
+    parser.add_argument("--phase2", action="store_true", help="执行第二期计划表迁移（002）")
     args = parser.parse_args()
     if args.rollback:
         print(json.dumps(rollback(args.db, root=args.root, confirm=False), ensure_ascii=False))
         return 1
+    if args.phase2:
+        report = migrate_phase2(args.db, root=args.root, backup_dir=args.backup_dir,
+                                lock_fd=args.lock_fd)
+        print(json.dumps(report, ensure_ascii=False))
+        return 0
     report = migrate(args.db, root=args.root, backup_dir=args.backup_dir,
                      enable_wal=not args.no_wal, lock_fd=args.lock_fd)
     print(json.dumps(report, ensure_ascii=False))
