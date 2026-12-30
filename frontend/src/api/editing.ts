@@ -323,3 +323,75 @@ export function commitCollageSplit(planId: string, input: {
   return request<CollageSplitCommitResult>(
     '/editing/splits/' + encodeURIComponent(planId) + '/commit', jsonBody(input))
 }
+
+// --- 第二期：自然语言计划（EDIT2-BR-007）-----------------------------------
+
+export type LocalModelCapability = {
+  id: string
+  role?: string
+  available: boolean
+  digest?: string | null
+  reason?: string | null
+  code?: string | null
+}
+
+export type EditingModels = {
+  enabled?: boolean
+  models: LocalModelCapability[]
+  tools?: ToolCapability[]
+  manual_fallback: boolean
+  manual_template: EditingRecipeBody
+  local_only?: boolean
+  budget?: Record<string, unknown>
+}
+
+export type EditingPlan = {
+  id: string
+  status: string
+  recipe: EditingRecipeBody | null
+  risk_flags: string[]
+  error_code?: string | null
+  model_id?: string
+  skill_digest?: string
+  source_sha?: string
+  input_sha?: string
+  parent_id?: string | null
+  request_text?: string
+  task_id?: string | null
+  created_at?: string
+  confirmed_at?: string | null
+}
+
+export type PlanConfirmResult = {
+  id: string
+  task_id: string
+  status: string
+  plan_id: string
+  plan_status: string
+  created: boolean
+  runs?: string[]
+}
+
+export function listEditingModels(): Promise<EditingModels> {
+  return request<EditingModels>('/editing/models')
+}
+
+export function createPlan(input: {
+  source_sha: string
+  request_text: string
+  parent_id?: string
+}): Promise<{id: string; status: string}> {
+  return request('/editing/plans', jsonBody(input))
+}
+
+export function getPlan(planId: string): Promise<EditingPlan> {
+  return request<EditingPlan>('/editing/plans/' + encodeURIComponent(planId))
+}
+
+export function confirmPlan(planId: string, input: {
+  recipe: EditingRecipeBody
+  request_key: string
+}): Promise<PlanConfirmResult> {
+  return request<PlanConfirmResult>(
+    '/editing/plans/' + encodeURIComponent(planId) + '/confirm', jsonBody(input))
+}

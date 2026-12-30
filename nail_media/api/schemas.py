@@ -115,3 +115,22 @@ class EditingRollbackInput(BaseModel):
     dry_run: bool = True
     confirm_authorized: bool = False
     expected_manifest_sha: str | None = Field(default=None, max_length=128)
+
+
+class EditingPlanInput(BaseModel):
+    """第二期自然语言计划（EDIT2-BR-007）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_sha: str = Field(pattern=r"^[0-9a-f]{64}$")
+    request_text: str = Field(min_length=1, max_length=1000)
+    parent_id: str | None = Field(default=None, max_length=64)
+
+
+class EditingPlanConfirmInput(BaseModel):
+    """确认/编辑方案并创建任务（人工确认后才入队）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe: dict[str, Any]
+    request_key: str = Field(min_length=1, max_length=200)

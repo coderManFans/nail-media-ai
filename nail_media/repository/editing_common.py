@@ -44,6 +44,16 @@ class EditingConflict(EditingError):
     code = "CONFLICT"
 
 
+class EditingUnavailable(EditingError):
+    """依赖能力不可用（模型/Skill 缺失，API 映射 503）。"""
+
+    def __init__(self, code: str, message: str, *, retryable: bool = False):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.retryable = retryable
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

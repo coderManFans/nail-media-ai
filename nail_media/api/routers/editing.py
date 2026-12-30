@@ -20,6 +20,8 @@ from pydantic import BaseModel, ConfigDict
 
 from nail_media.api.schemas import (
     EditingCancelInput,
+    EditingPlanConfirmInput,
+    EditingPlanInput,
     EditingPublishInput,
     EditingRecipeInput,
     EditingRetryInput,
@@ -31,7 +33,9 @@ from nail_media.repository.editing_common import (
     EditingConflict,
     EditingInvalid,
     EditingNotFound,
+    EditingUnavailable,
 )
+from nail_media.service.editing import plan_service as plan_module
 from nail_media.service.editing import publication_service as publication_module
 from nail_media.service.editing.collage_split import CollageSplitService
 from nail_media.service.editing.editing_service import EditingService
@@ -50,6 +54,8 @@ def _translate(error: Exception) -> HTTPException:
         return _error(422, "INVALID", str(error))
     if isinstance(error, PermissionError):
         return _error(403, "FORBIDDEN", str(error))
+    if isinstance(error, EditingUnavailable):
+        return _error(503, error.code, error.message, retryable=error.retryable)
     return _error(500, "INTERNAL", f"{type(error).__name__}: {error}")
 
 
@@ -106,6 +112,43 @@ def register(app: FastAPI, ctx) -> None:
         try:
             return service.list_recipes(limit=limit, offset=offset)
         except (EditingInvalid, EditingConflict, EditingNotFound) as error:
+            raise _translate(error)
+
+    def plan_service_instance() -> plan_module.PlanService:
+        return plan_module.PlanService(ctx.root)
+
+    @app.get("/api/editing/models")
+    def list_models():
+        """本地模型与工具能力（不返回 URL/凭证）；模型不可用时仍可回退手工模板。"""
+        require_enabled()
+        return plan_service_instance().models()
+
+    @app.post("/api/editing/plans", status_code=202)
+    def create_plan(body: EditingPlanInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return plan_service_instance().create_plan(
+                body.source_sha, body.request_text, parent_id=body.parent_id)
+        except (EditingInvalid, EditingConflict, EditingNotFound, EditingUnavailable) as error:
+            raise _translate(error)
+
+    @app.get("/api/editing/plans/{plan_id}")
+    def get_plan(plan_id: str):
+        require_enabled()
+        try:
+            return plan_service_instance().get_plan(plan_id)
+        except (EditingInvalid, EditingConflict, EditingNotFound, EditingUnavailable) as error:
+            raise _translate(error)
+
+    @app.post("/api/editing/plans/{plan_id}/confirm", status_code=202)
+    def confirm_plan(plan_id: str, body: EditingPlanConfirmInput, request: Request):
+        ctx.check_write(request)
+        require_enabled()
+        try:
+            return plan_service_instance().confirm_plan(
+                plan_id, body.recipe, body.request_key)
+        except (EditingInvalid, EditingConflict, EditingNotFound, EditingUnavailable) as error:
             raise _translate(error)
 
     @app.post("/api/editing/tasks", status_code=202)

@@ -49,6 +49,12 @@ def run_once(root, *, worker_id: str | None = None, lease_seconds: int = DEFAULT
     try:
         with production_lock(root, lock_fd):
             recovered = EditingRuns(root / "catalog.sqlite3").recover_expired()
+            # 第二期：先处理待规划计划（同一生产锁下与运行互斥），再处理运行
+            from nail_media.service.editing import plan_service
+
+            if plan_service.next_pending_plan(root) is not None:
+                planned = plan_service.process_pending_plan(root, acquire_lock=False)
+                return {"recovered": recovered, "worker_id": worker, **planned}
             run_id = next_queued_run(root)
             if run_id is None:
                 return {"state": "idle", "recovered": recovered, "worker_id": worker}
@@ -117,10 +123,11 @@ def main(argv: list[str] | None = None) -> int:
             timer.cancel()
         print(json.dumps(result, ensure_ascii=False))
         sys.stdout.flush()
-        if result.get("state") == "ran":
+        if result.get("state") in ("ran", "planned"):
             processed += 1
         if args.once:
-            return 0 if result.get("state") in ("idle", "ran", "blocked") else 1
+            return 0 if result.get("state") in (
+                "idle", "ran", "blocked", "planned", "plan_failed", "plan_skipped") else 1
         if args.max_runs and processed >= args.max_runs:
             return 0
         if _STOP.is_set():

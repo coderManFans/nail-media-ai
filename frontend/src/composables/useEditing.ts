@@ -8,18 +8,25 @@ import {computed, ref} from 'vue'
 import {
   EditingApiError,
   cancelTask,
+  confirmPlan,
+  createPlan,
   createRecipe,
   createTask,
   fetchCapabilities,
+  getPlan,
   getTask,
   listDerivatives,
+  listEditingModels,
   listRecipes,
   listTasks,
   retryRun,
   reviewDerivative,
   type EditingCapabilities,
   type EditingDerivative,
+  type EditingPlan,
+  type EditingRecipeBody,
   type EditingTask,
+  type LocalModelCapability,
   type RecipeRecord,
   type RecipeStep,
   type ToolCapability,
@@ -37,7 +44,9 @@ export const TOOL_LABELS: Record<string, string> = {
   super_resolution: '超分辨率',
   watermark_removal: '去水印',
   text_removal: '去除文字',
+  smart_crop: '智能构图',
   background_blur: '背景虚化',
+  background_remove: '背景去除',
   display_export: '成品导出',
 }
 export const TASK_STATUS_LABELS: Record<string, string> = {
@@ -67,6 +76,44 @@ export const PUBLICATION_LABELS: Record<string, string> = {
   RECONCILIATION_REQUIRED: '发布待人工核对',
   ROLLED_BACK: '已回滚',
 }
+export const PLAN_STATUS_LABELS: Record<string, string> = {
+  PROPOSED: '已受理',
+  CONFIRMED: '已确认',
+  INVALID: '方案无效',
+  FAILED: '生成失败',
+}
+export const PLAN_TERMINAL_STATES = ['CONFIRMED', 'INVALID', 'FAILED']
+export const RISK_FLAG_LABELS: Record<string, string> = {
+  manual_confirmation_required: '需人工确认',
+  low_resolution: '原图分辨率偏低',
+  upscale_may_change_style: '超分可能改变款式',
+  smart_crop_review_required: '智能构图需人工核对',
+  transparent_background_review: '透明背景需人工核对',
+  ai_plan_invalid: '方案生成结果无效，可手工调整',
+  ai_plan_unavailable: '本地规划模型不可用，可手工模板',
+  ai_review_unavailable: 'AI 复核不可用，需人工复核',
+  ai_review_invalid: 'AI 复核结果无效，需人工复核',
+}
+export const MODEL_STATUS_LABELS: Record<string, string> = {
+  available: '本地模型可用',
+  unavailable: '本地规划模型不可用',
+  unknown: '模型状态未知',
+}
+export const MANUAL_FALLBACK_STEPS: RecipeStep[] = [
+  {tool: 'quality_inspect', params: {}},
+  {tool: 'sharpen', params: {amount: 0.3}},
+  {tool: 'display_export', params: {format: 'webp', quality: 85, max_side: 1024}},
+]
+export function planStatusLabel(status: string): string {
+  return PLAN_STATUS_LABELS[status] || '处理中'
+}
+export function riskFlagLabel(flag: string): string {
+  return RISK_FLAG_LABELS[flag] || '其他风险提示'
+}
+export function cloneRecipeSteps(steps: RecipeStep[]): RecipeStep[] {
+  return steps.map((step) => ({tool: step.tool, params: {...step.params}}))
+}
+
 export const ERROR_CODE_LABELS: Record<string, string> = {
   TIMEOUT: '处理超时',
   RESOURCE_BUSY: '资源被占用',
@@ -130,10 +177,32 @@ const taskActionBusy = ref(false)
 const reviewBusy = ref(false)
 const reviewError = ref('')
 
+// 第二期：本地模型能力与自然语言计划
+const editingModels = ref<LocalModelCapability[]>([])
+const modelsLoaded = ref(false)
+const modelsBusy = ref(false)
+const modelsError = ref('')
+const manualTemplate = ref<EditingRecipeBody>({
+  recipe_version: '1.0', steps: cloneRecipeSteps(MANUAL_FALLBACK_STEPS)})
+const activePlan = ref<EditingPlan | null>(null)
+const planBusy = ref(false)
+const planPolling = ref(false)
+const planError = ref('')
+const planRequestText = ref('')
+let lastPlanConfirmKey = ''
+let lastPlanConfirmRecipe = ''
+
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let planPollTimer: ReturnType<typeof setInterval> | null = null
 
 const anyActiveTask = computed(() =>
-  tasks.value.some((task) => !TERMINAL_TASK_STATES.includes(task.status))) 
+  tasks.value.some((task) => !TERMINAL_TASK_STATES.includes(task.status)))
+
+const modelAvailable = computed(() => editingModels.value.some((model) => model.available))
+const modelStatusText = computed(() => modelAvailable.value
+  ? MODEL_STATUS_LABELS.available
+  : MODEL_STATUS_LABELS.unavailable)
+
 
 function taskCounts(task: EditingTask) {
   const runs = task.runs || []
@@ -413,6 +482,151 @@ async function reviewAction(derivativeId: string, decision: 'APPROVED' | 'REJECT
   }
 }
 
+async function loadEditingModels(): Promise<void> {
+  modelsBusy.value = true
+  modelsError.value = ''
+  try {
+    const data = await listEditingModels()
+    editingModels.value = Array.isArray(data?.models) ? data.models : []
+    if (Array.isArray(data?.tools) && data.tools.length) tools.value = data.tools
+    if (data?.manual_template?.steps?.length) {
+      manualTemplate.value = {
+        recipe_version: data.manual_template.recipe_version || '1.0',
+        steps: cloneRecipeSteps(data.manual_template.steps),
+      }
+    }
+  } catch (e) {
+    editingModels.value = []
+    modelsError.value = e instanceof EditingApiError ? e.hint : '本地模型能力加载失败，可继续使用手工模板'
+  } finally {
+    modelsBusy.value = false
+    modelsLoaded.value = true
+  }
+}
+
+function stopPlanPolling(): void {
+  if (planPollTimer !== null) {
+    clearInterval(planPollTimer)
+    planPollTimer = null
+  }
+  planPolling.value = false
+}
+
+async function pollPlanOnce(): Promise<void> {
+  if (!activePlan.value) {
+    stopPlanPolling()
+    return
+  }
+  try {
+    const detail = await getPlan(activePlan.value.id)
+    activePlan.value = detail
+    const ready = detail.status === 'PROPOSED' && !!detail.recipe
+    if (PLAN_TERMINAL_STATES.includes(detail.status) || ready) {
+      stopPlanPolling()
+    }
+  } catch (e) {
+    planError.value = e instanceof EditingApiError ? e.hint : '方案生成状态刷新失败，请稍后重试'
+    stopPlanPolling()
+  }
+}
+
+function startPlanPolling(): void {
+  if (planPollTimer !== null) return
+  planPolling.value = true
+  planPollTimer = setInterval(() => { void pollPlanOnce() }, POLL_INTERVAL_MS)
+}
+
+async function generatePlan(requestText: string): Promise<{id: string; status: string} | null> {
+  if (planBusy.value) return null
+  const clean = requestText.trim()
+  if (!selectedSha.value) {
+    planError.value = '请先在左侧选择要加工的素材'
+    return null
+  }
+  if (!clean || clean.length > 1000) {
+    planError.value = '请填写加工需求（1-1000 字）'
+    return null
+  }
+  planBusy.value = true
+  planError.value = ''
+  try {
+    planRequestText.value = clean
+    const created = await createPlan({source_sha: selectedSha.value, request_text: clean})
+    activePlan.value = {
+      id: created.id, status: created.status, recipe: null, risk_flags: [],
+    }
+    startPlanPolling()
+    return created
+  } catch (e) {
+    planError.value = e instanceof EditingApiError ? e.hint : '方案生成提交失败，请稍后重试'
+    return null
+  } finally {
+    planBusy.value = false
+  }
+}
+
+function applyPlanRecipe(recipe: EditingRecipeBody): void {
+  recipeSteps.value = cloneRecipeSteps(recipe.steps || [])
+  activeRecipeId.value = ''
+  recipeName.value = recipeName.value.trim() || '智能方案'
+}
+
+async function confirmPlanAction(draft: EditingRecipeBody): Promise<{task_id: string; status: string} | null> {
+  if (planBusy.value) return null
+  if (!activePlan.value) {
+    planError.value = '当前没有可确认的方案，请先生成或使用手工模板'
+    return null
+  }
+  const problem = recipeProblem(draft.steps || [])
+  if (problem) {
+    planError.value = problem
+    return null
+  }
+  const recipe: EditingRecipeBody = {recipe_version: '1.0', steps: cloneRecipeSteps(draft.steps || [])}
+  const signature = JSON.stringify(recipe)
+  if (!lastPlanConfirmKey || lastPlanConfirmRecipe !== signature) {
+    lastPlanConfirmKey = newRequestKey('confirm')
+    lastPlanConfirmRecipe = signature
+  }
+  planBusy.value = true
+  planError.value = ''
+  try {
+    const result = await confirmPlan(activePlan.value.id, {
+      recipe, request_key: lastPlanConfirmKey,
+    })
+    applyPlanRecipe(recipe)
+    activePlan.value = {
+      ...activePlan.value,
+      status: result.plan_status || 'CONFIRMED',
+      task_id: result.task_id,
+      recipe,
+    }
+    stopPlanPolling()
+    await loadTasks()
+    lastPlanConfirmKey = ''
+    lastPlanConfirmRecipe = ''
+    return result
+  } catch (e) {
+    planError.value = e instanceof EditingApiError ? e.hint : '确认方案失败，请稍后重试'
+    return null
+  } finally {
+    planBusy.value = false
+  }
+}
+
+function useManualTemplate(): EditingRecipeBody {
+  const steps = manualTemplate.value?.steps?.length
+    ? cloneRecipeSteps(manualTemplate.value.steps)
+    : cloneRecipeSteps(MANUAL_FALLBACK_STEPS)
+  const recipe: EditingRecipeBody = {recipe_version: '1.0', steps}
+  recipeSteps.value = cloneRecipeSteps(steps)
+  recipeName.value = '手工模板方案'
+  activeRecipeId.value = ''
+  planError.value = ''
+  stopPlanPolling()
+  return recipe
+}
+
 function queueSources(shas: string[]): void {
   pendingSources.value = Array.from(new Set(shas.filter(Boolean)))
   if (pendingSources.value.length === 1) selectedSha.value = pendingSources.value[0]
@@ -443,13 +657,14 @@ function pollingActive(): boolean {
 async function refreshAll(): Promise<void> {
   await loadCapabilities()
   if (!enabled.value) return
-  await Promise.all([loadAssets(), loadRecipes(), loadTasks(), loadDerivatives()])
+  await Promise.all([loadEditingModels(), loadAssets(), loadRecipes(), loadTasks(), loadDerivatives()])
   if (anyActiveTask.value) startPolling()
 }
 
 /** 仅测试用：重置单例状态（生产代码不调用） */
 function resetEditingState(): void {
   stopPolling()
+  stopPlanPolling()
   enabled.value = false
   capabilitiesLoaded.value = false
   tools.value = []
@@ -475,6 +690,18 @@ function resetEditingState(): void {
   assetsError.value = ''
   derivativesError.value = ''
   reviewError.value = ''
+  editingModels.value = []
+  modelsLoaded.value = false
+  modelsBusy.value = false
+  modelsError.value = ''
+  manualTemplate.value = {
+    recipe_version: '1.0', steps: cloneRecipeSteps(MANUAL_FALLBACK_STEPS)}
+  activePlan.value = null
+  planBusy.value = false
+  planError.value = ''
+  planRequestText.value = ''
+  lastPlanConfirmKey = ''
+  lastPlanConfirmRecipe = ''
 }
 
 export function useEditing() {
@@ -486,12 +713,17 @@ export function useEditing() {
     derivativesBusy, derivativesError,
     tasks, tasksTotal, activeTask, tasksBusy, tasksError, submitBusy, taskActionBusy,
     reviewBusy, reviewError,
+    editingModels, modelsLoaded, modelsBusy, modelsError, manualTemplate,
+    activePlan, planBusy, planPolling, planError, planRequestText,
+    modelAvailable, modelStatusText,
     anyActiveTask,
     loadCapabilities, toolAvailable, toolReason,
     loadAssets, selectAsset, loadDerivatives,
     loadRecipes, selectRecipe, saveRecipe, recipeProblem,
     submitTask, loadTasks, openTask, cancelTaskAction, retryRunAction, reviewAction,
     queueSources, taskCounts,
+    loadEditingModels, generatePlan, confirmPlanAction, pollPlanOnce,
+    startPlanPolling, stopPlanPolling, applyPlanRecipe, useManualTemplate,
     startPolling, stopPolling, pollingActive, pollOnce, refreshAll, resetEditingState,
   }
 }

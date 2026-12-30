@@ -6,13 +6,14 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useWorkspace} from '../composables/useWorkspace'
 import {recipeScaleHint, useEditing} from '../composables/useEditing'
-import {editingImageUrl, type EditingDerivative} from '../api/editing'
+import {editingImageUrl, type EditingDerivative, type EditingRecipeBody} from '../api/editing'
 import CompareViewer from '../components/editing/CompareViewer.vue'
 import RecipeEditor from '../components/editing/RecipeEditor.vue'
 import RunTimeline from '../components/editing/RunTimeline.vue'
 import DerivativeReview from '../components/editing/DerivativeReview.vue'
 import PublishPreview from '../components/editing/PublishPreview.vue'
 import CollageSplit from '../components/editing/CollageSplit.vue'
+import PlanEditor from '../components/editing/PlanEditor.vue'
 
 const props = defineProps<{refreshKey?: number}>()
 
@@ -25,9 +26,12 @@ const {
   derivativesBusy, derivativesError,
   tasks, tasksTotal, activeTask, tasksBusy, tasksError, submitBusy, taskActionBusy,
   reviewBusy, reviewError,
+  editingModels, manualTemplate, activePlan, planBusy, planPolling, planError,
   loadCapabilities, loadAssets, selectAsset, loadDerivatives,
   loadRecipes, selectRecipe, saveRecipe,
   submitTask, loadTasks, openTask, cancelTaskAction, retryRunAction, reviewAction,
+  generatePlan, confirmPlanAction, startPlanPolling, stopPlanPolling,
+  applyPlanRecipe, useManualTemplate,
   startPolling, stopPolling, refreshAll,
 } = useEditing()
 
@@ -81,6 +85,24 @@ async function submit(): Promise<void> {
   const task = await submitTask()
   if (task) startPolling()
 }
+async function onGeneratePlan(requestText: string): Promise<void> {
+  const created = await generatePlan(requestText)
+  if (created) startPlanPolling()
+}
+async function onConfirmPlan(recipe: EditingRecipeBody): Promise<void> {
+  if (activePlan.value) {
+    const result = await confirmPlanAction(recipe)
+    if (result) startPolling()
+    return
+  }
+  applyPlanRecipe(recipe)
+  const task = await submitTask()
+  if (task) startPolling()
+}
+function onManualTemplate(recipe?: EditingRecipeBody): void {
+  const template = useManualTemplate()
+  applyPlanRecipe(recipe?.steps?.length ? recipe : template)
+}
 async function review(payload: {id: string; decision: 'APPROVED' | 'REJECTED'; reason: string}): Promise<void> {
   await reviewAction(payload.id, payload.decision, payload.reason)
 }
@@ -100,6 +122,7 @@ onMounted(async () => {
   if (processingCount.value) startPolling()
 })
 onBeforeUnmount(() => stopPolling())
+onBeforeUnmount(() => stopPlanPolling())
 watch(() => props.refreshKey, () => { void refreshAll() })
 </script>
 
@@ -181,6 +204,12 @@ watch(() => props.refreshKey, () => { void refreshAll() })
             <el-button size="small" link @click="loadDerivatives()">刷新成品版本</el-button>
           </div>
           <p class="muted recipe-hint">处理方案 = 对所选素材按顺序执行的步骤与参数（如质量检查 → 锐化 → 导出），保存后可重复使用；不选已有方案也会用当前步骤。</p>
+          <h4 class="block-title">智能方案</h4>
+          <PlanEditor :models="editingModels" :tools="tools" :plan="activePlan"
+                      :busy="planBusy || planPolling" :error="planError"
+                      :manual-template="manualTemplate"
+                      @generate="onGeneratePlan" @confirm="onConfirmPlan"
+                      @manual-template="onManualTemplate"/>
           <div class="recipe-head">
             <el-select :model-value="activeRecipeId"
                        :placeholder="recipes.length ? '选择已保存方案' : '暂无已保存方案（可直接保存当前方案）'"

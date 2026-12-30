@@ -15,8 +15,8 @@ const props = defineProps<{
 const emit = defineEmits<{(e: 'update:modelValue', value: RecipeStep[]): void}>()
 
 const steps = computed(() => props.modelValue)
-const removableTools = ['watermark_removal', 'text_removal', 'background_blur', 'crop', 'resize', 'sharpen', 'denoise', 'super_resolution']
-const singleUseTools = ['super_resolution', 'watermark_removal', 'text_removal', 'background_blur']
+const removableTools = ['watermark_removal', 'text_removal', 'smart_crop', 'background_blur', 'background_remove', 'crop', 'resize', 'sharpen', 'denoise', 'super_resolution']
+const singleUseTools = ['super_resolution', 'watermark_removal', 'text_removal', 'smart_crop', 'background_blur', 'background_remove']
 
 function availability(toolId: string): ToolCapability | undefined {
   return props.tools.find((tool) => tool.id === toolId)
@@ -48,7 +48,9 @@ const addable = computed(() => removableTools.filter((tool) => {
 function stockParams(tool: string): Record<string, unknown> {
   if (tool === 'watermark_removal') return {mode: 'auto', padding: 8, radius: 4}
   if (tool === 'text_removal') return {mode: 'auto', padding: 8, radius: 4, min_confidence: 0.3}
+  if (tool === 'smart_crop') return {ratio: '1:1', padding: 0.1}
   if (tool === 'background_blur') return {strength: 12, feather: 4}
+  if (tool === 'background_remove') return {}
   if (tool === 'crop') return {x: 0, y: 0, width: 512, height: 512}
   if (tool === 'resize') return {max_side: 1024}
   if (tool === 'sharpen') return {amount: 0.5}
@@ -209,17 +211,44 @@ function moveStep(index: number, direction: -1 | 1): void {
             <p v-if="toolBlocked('text_removal')" class="step-blocked">{{ toolBlocked('text_removal') }}</p>
           </template>
 
+          <template v-else-if="step.tool === 'smart_crop'">
+            <div class="param-grid">
+              <label>目标比例
+                <el-select :model-value="displayValue(index, 'ratio', '1:1')"
+                           @update:model-value="(v: unknown) => setParam(index, 'ratio', v)">
+                  <el-option label="1:1 方形" value="1:1"/>
+                  <el-option label="3:4 竖图" value="3:4"/>
+                  <el-option label="9:16 手机竖屏" value="9:16"/>
+                </el-select>
+              </label>
+              <label>边距比例（0.05-0.4）<el-input-number :model-value="Number(displayValue(index, 'padding', 0.1))"
+                :min="0.05" :max="0.4" :step="0.05"
+                @update:model-value="(v: number | undefined) => setParam(index, 'padding', v)"/></label>
+            </div>
+            <p class="step-hint">根据手部/甲面候选区域自动构图；低置信度、遮挡、足甲或无法完整容纳时会跳过并提示人工裁剪</p>
+            <p v-if="toolBlocked('smart_crop')" class="step-blocked">{{ toolBlocked('smart_crop') }}</p>
+          </template>
+
           <template v-else-if="step.tool === 'background_blur'">
             <div class="param-grid">
-              <label>背景虚化强度（1-30）<el-input-number :model-value="Number(displayValue(index, 'strength', 12))"
+              <label v-if="'radius' in step.params">背景虚化半径（1-20）
+                <el-input-number :model-value="Number(displayValue(index, 'radius', 8))"
+                  :min="1" :max="20" :step="1"
+                  @update:model-value="(v: number | undefined) => setParam(index, 'radius', v)"/></label>
+              <label v-else>背景虚化强度（1-30）<el-input-number :model-value="Number(displayValue(index, 'strength', 12))"
                 :min="1" :max="30" :step="1"
                 @update:model-value="(v: number | undefined) => setParam(index, 'strength', v)"/></label>
               <label>边缘过渡（0-20）<el-input-number :model-value="Number(displayValue(index, 'feather', 4))"
                 :min="0" :max="20" :step="1"
                 @update:model-value="(v: number | undefined) => setParam(index, 'feather', v)"/></label>
             </div>
-            <p class="step-hint">只保留手部/美甲主体清晰，背景做虚化；未检测到主体或整张图都是主体时会跳过该步</p>
+            <p class="step-hint">只保留手部/美甲主体清晰，背景做虚化并校验前景变化率；未检测到主体或整张图都是主体时会跳过该步</p>
             <p v-if="toolBlocked('background_blur')" class="step-blocked">{{ toolBlocked('background_blur') }}</p>
+          </template>
+
+          <template v-else-if="step.tool === 'background_remove'">
+            <p class="step-hint">去除背景并输出透明图片（保持前景原像素）；导出格式请选择 PNG 或 WebP，不能使用 JPEG</p>
+            <p v-if="toolBlocked('background_remove')" class="step-blocked">{{ toolBlocked('background_remove') }}</p>
           </template>
 
           <template v-else-if="step.tool === 'super_resolution'">
@@ -236,6 +265,8 @@ function moveStep(index: number, direction: -1 | 1): void {
           </template>
 
           <template v-else-if="step.tool === 'display_export'">
+            <p v-if="steps.some((s) => s.tool === 'background_remove') && displayValue(index, 'format', 'webp') === 'jpeg'"
+               class="step-blocked">背景去除输出透明图，导出格式请改用 PNG 或 WebP（不能选 JPEG）</p>
             <div class="param-grid">
               <label>输出格式
                 <el-select :model-value="displayValue(index, 'format', 'webp')"
